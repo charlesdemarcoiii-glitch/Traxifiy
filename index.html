@@ -1060,8 +1060,8 @@ function renderSettings(){
     toggleWrap.style.background=t==="dark"?"#6366f1":"#e2e8f0";
     toggleKnob.style.left=t==="dark"?"27px":"3px";
     themeLeft.querySelector("div").textContent=t==="dark"?"🌙 Dark Mode":"☀️ Light Mode";
-    // Imperatively recolor all styled elements (needed for iOS Safari which normalizes hex→rgb)
-    if(t==="dark") recolorDark();
+    // Imperatively recolor / revert all styled elements (needed for iOS Safari which normalizes hex→rgb)
+    if(t==="dark") recolorDark(); else revertLight();
   }
   themeRow.onclick=function(){
     const next=(document.documentElement.getAttribute("data-theme")||"light")==="dark"?"light":"dark";
@@ -1290,19 +1290,32 @@ function recolorDark(){
   ];
   document.querySelectorAll('[style]').forEach(function(el){
     var s=el.getAttribute('style')||'';
+    var touched=false;
     // Don't touch gradient or transparent backgrounds
     if(!s.includes('linear-gradient') && !s.includes('rgba(0,0,0')){
       for(var i=0;i<BG.length;i++){
         if(BG[i].p.some(function(c){return s.includes(c);})){
-          el.style.setProperty('background',BG[i].v,'important'); break;
+          el.style.setProperty('background',BG[i].v,'important');
+          touched=true; break;
         }
       }
     }
     for(var j=0;j<CL.length;j++){
       if(CL[j].p.some(function(c){return s.includes(c);})){
-        el.style.setProperty('color',CL[j].v,'important'); break;
+        el.style.setProperty('color',CL[j].v,'important');
+        touched=true; break;
       }
     }
+    // Mark elements we touched so revertLight() knows exactly what to undo
+    if(touched) el.setAttribute('data-dark-rc','1');
+  });
+}
+function revertLight(){
+  // Remove only the overrides recolorDark() applied — restores original inline styles
+  document.querySelectorAll('[data-dark-rc]').forEach(function(el){
+    el.style.removeProperty('background');
+    el.style.removeProperty('color');
+    el.removeAttribute('data-dark-rc');
   });
 }
 
