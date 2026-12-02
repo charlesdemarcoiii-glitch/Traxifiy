@@ -1925,17 +1925,70 @@ function renderApp(){
 
   // USED INVENTORY
   if(tab==="used"){
-    content.appendChild(el("p",{style:{color:"#475569",fontSize:"12px",fontWeight:"600",margin:"0 0 12px",textTransform:"uppercase",letterSpacing:".07em"}},isAdmin?"All Used Items":"Your Used Items"));
-    if(visUsedItems.length===0)content.appendChild(el("p",{style:{color:"#334155",textAlign:"center",fontSize:"13px",marginTop:"30px"}},"No used items yet"));
-    visUsedItems.forEach(item=>{
-      const card=el("div",{style:{background:"#ffffff",borderRadius:"10px",padding:"12px 14px",marginBottom:"8px",border:"1px solid #374151"}});
-      card.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font-weight:700;color:#9ca3af;font-size:14px">${item.name}</div><div style="color:#64748b;font-size:11px;margin-top:2px;font-family:monospace">${item.barcode} · ${item.type}</div></div><span class="badge" style="background:#374151;color:#9ca3af">USED</span></div><div style="display:flex;gap:12px;margin-top:6px">${item.expDate?`<span style="color:#64748b;font-size:11px">Exp: ${item.expDate}</span>`:""}${isAdmin?`<span style="color:#64748b;font-size:11px">Used by: ${item.usedBy||"—"}</span>`:""}</div>`;
-      if(isAdmin){
-        card.style.cursor="pointer";
-        card.onclick=function(){setState({modal:{type:"undo_checkout",item:item}});};
+    content.appendChild(el("p",{style:{color:"#475569",fontSize:"12px",fontWeight:"600",margin:"0 0 10px",textTransform:"uppercase",letterSpacing:".07em"}},isAdmin?"All Used Items":"Your Used Items"));
+
+    // Search bar
+    const usedSearchWrap=document.createElement("div");
+    usedSearchWrap.style.cssText="margin-bottom:12px;";
+    const usedSearchInp=document.createElement("input");
+    usedSearchInp.type="text";
+    usedSearchInp.placeholder="Search by name, barcode, user…";
+    usedSearchInp.style.cssText="width:100%;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:10px 14px;font-size:14px;font-family:'DM Sans',inherit;outline:none;";
+    usedSearchWrap.appendChild(usedSearchInp);
+    content.appendChild(usedSearchWrap);
+
+    const usedListEl=document.createElement("div");
+    content.appendChild(usedListEl);
+
+    function rebuildUsed(){
+      const kw=(usedSearchInp.value||"").toLowerCase().trim();
+      const filtered=visUsedItems.filter(function(item){
+        if(!kw) return true;
+        const hay=(item.name||"")+" "+(item.barcode||"")+" "+(item.usedBy||"")+" "+(item.type||"");
+        return hay.toLowerCase().includes(kw);
+      });
+      usedListEl.innerHTML="";
+      if(filtered.length===0){
+        const emp=document.createElement("p");
+        emp.style.cssText="color:#334155;text-align:center;font-size:13px;margin-top:30px;";
+        emp.textContent=visUsedItems.length===0?"No used items yet":"No items match";
+        usedListEl.appendChild(emp);
+        return;
       }
-      content.appendChild(card);
-    });
+      filtered.forEach(function(item){
+        const card=document.createElement("div");
+        card.style.cssText="background:#ffffff;border-radius:10px;padding:12px 14px;margin-bottom:8px;border:1px solid #374151;";
+        const topRow=document.createElement("div");
+        topRow.style.cssText="display:flex;justify-content:space-between;align-items:flex-start;";
+        topRow.innerHTML="<div><div style='font-weight:700;color:#9ca3af;font-size:14px'>"+item.name+"</div>"
+          +"<div style='color:#64748b;font-size:11px;margin-top:2px;font-family:monospace'>"+(item.barcode||"")+" · "+(item.type||"")+"</div></div>"
+          +"<span class='badge' style='background:#374151;color:#9ca3af'>USED</span>";
+        card.appendChild(topRow);
+
+        const metaRow=document.createElement("div");
+        metaRow.style.cssText="display:flex;gap:12px;margin-top:6px;flex-wrap:wrap;";
+        if(item.expDate) metaRow.innerHTML+="<span style='color:#64748b;font-size:11px'>Exp: "+item.expDate+"</span>";
+        if(isAdmin) metaRow.innerHTML+="<span style='color:#64748b;font-size:11px'>Used by: "+(item.usedBy||"—")+"</span>";
+        card.appendChild(metaRow);
+
+        // Undo button — visible to admins
+        if(isAdmin){
+          const undoBtn=document.createElement("button");
+          undoBtn.textContent="↩️ Undo Used";
+          undoBtn.style.cssText="margin-top:10px;padding:7px 14px;border-radius:10px;border:1px solid #6366f133;background:#6366f112;color:#818cf8;font-size:12px;font-weight:700;cursor:pointer;font-family:'DM Sans',inherit;";
+          undoBtn.onclick=function(e){
+            e.stopPropagation();
+            setState({modal:{type:"undo_checkout",item:item}});
+          };
+          card.appendChild(undoBtn);
+        }
+
+        usedListEl.appendChild(card);
+      });
+    }
+
+    usedSearchInp.addEventListener("input", rebuildUsed);
+    rebuildUsed();
   }
 
   // ORDERS
