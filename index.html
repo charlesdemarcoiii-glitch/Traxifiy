@@ -113,6 +113,35 @@
     .mb20{margin-bottom:20px}
     @media print{body *{visibility:hidden}#print-area,#print-area *{visibility:visible}#print-area{position:absolute;left:0;top:0;padding:20px;text-align:center}}
 
+    /* ── DESKTOP RESPONSIVE ──────────────────────────────────────────────── */
+    /* Tablet: 640px+ — widen content, breathe */
+    @media(min-width:640px){
+      .app-band{padding-left:24px!important;padding-right:24px!important}
+      .main-content{max-width:600px!important}
+    }
+    /* Desktop: 960px+ — full layout upgrade */
+    @media(min-width:960px){
+      .app-band{padding-left:40px!important;padding-right:40px!important}
+      .app-band-inner{max-width:1100px;margin:0 auto;display:flex;align-items:center;width:100%}
+      .main-content{max-width:1100px!important;padding:28px 40px 48px!important}
+      .action-btn{padding:14px 20px!important;font-size:13px!important;min-width:110px}
+      .tab-btn{flex:none!important;padding:14px 22px!important;font-size:13px!important}
+      .desk-2col{display:grid!important;grid-template-columns:1fr 1fr;gap:12px!important}
+      .desk-3col{display:grid!important;grid-template-columns:1fr 1fr 1fr;gap:12px!important}
+      .desk-stat-row{gap:16px!important}
+      .desk-stat-card{padding:18px 10px!important}
+      .desk-stat-num{font-size:28px!important}
+      .card{border-radius:18px!important}
+      .overlay-inner{max-width:560px!important;border-radius:20px!important}
+    }
+    /* Large desktop: 1280px+ */
+    @media(min-width:1280px){
+      .app-band-inner,.main-content{max-width:1280px!important}
+      .main-content{padding:32px 56px 64px!important}
+      .desk-2col{grid-template-columns:1fr 1fr;gap:16px!important}
+      .desk-3col{grid-template-columns:1fr 1fr 1fr;gap:16px!important}
+    }
+
     /* ── DARK MODE ─────────────────────────────────────────────────────── */
     /*
       Palette (darkest → lightest):
@@ -1573,7 +1602,7 @@ function renderApp(){
   const wrap=el("div",{class:"page"});
 
   // HEADER
-  const header=el("div",{style:{background:"#ffffff",borderBottom:"1px solid #e2e8f0",padding:"14px 16px",display:"flex",alignItems:"center",justifyContent:"space-between",position:"sticky",top:"0",zIndex:"100"}});
+  const header=el("div",{class:"app-band",style:{background:"#ffffff",borderBottom:"1px solid #e2e8f0",padding:"14px 16px",display:"flex",alignItems:"center",justifyContent:"space-between",position:"sticky",top:"0",zIndex:"100"}});
   const logo=el("div",{style:{display:"flex",alignItems:"center",gap:"10px"}});
   logo.innerHTML=`<span style="font-size:22px">📦</span><div><span style="font-weight:800;font-size:18px;background:linear-gradient(90deg,#6366f1,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Traxify</span>${S.orgName?`<div style="color:#64748b;font-size:10px;font-weight:600;margin-top:-1px;letter-spacing:.03em">${S.orgName}</div>`:""}</div>`;
   const hRight=el("div",{style:{display:"flex",alignItems:"center",gap:"8px",position:"relative"}});
@@ -1647,7 +1676,7 @@ function renderApp(){
   }
 
   // ACTION BAR
-  const actions=el("div",{style:{display:"flex",gap:"8px",padding:"12px 16px",background:"#f1f5f9",borderBottom:"1px solid #e2e8f0"}});
+  const actions=el("div",{class:"app-band",style:{display:"flex",gap:"8px",padding:"12px 16px",background:"#f1f5f9",borderBottom:"1px solid #e2e8f0"}});
   if(isAdmin){
     const btn=el("button",{class:"action-btn",style:{background:"#22c55e30",border:"1px solid #22c55e66",color:"#16a34a"}});
     btn.innerHTML=`<span style="font-size:20px">📥</span><span>Check In</span>`;
@@ -1669,7 +1698,7 @@ function renderApp(){
   wrap.appendChild(actions);
 
   // TABS
-  const tabs=el("div",{style:{display:"flex",borderBottom:"1px solid #e2e8f0",background:"#ffffff"}});
+  const tabs=el("div",{class:"app-band",style:{display:"flex",borderBottom:"1px solid #e2e8f0",background:"#ffffff",overflowX:"auto"}});
   [["dashboard","Dashboard"],["inventory","Inventory"],["capital","Trays & Capital"],["used","Used"],["orders","Orders"],["log","Log"],...(isAdmin?[["users","👥 Users"]]:[])].forEach(([id,label])=>{
     const btn=el("button",{class:"tab-btn",style:{color:tab===id?"#6366f1":"#64748b",fontWeight:tab===id?"700":"500",borderBottom:tab===id?"2px solid #6366f1":"2px solid transparent",fontSize:"12px"}},label);
     btn.onclick=()=>setState({tab:id});
@@ -1678,7 +1707,7 @@ function renderApp(){
   wrap.appendChild(tabs);
 
   // CONTENT
-  const content=el("div",{style:{padding:"16px",maxWidth:"480px",margin:"0 auto",paddingBottom:"32px"}});
+  const content=el("div",{class:"main-content",style:{padding:"16px",maxWidth:"480px",margin:"0 auto",paddingBottom:"32px"}});
   if(loading)content.appendChild(el("p",{style:{textAlign:"center",color:"#475569",fontSize:"13px"}},"Loading…"));
 
   // DASHBOARD
@@ -1686,10 +1715,10 @@ function renderApp(){
     const welcome=el("div",{class:"card",style:{background:"linear-gradient(135deg,#6366f10d,#06b6d40d)",marginBottom:"12px"}});
     welcome.innerHTML=`<div style="font-size:13px;color:#64748b;font-weight:500;margin-bottom:4px">Welcome back</div><div style="font-size:17px;font-weight:800;color:#0f172a">${user.username}${isAdmin?'<span style="color:#6366f1;font-size:13px;font-weight:600;margin-left:8px">Admin</span>':''}</div>`;
     content.appendChild(welcome);
-    const stats=el("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr 1fr 1fr",gap:"8px",marginBottom:"12px"}});
+    const stats=el("div",{class:"desk-stat-row",style:{display:"grid",gridTemplateColumns:"1fr 1fr 1fr 1fr",gap:"8px",marginBottom:"12px"}});
     [["Active",visActiveItems.length,"#6366f1"],["Expiring",expSoon.length,"#f59e0b"],["Expired",expired.length,"#ef4444"],["Used",visUsedItems.length,"#94a3b8"]].forEach(([label,val,color])=>{
-      const s=el("div",{style:{background:"#ffffff",borderRadius:"12px",padding:"12px 6px",border:`1px solid ${color}33`,textAlign:"center"}});
-      s.innerHTML=`<div style="color:${color};font-size:22px;font-weight:800">${val}</div><div style="color:#64748b;font-size:10px;margin-top:2px">${label}</div>`;
+      const s=el("div",{class:"desk-stat-card",style:{background:"#ffffff",borderRadius:"12px",padding:"12px 6px",border:`1px solid ${color}33`,textAlign:"center"}});
+      s.innerHTML=`<div class="desk-stat-num" style="color:${color};font-size:22px;font-weight:800">${val}</div><div style="color:#64748b;font-size:10px;margin-top:2px">${label}</div>`;
       stats.appendChild(s);
     });
     content.appendChild(stats);
@@ -1704,15 +1733,17 @@ function renderApp(){
       content.appendChild(alert);
     }
     content.appendChild(el("p",{style:{color:"#475569",fontSize:"11px",fontWeight:"600",margin:"12px 0 8px",textTransform:"uppercase",letterSpacing:".07em"}},isAdmin?"All Inventories":"Your Inventory"));
+    const ownersGrid=el("div",{class:"desk-2col"});
     visOwners.forEach(owner=>{
       const oi=activeItems.filter(i=>i.ownerId===owner.id);
       const oe=oi.filter(i=>i.expDate&&new Date(i.expDate)<new Date());
-      const card=el("div",{class:"card",style:{display:"flex",alignItems:"center",justifyContent:"space-between",cursor:"pointer"}});
+      const card=el("div",{class:"card",style:{display:"flex",alignItems:"center",justifyContent:"space-between",cursor:"pointer",marginBottom:"8px"}});
       const icon=owner.id.toUpperCase()==="POOL"?"🏪":owner.type==="locker"?"🗄":"👤";
       card.innerHTML=`<div style="display:flex;align-items:center;gap:10px"><span style="font-size:22px">${icon}</span><div><div style="font-weight:700;color:#0f172a;font-size:14px">${owner.name}</div><div style="color:#64748b;font-size:11px">${owner.type}</div></div></div><div style="text-align:right"><div style="font-weight:700;color:#6366f1;font-size:20px">${oi.length}</div>${oe.length>0?`<div style="color:#ef4444;font-size:11px">${oe.length} exp</div>`:""}</div>`;
       card.onclick=()=>setState({selectedOwner:owner,tab:"inventory"});
-      content.appendChild(card);
+      ownersGrid.appendChild(card);
     });
+    content.appendChild(ownersGrid);
   }
 
   // INVENTORY
