@@ -14,6 +14,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
   <title>Traxify</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;900&display=swap">
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script type="module">
@@ -77,29 +78,29 @@
   </script>
   <style>
     *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
-    html,body{background:#0a0f1c;color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Inter',system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
-    input,select,button,textarea{font-family:inherit;font-size:15px}
-    input,select{background:#0f172a;border:1px solid #334155;border-radius:9px;color:#f1f5f9;padding:11px 14px;width:100%}
-    input:focus,select:focus{outline:2px solid #0ea5e9;outline-offset:2px}
+    html,body{background:#f0f2f5;color:#0f172a;font-family:'DM Sans',-apple-system,BlinkMacSystemFont,system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+    input,select,button,textarea{font-family:'DM Sans',inherit;font-size:15px}
+    input,select{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:11px 14px;width:100%}
+    input:focus,select:focus{outline:2px solid #6366f1;outline-offset:2px}
     button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:rgba(0,0,0,0);}
-    .page{min-height:100vh;background:#0a0f1c}
-    .card{background:#111827;border-radius:12px;border:1px solid #1e293b;padding:14px 16px;margin-bottom:8px}
-    .btn{border:none;border-radius:10px;color:#fff;font-weight:700;padding:13px;width:100%;font-size:15px;display:block}
-    .btn-primary{background:linear-gradient(135deg,#0ea5e9,#6366f1)}
+    .page{min-height:100vh;background:#f0f2f5}
+    .card{background:#ffffff;border-radius:16px;border:1px solid #e2e8f0;padding:14px 16px;margin-bottom:8px}
+    .btn{border:none;border-radius:16px;color:#fff;font-weight:700;padding:13px;width:100%;font-size:15px;display:block}
+    .btn-primary{background:linear-gradient(135deg,#6366f1,#4f46e5)}
     .btn-green{background:linear-gradient(135deg,#22c55e,#16a34a)}
     .btn-purple{background:linear-gradient(135deg,#6366f1,#4f46e5)}
     .btn-orange{background:#f59e0b}
-    .btn-dark{background:#1e293b}
+    .btn-dark{background:#f1f5f9}
     .btn-red{background:#dc2626}
-    .label{color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px}
-    .toast{position:fixed;bottom:32px;left:50%;transform:translateX(-50%);padding:13px 24px;border-radius:12px;font-weight:600;font-size:14px;z-index:9999;max-width:88vw;text-align:center;box-shadow:0 4px 24px rgba(0,0,0,.5);white-space:nowrap}
+    .label{color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px}
+    .toast{position:fixed;bottom:32px;left:50%;transform:translateX(-50%);padding:13px 24px;border-radius:16px;font-weight:600;font-size:14px;z-index:9999;max-width:88vw;text-align:center;box-shadow:0 4px 24px rgba(0,0,0,.5);white-space:nowrap}
     .overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:flex-end;justify-content:center;z-index:500;-webkit-overflow-scrolling:touch;}
-    .overlay-inner{width:100%;max-width:480px;background:#111827;border-radius:20px 20px 0 0;padding:24px 20px 48px;border:1px solid #1e293b;max-height:85vh;overflow-y:auto;-webkit-overflow-scrolling:touch;position:relative;z-index:501;}
+    .overlay-inner{width:100%;max-width:480px;background:#ffffff;border-radius:24px 20px 0 0;padding:24px 20px 48px;border:1px solid #e2e8f0;max-height:85vh;overflow-y:auto;-webkit-overflow-scrolling:touch;position:relative;z-index:501;}
     .overlay-inner button{position:relative;z-index:502;-webkit-tap-highlight-color:rgba(0,0,0,0);touch-action:manipulation;}
     .overlay-center{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:500;padding:20px}
     .tab-btn{flex:1;padding:12px 0;border:none;background:transparent;font-size:13px;cursor:pointer;border-bottom:2px solid transparent}
-    .action-btn{flex:1;padding:12px 0;border-radius:10px;font-weight:700;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px;border:none}
-    .badge{font-size:10px;font-weight:700;padding:3px 8px;border-radius:5px}
+    .action-btn{flex:1;padding:12px 0;border-radius:16px;font-weight:700;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px;border:none}
+    .badge{font-size:10px;font-weight:700;padding:3px 8px;border-radius:10px}
     .mb8{margin-bottom:8px}
     .mb16{margin-bottom:16px}
     .mb20{margin-bottom:20px}
@@ -672,17 +673,17 @@ function el(tag,attrs={},...children){
 function renderOrderSummary(){
   const {orderItems,pendingOrderQR,items,owners,user}=S;
   const page=document.createElement("div");
-  page.style.cssText="position:fixed;inset:0;background:#0a0f1c;z-index:1000;overflow-y:auto;-webkit-overflow-scrolling:touch;";
+  page.style.cssText="position:fixed;inset:0;background:#f0f2f5;z-index:1000;overflow-y:auto;-webkit-overflow-scrolling:touch;";
   const inner=document.createElement("div");
   inner.style.cssText="max-width:480px;margin:0 auto;padding:24px 20px;";
 
   const hdr=document.createElement("div");
   hdr.style.cssText="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;padding-top:8px;";
   const title=document.createElement("h2");
-  title.style.cssText="color:#f1f5f9;font-size:20px;font-weight:700;margin:0;";
+  title.style.cssText="color:#0f172a;font-size:20px;font-weight:700;margin:0;";
   title.textContent="Confirm Order";
   const xBtn=document.createElement("button");
-  xBtn.style.cssText="background:#1e293b;border:1px solid #334155;color:#94a3b8;font-size:18px;border-radius:8px;padding:8px 12px;cursor:pointer;font-family:inherit;";
+  xBtn.style.cssText="background:#f1f5f9;border:1px solid #e2e8f0;color:#64748b;font-size:18px;border-radius:10px;padding:8px 12px;cursor:pointer;font-family:'DM Sans',inherit;";
   xBtn.textContent="✕ Cancel";
   xBtn.onclick=function(){setState({showOrderSummary:false,orderItems:[],pendingOrderQR:null});};
   hdr.appendChild(title);hdr.appendChild(xBtn);
@@ -691,41 +692,41 @@ function renderOrderSummary(){
   // Order Name input
   let orderName = "";
   const nameLabel=document.createElement("div");
-  nameLabel.style.cssText="color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;";
+  nameLabel.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;";
   nameLabel.textContent="Order Name";
   const nameInput=document.createElement("input");
   nameInput.type="text";
   nameInput.placeholder="e.g. Shipment to Charlie, June Restock…";
-  nameInput.style.cssText="width:100%;background:#0f172a;border:1px solid #334155;border-radius:9px;color:#f1f5f9;padding:11px 14px;font-size:15px;font-family:inherit;margin-bottom:16px;box-sizing:border-box;";
+  nameInput.style.cssText="width:100%;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:11px 14px;font-size:15px;font-family:'DM Sans',inherit;margin-bottom:16px;box-sizing:border-box;";
   nameInput.oninput=function(){orderName=this.value;};
   inner.appendChild(nameLabel);inner.appendChild(nameInput);
 
   // Order QR
   const qrCard=document.createElement("div");
-  qrCard.style.cssText="background:#6366f118;border:1px solid #6366f133;border-radius:12px;padding:16px;margin-bottom:16px;";
+  qrCard.style.cssText="background:#6366f118;border:1px solid #6366f133;border-radius:16px;padding:16px;margin-bottom:16px;";
   qrCard.innerHTML="<div style='color:#818cf8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px'>Order QR Code</div>"
     +"<div style='color:#c084fc;font-weight:700;font-size:15px;font-family:monospace'>"+pendingOrderQR+"</div>";
   inner.appendChild(qrCard);
 
   // Item count
   const countCard=document.createElement("div");
-  countCard.style.cssText="background:#0ea5e918;border:1px solid #0ea5e933;border-radius:12px;padding:20px;margin-bottom:16px;text-align:center;";
-  countCard.innerHTML="<div style='color:#38bdf8;font-size:40px;font-weight:800'>"+orderItems.length+"</div>"
+  countCard.style.cssText="background:#6366f118;border:1px solid #6366f133;border-radius:16px;padding:20px;margin-bottom:16px;text-align:center;";
+  countCard.innerHTML="<div style='color:#6366f1;font-size:40px;font-weight:800'>"+orderItems.length+"</div>"
     +"<div style='color:#7dd3fc;font-size:14px;margin-top:4px'>item"+(orderItems.length!==1?"s":"")+" will move to In Transit</div>";
   inner.appendChild(countCard);
 
   // Item list
   const listCard=document.createElement("div");
-  listCard.style.cssText="background:#111827;border-radius:12px;border:1px solid #1e293b;padding:14px;margin-bottom:20px;max-height:200px;overflow-y:auto;";
+  listCard.style.cssText="background:#ffffff;border-radius:16px;border:1px solid #e2e8f0;padding:14px;margin-bottom:20px;max-height:200px;overflow-y:auto;";
   const listTitle=document.createElement("div");
-  listTitle.style.cssText="color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;";
+  listTitle.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;";
   listTitle.textContent="Items in Order";
   listCard.appendChild(listTitle);
   orderItems.forEach(function(barcode){
     const item=items.find(i=>i.barcode===barcode);
     const row=document.createElement("div");
-    row.style.cssText="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #1e293b;";
-    row.innerHTML="<span style='color:#f1f5f9;font-size:13px'>"+(item?item.name:barcode)+"</span>"
+    row.style.cssText="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #e2e8f0;";
+    row.innerHTML="<span style='color:#0f172a;font-size:13px'>"+(item?item.name:barcode)+"</span>"
       +"<span style='color:#64748b;font-size:11px;font-family:monospace'>"+barcode+"</span>";
     listCard.appendChild(row);
   });
@@ -733,7 +734,7 @@ function renderOrderSummary(){
 
   const confirmBtn=document.createElement("button");
   confirmBtn.textContent="✓ Create Order & Move to Transit";
-  confirmBtn.style.cssText="width:100%;padding:18px;border-radius:12px;border:none;background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;font-weight:700;font-size:17px;cursor:pointer;display:block;font-family:inherit;margin-bottom:12px;";
+  confirmBtn.style.cssText="width:100%;padding:18px;border-radius:16px;border:none;background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;font-weight:700;font-size:17px;cursor:pointer;display:block;font-family:'DM Sans',inherit;margin-bottom:12px;";
   confirmBtn.onclick=function(){
     submitOrderCreate(pendingOrderQR,orderItems,orderName||pendingOrderQR);
   };
@@ -741,13 +742,13 @@ function renderOrderSummary(){
 
   const backBtn=document.createElement("button");
   backBtn.textContent="← Scan More Items";
-  backBtn.style.cssText="width:100%;padding:14px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#94a3b8;font-weight:600;font-size:15px;cursor:pointer;display:block;font-family:inherit;margin-bottom:10px;";
+  backBtn.style.cssText="width:100%;padding:14px;border-radius:16px;border:1px solid #e2e8f0;background:#f1f5f9;color:#64748b;font-weight:600;font-size:15px;cursor:pointer;display:block;font-family:'DM Sans',inherit;margin-bottom:10px;";
   backBtn.onclick=function(){setState({showOrderSummary:false,showOrderItemScan:true,scanning:true,scanHint:"Scan items to add to order"});};
   inner.appendChild(backBtn);
 
   const cancelBtn=document.createElement("button");
   cancelBtn.textContent="Cancel Order";
-  cancelBtn.style.cssText="width:100%;padding:14px;border-radius:12px;border:1px solid #dc2626;background:transparent;color:#f87171;font-weight:600;font-size:15px;cursor:pointer;display:block;font-family:inherit;";
+  cancelBtn.style.cssText="width:100%;padding:14px;border-radius:16px;border:1px solid #dc2626;background:transparent;color:#f87171;font-weight:600;font-size:15px;cursor:pointer;display:block;font-family:'DM Sans',inherit;";
   cancelBtn.onclick=function(){setState({showOrderSummary:false,orderItems:[],pendingOrderQR:null,showOrderItemScan:false,showOrderQRScan:false});};
   inner.appendChild(cancelBtn);
 
@@ -787,9 +788,9 @@ function renderOnboarding(){
   let orgNameVal="", codeVal="";
 
   const page=document.createElement("div");
-  page.style.cssText="min-height:100vh;background:#0a0f1c;display:flex;align-items:center;justify-content:center;padding:24px;";
+  page.style.cssText="min-height:100vh;background:#f0f2f5;display:flex;align-items:center;justify-content:center;padding:24px 16px;";
   const card=document.createElement("div");
-  card.style.cssText="width:100%;max-width:380px;";
+  card.style.cssText="width:100%;max-width:380px;background:#fff;border-radius:24px;border:1px solid #e2e8f0;padding:32px 28px;box-shadow:0 4px 24px rgba(0,0,0,.08)";
 
   function rebuild(){
     card.innerHTML="";
@@ -798,8 +799,8 @@ function renderOnboarding(){
     const logo=document.createElement("div");
     logo.style.cssText="text-align:center;margin-bottom:32px;";
     logo.innerHTML="<div style='font-size:48px;margin-bottom:10px'>📦</div>"
-      +"<h1 style='font-weight:800;font-size:26px;background:linear-gradient(90deg,#38bdf8,#818cf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin:0'>Traxify</h1>"
-      +"<p style='color:#475569;font-size:13px;margin:8px 0 0'>Welcome, "+user.email+"</p>";
+      +"<h1 style='font-weight:800;font-size:26px;background:linear-gradient(90deg,#6366f1,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin:0'>Traxify</h1>"
+      +"<p style='color:#64748b;font-size:13px;margin:8px 0 0'>Welcome, "+user.email+"</p>";
     card.appendChild(logo);
 
     if(!mode){
@@ -814,14 +815,14 @@ function renderOnboarding(){
         ["join","🔗","Join with Invite Code","Enter the code your admin shared with you"],
       ].forEach(function([m,icon,label,sub]){
         const btn=document.createElement("button");
-        btn.style.cssText="width:100%;padding:18px 16px;border-radius:14px;border:1px solid #1e293b;background:#111827;color:#f1f5f9;font-weight:700;font-size:15px;display:flex;align-items:center;gap:14px;margin-bottom:12px;cursor:pointer;text-align:left;font-family:inherit;";
+        btn.style.cssText="width:100%;padding:18px 16px;border-radius:16px;border:1px solid #e2e8f0;background:#ffffff;color:#0f172a;font-weight:700;font-size:15px;display:flex;align-items:center;gap:14px;margin-bottom:12px;cursor:pointer;text-align:left;font-family:'DM Sans',inherit;";
         btn.innerHTML="<span style='font-size:28px'>"+icon+"</span><div><div>"+label+"</div><div style='font-size:12px;font-weight:400;color:#64748b;margin-top:3px'>"+sub+"</div></div>";
         btn.onclick=function(){mode=m;rebuild();};
         card.appendChild(btn);
       });
 
       const outBtn=document.createElement("button");
-      outBtn.style.cssText="width:100%;padding:12px;border-radius:9px;border:1px solid #334155;background:transparent;color:#475569;font-size:13px;cursor:pointer;margin-top:4px;font-family:inherit;";
+      outBtn.style.cssText="width:100%;padding:12px;border-radius:16px;border:1px solid #e2e8f0;background:transparent;color:#64748b;font-size:13px;cursor:pointer;margin-top:4px;font-family:'DM Sans',inherit;";
       outBtn.textContent="Sign out";
       outBtn.onclick=function(){if(window.firebaseSignOut)window.firebaseSignOut();setState({user:null,orgId:null,accounts:[],tab:"dashboard"});};
       card.appendChild(outBtn);
@@ -834,17 +835,17 @@ function renderOnboarding(){
       back.textContent="←";back.onclick=function(){mode=null;rebuild();};
       hdr.appendChild(back);
       const t=document.createElement("h2");
-      t.style.cssText="color:#f1f5f9;font-size:18px;font-weight:700;margin:0;";
+      t.style.cssText="color:#0f172a;font-size:18px;font-weight:700;margin:0;";
       t.textContent="🏢 Create Organization";
       hdr.appendChild(t);
       card.appendChild(hdr);
 
       const lbl=document.createElement("label");
-      lbl.style.cssText="color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
+      lbl.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
       lbl.textContent="Organization / Company Name";
       const inp=document.createElement("input");
       inp.type="text";inp.placeholder="e.g. Acme Medical Distribution";
-      inp.style.cssText="width:100%;background:#0f172a;border:1px solid #334155;border-radius:9px;color:#f1f5f9;padding:13px 14px;font-size:15px;font-family:inherit;margin-bottom:16px;box-sizing:border-box;";
+      inp.style.cssText="width:100%;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:13px 14px;font-size:15px;font-family:'DM Sans',inherit;margin-bottom:16px;box-sizing:border-box;";
       inp.oninput=function(){orgNameVal=this.value;};
       inp.onkeydown=function(e){if(e.key==="Enter")doCreate();};
       card.appendChild(lbl);card.appendChild(inp);
@@ -853,7 +854,7 @@ function renderOnboarding(){
       card.appendChild(errDiv);
 
       const btn=document.createElement("button");
-      btn.style.cssText="width:100%;padding:16px;border-radius:12px;border:none;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;font-weight:700;font-size:16px;cursor:pointer;font-family:inherit;";
+      btn.style.cssText="width:100%;padding:16px;border-radius:16px;border:none;background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;font-weight:700;font-size:16px;cursor:pointer;font-family:'DM Sans',inherit;";
       btn.textContent="Create & Get Invite Code →";
       btn.onclick=doCreate;
       card.appendChild(btn);
@@ -877,18 +878,18 @@ function renderOnboarding(){
       back.textContent="←";back.onclick=function(){mode=null;rebuild();};
       hdr.appendChild(back);
       const t=document.createElement("h2");
-      t.style.cssText="color:#f1f5f9;font-size:18px;font-weight:700;margin:0;";
+      t.style.cssText="color:#0f172a;font-size:18px;font-weight:700;margin:0;";
       t.textContent="🔗 Join with Invite Code";
       hdr.appendChild(t);
       card.appendChild(hdr);
 
       const lbl=document.createElement("label");
-      lbl.style.cssText="color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
+      lbl.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
       lbl.textContent="Invite Code";
       const inp=document.createElement("input");
       inp.type="text";inp.placeholder="e.g. X4R9K2";
       inp.maxLength=6;
-      inp.style.cssText="width:100%;background:#0f172a;border:1px solid #334155;border-radius:9px;color:#f1f5f9;padding:13px 14px;font-size:22px;font-family:monospace;letter-spacing:.15em;text-transform:uppercase;text-align:center;margin-bottom:16px;box-sizing:border-box;";
+      inp.style.cssText="width:100%;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:13px 14px;font-size:22px;font-family:monospace;letter-spacing:.15em;text-transform:uppercase;text-align:center;margin-bottom:16px;box-sizing:border-box;";
       inp.oninput=function(){codeVal=this.value.toUpperCase();this.value=codeVal;};
       inp.onkeydown=function(e){if(e.key==="Enter")doJoin();};
       card.appendChild(lbl);card.appendChild(inp);
@@ -897,7 +898,7 @@ function renderOnboarding(){
       card.appendChild(errDiv);
 
       const btn=document.createElement("button");
-      btn.style.cssText="width:100%;padding:16px;border-radius:12px;border:none;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-weight:700;font-size:16px;cursor:pointer;font-family:inherit;";
+      btn.style.cssText="width:100%;padding:16px;border-radius:16px;border:none;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-weight:700;font-size:16px;cursor:pointer;font-family:'DM Sans',inherit;";
       btn.textContent="Join Inventory →";
       btn.onclick=doJoin;
       card.appendChild(btn);
@@ -954,7 +955,7 @@ function renderSettings(){
 
   // Drawer sliding in from the left
   const drawer=document.createElement("div");
-  drawer.style.cssText="position:relative;width:320px;max-width:88vw;height:100%;background:#0d1424;border-right:1px solid #1e293b;overflow-y:auto;-webkit-overflow-scrolling:touch;z-index:1;display:flex;flex-direction:column;animation:slideInLeft 0.22s cubic-bezier(.4,0,.2,1);";
+  drawer.style.cssText="position:relative;width:320px;max-width:88vw;height:100%;background:#ffffff;border-right:1px solid #e2e8f0;overflow-y:auto;-webkit-overflow-scrolling:touch;z-index:1;display:flex;flex-direction:column;animation:slideInLeft 0.22s cubic-bezier(.4,0,.2,1);";
 
   // Inject keyframe once
   if(!document.getElementById("settings-anim-style")){
@@ -971,32 +972,32 @@ function renderSettings(){
   const hdr=document.createElement("div");
   hdr.style.cssText="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;padding-top:4px;";
   const title=document.createElement("h2");
-  title.style.cssText="color:#f1f5f9;font-size:18px;font-weight:800;margin:0;";
+  title.style.cssText="color:#0f172a;font-size:18px;font-weight:800;margin:0;";
   title.textContent="⚙️ Settings";
   const closeBtn=document.createElement("button");
   closeBtn.innerHTML="✕";
-  closeBtn.style.cssText="background:#1e293b;border:1px solid #334155;color:#94a3b8;font-size:16px;border-radius:8px;width:32px;height:32px;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;padding:0;";
+  closeBtn.style.cssText="background:#f1f5f9;border:1px solid #e2e8f0;color:#64748b;font-size:16px;border-radius:10px;width:32px;height:32px;cursor:pointer;font-family:'DM Sans',inherit;display:flex;align-items:center;justify-content:center;padding:0;";
   closeBtn.onclick=closeSettings;
   hdr.appendChild(title);hdr.appendChild(closeBtn);inner.appendChild(hdr);
 
   // ── INVENTORIES SECTION ──
   // ── INVITE CODE CARD ──
   const inviteCard=document.createElement("div");
-  inviteCard.style.cssText="background:linear-gradient(135deg,#6366f118,#0ea5e918);border:1px solid #6366f133;border-radius:14px;padding:18px;margin-bottom:20px;";
-  inviteCard.innerHTML="<div style='color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px'>Organization</div>"
-    +"<div style='color:#f1f5f9;font-weight:700;font-size:16px;margin-bottom:12px'>"+(S.orgName||S.orgId)+"</div>"
-    +"<div style='color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px'>Invite Code</div>"
+  inviteCard.style.cssText="background:linear-gradient(135deg,#6366f118,#6366f118);border:1px solid #6366f133;border-radius:16px;padding:18px;margin-bottom:20px;";
+  inviteCard.innerHTML="<div style='color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px'>Organization</div>"
+    +"<div style='color:#0f172a;font-weight:700;font-size:16px;margin-bottom:12px'>"+(S.orgName||S.orgId)+"</div>"
+    +"<div style='color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px'>Invite Code</div>"
     +"<div style='display:flex;align-items:center;gap:10px;'>"
-    +"<div style='background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px 16px;font-family:monospace;font-size:24px;font-weight:700;color:#38bdf8;letter-spacing:.12em'>"+(S.orgInviteCode||"—")+"</div>"
-    +"<button id='copy-invite-btn' style='background:#1e293b;border:1px solid #334155;color:#94a3b8;font-size:13px;font-weight:600;border-radius:8px;padding:10px 14px;cursor:pointer;font-family:inherit;'>Copy</button>"
+    +"<div style='background:#f1f5f9;border:1px solid #e2e8f0;border-radius:10px;padding:10px 16px;font-family:monospace;font-size:24px;font-weight:700;color:#6366f1;letter-spacing:.12em'>"+(S.orgInviteCode||"—")+"</div>"
+    +"<button id='copy-invite-btn' style='background:#f1f5f9;border:1px solid #e2e8f0;color:#64748b;font-size:13px;font-weight:600;border-radius:10px;padding:10px 14px;cursor:pointer;font-family:'DM Sans',inherit;'>Copy</button>"
     +"</div>"
-    +"<div style='color:#475569;font-size:12px;margin-top:8px'>Share this code with your team so they can join.</div>";
+    +"<div style='color:#64748b;font-size:12px;margin-top:8px'>Share this code with your team so they can join.</div>";
   inner.appendChild(inviteCard);
   const copyBtn=document.getElementById("copy-invite-btn");
   if(copyBtn){copyBtn.onclick=function(){navigator.clipboard.writeText(S.orgInviteCode||"").then(function(){copyBtn.textContent="Copied!";setTimeout(function(){copyBtn.textContent="Copy";},2000);});};}
 
   const secTitle=document.createElement("p");
-  secTitle.style.cssText="color:#475569;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin:0 0 10px;";
+  secTitle.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin:0 0 10px;";
   secTitle.textContent="Inventories";
   inner.appendChild(secTitle);
 
@@ -1005,7 +1006,7 @@ function renderSettings(){
   ownersList.style.cssText="margin-bottom:16px;";
   if(S.owners.length===0){
     const empty=document.createElement("p");
-    empty.style.cssText="color:#334155;font-size:13px;margin:0 0 12px;";
+    empty.style.cssText="color:#94a3b8;font-size:13px;margin:0 0 12px;";
     empty.textContent="No inventories yet — add one below.";
     ownersList.appendChild(empty);
   }
@@ -1020,22 +1021,22 @@ function renderSettings(){
     function showView(){
       wrapper.innerHTML="";
       const row=document.createElement("div");
-      row.style.cssText="background:#111827;border:1px solid #1e293b;border-radius:10px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;";
+      row.style.cssText="background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;";
       const info=document.createElement("div");
-      info.innerHTML="<div style='color:#f1f5f9;font-weight:700;font-size:14px'>"+typeIcon+" "+owner.name+(owner.id==="unclaimed"?"<span style='color:#38bdf8;font-size:10px;font-weight:600;margin-left:6px;background:#38bdf811;border:1px solid #38bdf822;border-radius:4px;padding:1px 5px'>Default</span>":"")+"</div>"
-        +"<div style='color:#475569;font-size:11px;font-family:monospace;margin-top:2px'>"+owner.type+(owner.id==="unclaimed"?" · new items land here":"")+"</div>";
+      info.innerHTML="<div style='color:#0f172a;font-weight:700;font-size:14px'>"+typeIcon+" "+owner.name+(owner.id==="unclaimed"?"<span style='color:#6366f1;font-size:10px;font-weight:600;margin-left:6px;background:#6366f111;border:1px solid #6366f122;border-radius:4px;padding:1px 5px'>Default</span>":"")+"</div>"
+        +"<div style='color:#64748b;font-size:11px;font-family:monospace;margin-top:2px'>"+owner.type+(owner.id==="unclaimed"?" · new items land here":"")+"</div>";
       row.appendChild(info);
       const btns=document.createElement("div");
       btns.style.cssText="display:flex;gap:6px;flex-shrink:0;";
       const editBtn=document.createElement("button");
       editBtn.textContent="Edit";
-      editBtn.style.cssText="background:transparent;border:1px solid #334155;color:#94a3b8;font-size:12px;font-weight:600;border-radius:7px;padding:5px 10px;cursor:pointer;font-family:inherit;";
+      editBtn.style.cssText="background:transparent;border:1px solid #e2e8f0;color:#64748b;font-size:12px;font-weight:600;border-radius:10px;padding:5px 10px;cursor:pointer;font-family:'DM Sans',inherit;";
       editBtn.onclick=showEdit;
       btns.appendChild(editBtn);
       if(!isProtected){
         const delBtn=document.createElement("button");
         delBtn.textContent="Delete";
-        delBtn.style.cssText="background:transparent;border:1px solid #dc262633;color:#f87171;font-size:12px;font-weight:600;border-radius:7px;padding:5px 10px;cursor:pointer;font-family:inherit;";
+        delBtn.style.cssText="background:transparent;border:1px solid #ef444433;color:#f87171;font-size:12px;font-weight:600;border-radius:10px;padding:5px 10px;cursor:pointer;font-family:'DM Sans',inherit;";
         delBtn.onclick=function(){
           const hasItems=S.items.some(i=>i.ownerId===owner.id&&i.status!=="used");
           if(hasItems){showToast("Move items out before deleting","warn");return;}
@@ -1053,32 +1054,32 @@ function renderSettings(){
     function showEdit(){
       wrapper.innerHTML="";
       const form=document.createElement("div");
-      form.style.cssText="background:#111827;border:1px solid #38bdf833;border-radius:10px;padding:14px;";
+      form.style.cssText="background:#ffffff;border:1px solid #6366f133;border-radius:16px;padding:14px;";
       const topRow=document.createElement("div");
       topRow.style.cssText="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;";
       const lbl=document.createElement("span");
-      lbl.style.cssText="color:#38bdf8;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;";
+      lbl.style.cssText="color:#6366f1;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;";
       lbl.textContent="✏️ Edit Inventory";
       const cancelBtn=document.createElement("button");
       cancelBtn.textContent="Cancel";
-      cancelBtn.style.cssText="background:none;border:none;color:#475569;font-size:12px;cursor:pointer;font-family:inherit;";
+      cancelBtn.style.cssText="background:none;border:none;color:#64748b;font-size:12px;cursor:pointer;font-family:'DM Sans',inherit;";
       cancelBtn.onclick=showView;
       topRow.appendChild(lbl);topRow.appendChild(cancelBtn);
       form.appendChild(topRow);
 
       const nameLbl=document.createElement("label");
-      nameLbl.style.cssText="color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:5px;";
+      nameLbl.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:5px;";
       nameLbl.textContent="Display Name";
       const nameInp=document.createElement("input");
       nameInp.type="text";nameInp.value=owner.name;
-      nameInp.style.cssText="width:100%;background:#0f172a;border:1px solid #334155;border-radius:8px;color:#f1f5f9;padding:10px 12px;font-size:14px;font-family:inherit;margin-bottom:10px;box-sizing:border-box;outline:none;";
+      nameInp.style.cssText="width:100%;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:10px;color:#0f172a;padding:10px 12px;font-size:14px;font-family:'DM Sans',inherit;margin-bottom:10px;box-sizing:border-box;outline:none;";
       form.appendChild(nameLbl);form.appendChild(nameInp);
 
       const typeLbl=document.createElement("label");
-      typeLbl.style.cssText="color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:5px;";
+      typeLbl.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:5px;";
       typeLbl.textContent="Type";
       const typeSelect=document.createElement("select");
-      typeSelect.style.cssText="width:100%;background:#0f172a;border:1px solid #334155;border-radius:8px;color:#f1f5f9;padding:10px 12px;font-size:14px;font-family:inherit;margin-bottom:12px;box-sizing:border-box;";
+      typeSelect.style.cssText="width:100%;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:10px;color:#0f172a;padding:10px 12px;font-size:14px;font-family:'DM Sans',inherit;margin-bottom:12px;box-sizing:border-box;";
       [["person","👤 Person / Rep"],["locker","🗄 Locker / Storage"],["pool","🏪 Pool (shared stock)"]].forEach(function(pair){
         const opt=document.createElement("option");opt.value=pair[0];opt.textContent=pair[1];
         if(pair[0]===owner.type)opt.selected=true;
@@ -1088,7 +1089,7 @@ function renderSettings(){
 
       const saveBtn=document.createElement("button");
       saveBtn.textContent="Save Changes";
-      saveBtn.style.cssText="width:100%;padding:11px;border-radius:8px;border:none;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;";
+      saveBtn.style.cssText="width:100%;padding:11px;border-radius:10px;border:none;background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;font-weight:700;font-size:14px;cursor:pointer;font-family:'DM Sans',inherit;";
       saveBtn.onclick=function(){
         const newName=nameInp.value.trim();
         if(!newName){showToast("Name can't be empty","warn");return;}
@@ -1111,20 +1112,20 @@ function renderSettings(){
 
   // Add new inventory form
   const formCard=document.createElement("div");
-  formCard.style.cssText="background:#111827;border:1px solid #1e293b;border-radius:12px;padding:16px;margin-bottom:24px;";
+  formCard.style.cssText="background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:16px;margin-bottom:24px;";
   const formTitle=document.createElement("p");
-  formTitle.style.cssText="color:#94a3b8;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin:0 0 14px;";
+  formTitle.style.cssText="color:#64748b;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin:0 0 14px;";
   formTitle.textContent="Add New Inventory";
   formCard.appendChild(formTitle);
 
   let newName="",newType="person",newId="";
 
   const nameLabel=document.createElement("label");
-  nameLabel.style.cssText="color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
+  nameLabel.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
   nameLabel.textContent="Display Name";
   const nameInput=document.createElement("input");
   nameInput.type="text";nameInput.placeholder="e.g. Rep - John Smith, Locker A";
-  nameInput.style.cssText="width:100%;background:#0f172a;border:1px solid #334155;border-radius:9px;color:#f1f5f9;padding:11px 14px;font-size:15px;font-family:inherit;margin-bottom:12px;box-sizing:border-box;";
+  nameInput.style.cssText="width:100%;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:11px 14px;font-size:15px;font-family:'DM Sans',inherit;margin-bottom:12px;box-sizing:border-box;";
   nameInput.oninput=function(){
     newName=this.value;
     // Auto-generate ID from name
@@ -1134,10 +1135,10 @@ function renderSettings(){
   formCard.appendChild(nameLabel);formCard.appendChild(nameInput);
 
   const typeLabel=document.createElement("label");
-  typeLabel.style.cssText="color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
+  typeLabel.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
   typeLabel.textContent="Type";
   const typeSelect=document.createElement("select");
-  typeSelect.style.cssText="width:100%;background:#0f172a;border:1px solid #334155;border-radius:9px;color:#f1f5f9;padding:11px 14px;font-size:15px;font-family:inherit;margin-bottom:12px;box-sizing:border-box;";
+  typeSelect.style.cssText="width:100%;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:11px 14px;font-size:15px;font-family:'DM Sans',inherit;margin-bottom:12px;box-sizing:border-box;";
   [["person","👤 Person / Rep"],["locker","🗄 Locker / Storage"],["pool","🏪 Pool (shared stock)"]].forEach(function([val,label]){
     const opt=document.createElement("option");opt.value=val;opt.textContent=label;typeSelect.appendChild(opt);
   });
@@ -1145,17 +1146,17 @@ function renderSettings(){
   formCard.appendChild(typeLabel);formCard.appendChild(typeSelect);
 
   const idLabel=document.createElement("label");
-  idLabel.style.cssText="color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
+  idLabel.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
   idLabel.textContent="Unique ID (auto-generated, editable)";
   const idInput=document.createElement("input");
   idInput.type="text";idInput.placeholder="e.g. rep-john-smith";
-  idInput.style.cssText="width:100%;background:#0f172a;border:1px solid #334155;border-radius:9px;color:#f1f5f9;padding:11px 14px;font-size:15px;font-family:inherit;margin-bottom:16px;box-sizing:border-box;font-family:monospace;";
+  idInput.style.cssText="width:100%;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:11px 14px;font-size:15px;font-family:'DM Sans',inherit;margin-bottom:16px;box-sizing:border-box;font-family:monospace;";
   idInput.oninput=function(){newId=this.value;};
   formCard.appendChild(idLabel);formCard.appendChild(idInput);
 
   const addBtn=document.createElement("button");
   addBtn.textContent="+ Add Inventory";
-  addBtn.style.cssText="width:100%;padding:13px;border-radius:10px;border:none;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit;";
+  addBtn.style.cssText="width:100%;padding:13px;border-radius:16px;border:none;background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;font-weight:700;font-size:15px;cursor:pointer;font-family:'DM Sans',inherit;";
   addBtn.onclick=function(){
     if(!newName.trim()){showToast("Enter a display name","warn");return;}
     if(!newId.trim()){showToast("Enter a unique ID","warn");return;}
@@ -1202,9 +1203,9 @@ function renderLogin(){
   let email="",password="",confirm="",showPass=false;
 
   const wrap=document.createElement("div");
-  wrap.style.cssText="min-height:100vh;background:#0a0f1c;display:flex;align-items:center;justify-content:center;padding:24px;";
+  wrap.style.cssText="min-height:100vh;background:#f0f2f5;display:flex;align-items:center;justify-content:center;padding:24px 16px;";
   const card=document.createElement("div");
-  card.style.cssText="width:100%;max-width:380px;";
+  card.style.cssText="width:100%;max-width:380px;background:#fff;border-radius:24px;border:1px solid #e2e8f0;padding:32px 28px;box-shadow:0 4px 24px rgba(0,0,0,.08);";
   wrap.appendChild(card);
 
   function rebuild(){
@@ -1215,8 +1216,8 @@ function renderLogin(){
     const logo=document.createElement("div");
     logo.style.cssText="text-align:center;margin-bottom:32px;";
     logo.innerHTML="<div style='font-size:52px;margin-bottom:10px'>📦</div>"
-      +"<h1 style='font-weight:800;font-size:28px;background:linear-gradient(90deg,#38bdf8,#818cf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin:0'>Traxify</h1>"
-      +"<p style='color:#475569;font-size:13px;margin:8px 0 0'>Medical distribution inventory tracking</p>";
+      +"<h1 style='font-weight:800;font-size:28px;background:linear-gradient(90deg,#6366f1,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin:0'>Traxify</h1>"
+      +"<p style='color:#64748b;font-size:13px;margin:8px 0 0'>Medical distribution inventory tracking</p>";
     card.appendChild(logo);
 
     // ── HOME: choose path ──
@@ -1231,7 +1232,7 @@ function renderLogin(){
         ["signin","🔑","Current User","Sign in with your email and password"],
       ].forEach(function([m,icon,label,desc]){
         const btn=document.createElement("button");
-        btn.style.cssText="width:100%;padding:18px 16px;border-radius:14px;border:1px solid #1e293b;background:#111827;color:#f1f5f9;font-weight:700;font-size:15px;display:flex;align-items:center;gap:14px;margin-bottom:12px;cursor:pointer;text-align:left;font-family:inherit;";
+        btn.style.cssText="width:100%;padding:18px 16px;border-radius:16px;border:1px solid #e2e8f0;background:#ffffff;color:#0f172a;font-weight:700;font-size:15px;display:flex;align-items:center;gap:14px;margin-bottom:12px;cursor:pointer;text-align:left;font-family:'DM Sans',inherit;";
         btn.innerHTML="<span style='font-size:28px;flex-shrink:0'>"+icon+"</span><div><div style='font-size:15px;font-weight:700'>"+label+"</div><div style='font-size:12px;font-weight:400;color:#64748b;margin-top:3px'>"+desc+"</div></div>";
         btn.onclick=function(){mode=m;rebuild();};
         card.appendChild(btn);
@@ -1246,36 +1247,36 @@ function renderLogin(){
       back.textContent="←";back.onclick=function(){mode=null;rebuild();};
       hdr.appendChild(back);
       const t=document.createElement("h2");
-      t.style.cssText="color:#f1f5f9;font-size:18px;font-weight:700;margin:0;";
+      t.style.cssText="color:#0f172a;font-size:18px;font-weight:700;margin:0;";
       t.textContent="🔑 Sign In";
       hdr.appendChild(t);
       card.appendChild(hdr);
 
       const box=document.createElement("div");
-      box.style.cssText="background:#111827;border-radius:16px;padding:24px;border:1px solid #1e293b;";
+      box.style.cssText="background:#ffffff;border-radius:16px;padding:24px;border:1px solid #e2e8f0;";
 
       const eL=document.createElement("label");
-      eL.style.cssText="color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
+      eL.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
       eL.textContent="Email";
       const eI=document.createElement("input");
       eI.type="email";eI.placeholder="your@email.com";
-      eI.style.cssText="width:100%;background:#0f172a;border:1px solid #334155;border-radius:9px;color:#f1f5f9;padding:13px 14px;font-size:15px;font-family:inherit;margin-bottom:14px;box-sizing:border-box;outline:none;";
+      eI.style.cssText="width:100%;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:13px 14px;font-size:15px;font-family:'DM Sans',inherit;margin-bottom:14px;box-sizing:border-box;outline:none;";
       eI.oninput=function(){email=this.value;};
       eI.onkeydown=function(e){if(e.key==="Enter")doSignIn();};
       box.appendChild(eL);box.appendChild(eI);
 
       const pL=document.createElement("label");
-      pL.style.cssText="color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
+      pL.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
       pL.textContent="Password";
       const pWrap=document.createElement("div");
       pWrap.style.cssText="position:relative;margin-bottom:6px;";
       const pI=document.createElement("input");
       pI.type="password";pI.placeholder="Enter password";
-      pI.style.cssText="width:100%;background:#0f172a;border:1px solid #334155;border-radius:9px;color:#f1f5f9;padding:13px 48px 13px 14px;font-size:15px;font-family:inherit;box-sizing:border-box;outline:none;";
+      pI.style.cssText="width:100%;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:13px 48px 13px 14px;font-size:15px;font-family:'DM Sans',inherit;box-sizing:border-box;outline:none;";
       pI.oninput=function(){password=this.value;};
       pI.onkeydown=function(e){if(e.key==="Enter")doSignIn();};
       const eye=document.createElement("button");
-      eye.style.cssText="position:absolute;right:14px;top:50%;transform:translateY(-50%);background:none;border:none;color:#475569;font-size:18px;padding:0;cursor:pointer;";
+      eye.style.cssText="position:absolute;right:14px;top:50%;transform:translateY(-50%);background:none;border:none;color:#64748b;font-size:18px;padding:0;cursor:pointer;";
       eye.textContent="👁";
       eye.onclick=function(){showPass=!showPass;pI.type=showPass?"text":"password";eye.textContent=showPass?"🙈":"👁";};
       pWrap.appendChild(pI);pWrap.appendChild(eye);
@@ -1286,7 +1287,7 @@ function renderLogin(){
       box.appendChild(errDiv);
 
       const signInBtn=document.createElement("button");
-      signInBtn.style.cssText="width:100%;padding:14px;border-radius:10px;border:none;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;font-weight:700;font-size:16px;cursor:pointer;font-family:inherit;margin-top:8px;";
+      signInBtn.style.cssText="width:100%;padding:14px;border-radius:16px;border:none;background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;font-weight:700;font-size:16px;cursor:pointer;font-family:'DM Sans',inherit;margin-top:8px;";
       signInBtn.textContent="Sign In →";
       signInBtn.onclick=doSignIn;
       box.appendChild(signInBtn);
@@ -1338,26 +1339,26 @@ function renderLogin(){
       back.textContent="←";back.onclick=function(){mode=null;rebuild();};
       hdr.appendChild(back);
       const t=document.createElement("h2");
-      t.style.cssText="color:#f1f5f9;font-size:18px;font-weight:700;margin:0;";
+      t.style.cssText="color:#0f172a;font-size:18px;font-weight:700;margin:0;";
       t.textContent="✨ Create Account";
       hdr.appendChild(t);
       card.appendChild(hdr);
 
       const box=document.createElement("div");
-      box.style.cssText="background:#111827;border-radius:16px;padding:24px;border:1px solid #1e293b;";
+      box.style.cssText="background:#ffffff;border-radius:16px;padding:24px;border:1px solid #e2e8f0;";
 
       const note=document.createElement("p");
-      note.style.cssText="color:#475569;font-size:12px;margin:0 0 18px;line-height:1.5;";
+      note.style.cssText="color:#64748b;font-size:12px;margin:0 0 18px;line-height:1.5;";
       note.textContent="After creating your account you'll choose to start a new inventory (admin) or join an existing one with an invite code.";
       box.appendChild(note);
 
       function mkField(labelText,type,placeholder,onInput,onEnter){
         const lbl=document.createElement("label");
-        lbl.style.cssText="color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
+        lbl.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
         lbl.textContent=labelText;
         const inp=document.createElement("input");
         inp.type=type;inp.placeholder=placeholder;
-        inp.style.cssText="width:100%;background:#0f172a;border:1px solid #334155;border-radius:9px;color:#f1f5f9;padding:13px 14px;font-size:15px;font-family:inherit;margin-bottom:14px;box-sizing:border-box;outline:none;";
+        inp.style.cssText="width:100%;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:13px 14px;font-size:15px;font-family:'DM Sans',inherit;margin-bottom:14px;box-sizing:border-box;outline:none;";
         inp.oninput=function(){onInput(this.value);};
         if(onEnter)inp.onkeydown=function(e){if(e.key==="Enter")onEnter();};
         box.appendChild(lbl);box.appendChild(inp);
@@ -1373,7 +1374,7 @@ function renderLogin(){
       box.appendChild(errDiv);
 
       const createBtn=document.createElement("button");
-      createBtn.style.cssText="width:100%;padding:14px;border-radius:10px;border:none;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;font-weight:700;font-size:16px;cursor:pointer;font-family:inherit;margin-top:4px;";
+      createBtn.style.cssText="width:100%;padding:14px;border-radius:16px;border:none;background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;font-weight:700;font-size:16px;cursor:pointer;font-family:'DM Sans',inherit;margin-top:4px;";
       createBtn.textContent="Create Account →";
       createBtn.onclick=doCreate;
       box.appendChild(createBtn);
@@ -1425,26 +1426,26 @@ function renderApp(){
   const wrap=el("div",{class:"page"});
 
   // HEADER
-  const header=el("div",{style:{background:"#111827",borderBottom:"1px solid #1e293b",padding:"14px 16px",display:"flex",alignItems:"center",justifyContent:"space-between",position:"sticky",top:"0",zIndex:"100"}});
+  const header=el("div",{style:{background:"#ffffff",borderBottom:"1px solid #e2e8f0",padding:"14px 16px",display:"flex",alignItems:"center",justifyContent:"space-between",position:"sticky",top:"0",zIndex:"100"}});
   const logo=el("div",{style:{display:"flex",alignItems:"center",gap:"10px"}});
-  logo.innerHTML=`<span style="font-size:22px">📦</span><div><span style="font-weight:800;font-size:18px;background:linear-gradient(90deg,#38bdf8,#818cf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Traxify</span>${S.orgName?`<div style="color:#475569;font-size:10px;font-weight:600;margin-top:-1px;letter-spacing:.03em">${S.orgName}</div>`:""}</div>`;
+  logo.innerHTML=`<span style="font-size:22px">📦</span><div><span style="font-weight:800;font-size:18px;background:linear-gradient(90deg,#6366f1,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Traxify</span>${S.orgName?`<div style="color:#64748b;font-size:10px;font-weight:600;margin-top:-1px;letter-spacing:.03em">${S.orgName}</div>`:""}</div>`;
   const hRight=el("div",{style:{display:"flex",alignItems:"center",gap:"8px",position:"relative"}});
   
   // Account switcher button
-  const acctBtn=el("button",{style:{background:"#1e293b",border:"1px solid #334155",borderRadius:"8px",padding:"6px 10px",cursor:"pointer",display:"flex",alignItems:"center",gap:"6px"}});
-  acctBtn.innerHTML=`<div style="text-align:right"><div style="color:#f1f5f9;font-size:13px;font-weight:700">${user.username}</div><div style="color:${isAdmin?"#818cf8":"#38bdf8"};font-size:10px;text-transform:uppercase;font-weight:600">${user.role}</div></div><span style="color:#64748b;font-size:10px">▾</span>`;
+  const acctBtn=el("button",{style:{background:"#f1f5f9",border:"1px solid #e2e8f0",borderRadius:"8px",padding:"6px 10px",cursor:"pointer",display:"flex",alignItems:"center",gap:"6px"}});
+  acctBtn.innerHTML=`<div style="text-align:right"><div style="color:#0f172a;font-size:13px;font-weight:700">${user.username}</div><div style="color:${isAdmin?"#6366f1":"#06b6d4"};font-size:10px;text-transform:uppercase;font-weight:600">${user.role}</div></div><span style="color:#64748b;font-size:10px">▾</span>`;
   acctBtn.onclick=()=>setState({showAccountMenu:!S.showAccountMenu});
   hRight.appendChild(acctBtn);
 
   // Account dropdown menu
   if(S.showAccountMenu){
-    const menu=el("div",{style:{position:"absolute",top:"44px",right:"0",background:"#1e293b",border:"1px solid #334155",borderRadius:"12px",padding:"8px",zIndex:"1000",minWidth:"180px",boxShadow:"0 8px 24px rgba(0,0,0,0.5)"}});
+    const menu=el("div",{style:{position:"absolute",top:"44px",right:"0",background:"#f1f5f9",border:"1px solid #e2e8f0",borderRadius:"12px",padding:"8px",zIndex:"1000",minWidth:"180px",boxShadow:"0 8px 24px rgba(0,0,0,0.5)"}});
     
     // Signed in accounts
     S.accounts.forEach(acct=>{
       const isActive=acct.username===user.username;
-      const row=el("button",{style:{width:"100%",padding:"10px 12px",borderRadius:"8px",border:"none",background:isActive?"#0ea5e918":"transparent",color:isActive?"#38bdf8":"#f1f5f9",fontWeight:isActive?"700":"400",fontSize:"13px",display:"flex",alignItems:"center",gap:"8px",cursor:"pointer",marginBottom:"2px",textAlign:"left"}});
-      row.innerHTML=`<span style="font-size:16px">${acct.role==="admin"?"👑":"👤"}</span><div><div>${acct.username}</div><div style="font-size:10px;color:${isActive?"#38bdf8":"#64748b"};text-transform:uppercase">${acct.role}${isActive?" · Active":""}</div></div>`;
+      const row=el("button",{style:{width:"100%",padding:"10px 12px",borderRadius:"8px",border:"none",background:isActive?"#6366f118":"transparent",color:isActive?"#6366f1":"#f1f5f9",fontWeight:isActive?"700":"400",fontSize:"13px",display:"flex",alignItems:"center",gap:"8px",cursor:"pointer",marginBottom:"2px",textAlign:"left"}});
+      row.innerHTML=`<span style="font-size:16px">${acct.role==="admin"?"👑":"👤"}</span><div><div>${acct.username}</div><div style="font-size:10px;color:${isActive?"#6366f1":"#64748b"};text-transform:uppercase">${acct.role}${isActive?" · Active":""}</div></div>`;
       if(!isActive){
         row.onclick=()=>{setState({user:acct,tab:"dashboard",showAccountMenu:false});};
       }
@@ -1452,7 +1453,7 @@ function renderApp(){
     });
 
     // Divider
-    menu.appendChild(el("div",{style:{height:"1px",background:"#334155",margin:"6px 0"}}));
+    menu.appendChild(el("div",{style:{height:"1px",background:"#e2e8f0",margin:"6px 0"}}));
 
     // Add account button
     const addBtn=el("button",{style:{width:"100%",padding:"10px 12px",borderRadius:"8px",border:"none",background:"transparent",color:"#22c55e",fontSize:"13px",fontWeight:"600",display:"flex",alignItems:"center",gap:"8px",cursor:"pointer"}});
@@ -1478,11 +1479,11 @@ function renderApp(){
     },0);
   }
 
-  const syncBtn=el("button",{style:{padding:"8px 10px",borderRadius:"8px",background:"#1e293b",border:"1px solid #334155",color:"#94a3b8",fontSize:"14px"}},"⟳");
+  const syncBtn=el("button",{style:{padding:"8px 10px",borderRadius:"8px",background:"#f1f5f9",border:"1px solid #e2e8f0",color:"#64748b",fontSize:"14px"}},"⟳");
   syncBtn.onclick=loadData;
   hRight.appendChild(syncBtn);
   if(isAdmin){
-    const gearBtn=el("button",{style:{padding:"8px 10px",borderRadius:"8px",background:"#1e293b",border:"1px solid #334155",color:"#94a3b8",fontSize:"16px"}},"⚙️");
+    const gearBtn=el("button",{style:{padding:"8px 10px",borderRadius:"8px",background:"#f1f5f9",border:"1px solid #e2e8f0",color:"#64748b",fontSize:"16px"}},"⚙️");
     gearBtn.onclick=()=>setState({showSettings:true});
     hRight.appendChild(gearBtn);
   }
@@ -1499,7 +1500,7 @@ function renderApp(){
   }
 
   // ACTION BAR
-  const actions=el("div",{style:{display:"flex",gap:"8px",padding:"12px 16px",background:"#0f172a",borderBottom:"1px solid #1e293b"}});
+  const actions=el("div",{style:{display:"flex",gap:"8px",padding:"12px 16px",background:"#f1f5f9",borderBottom:"1px solid #e2e8f0"}});
   if(isAdmin){
     const btn=el("button",{class:"action-btn",style:{background:"#22c55e18",border:"1px solid #22c55e33",color:"#22c55e"}});
     btn.innerHTML=`<span style="font-size:20px">📥</span><span>Check In</span>`;
@@ -1521,9 +1522,9 @@ function renderApp(){
   wrap.appendChild(actions);
 
   // TABS
-  const tabs=el("div",{style:{display:"flex",borderBottom:"1px solid #1e293b",background:"#111827"}});
+  const tabs=el("div",{style:{display:"flex",borderBottom:"1px solid #e2e8f0",background:"#ffffff"}});
   [["dashboard","Dashboard"],["inventory","Inventory"],["capital","Trays & Capital"],["used","Used"],["orders","Orders"],["log","Log"],...(isAdmin?[["users","👥 Users"]]:[])].forEach(([id,label])=>{
-    const btn=el("button",{class:"tab-btn",style:{color:tab===id?"#38bdf8":"#475569",fontWeight:tab===id?"700":"500",borderBottom:tab===id?"2px solid #38bdf8":"2px solid transparent",fontSize:"12px"}},label);
+    const btn=el("button",{class:"tab-btn",style:{color:tab===id?"#6366f1":"#64748b",fontWeight:tab===id?"700":"500",borderBottom:tab===id?"2px solid #6366f1":"2px solid transparent",fontSize:"12px"}},label);
     btn.onclick=()=>setState({tab:id});
     tabs.appendChild(btn);
   });
@@ -1535,12 +1536,12 @@ function renderApp(){
 
   // DASHBOARD
   if(tab==="dashboard"){
-    const welcome=el("div",{class:"card",style:{background:"linear-gradient(135deg,#0ea5e918,#6366f118)",marginBottom:"12px"}});
-    welcome.innerHTML=`<p style="margin:0;color:#94a3b8;font-size:14px">Welcome, <span style="color:#f1f5f9;font-weight:700">${user.username}</span>${isAdmin?'<span style="color:#818cf8;font-weight:600"> · Admin</span>':''}</p>`;
+    const welcome=el("div",{class:"card",style:{background:"linear-gradient(135deg,#6366f10d,#06b6d40d)",marginBottom:"12px"}});
+    welcome.innerHTML=`<div style="font-size:13px;color:#64748b;font-weight:500;margin-bottom:4px">Welcome back</div><div style="font-size:17px;font-weight:800;color:#0f172a">${user.username}${isAdmin?'<span style="color:#6366f1;font-size:13px;font-weight:600;margin-left:8px">Admin</span>':''}</div>`;
     content.appendChild(welcome);
     const stats=el("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr 1fr 1fr",gap:"8px",marginBottom:"12px"}});
-    [["Active",visActiveItems.length,"#38bdf8"],["Expiring",expSoon.length,"#f59e0b"],["Expired",expired.length,"#ef4444"],["Used",visUsedItems.length,"#94a3b8"]].forEach(([label,val,color])=>{
-      const s=el("div",{style:{background:"#111827",borderRadius:"12px",padding:"12px 6px",border:`1px solid ${color}33`,textAlign:"center"}});
+    [["Active",visActiveItems.length,"#6366f1"],["Expiring",expSoon.length,"#f59e0b"],["Expired",expired.length,"#ef4444"],["Used",visUsedItems.length,"#94a3b8"]].forEach(([label,val,color])=>{
+      const s=el("div",{style:{background:"#ffffff",borderRadius:"12px",padding:"12px 6px",border:`1px solid ${color}33`,textAlign:"center"}});
       s.innerHTML=`<div style="color:${color};font-size:22px;font-weight:800">${val}</div><div style="color:#64748b;font-size:10px;margin-top:2px">${label}</div>`;
       stats.appendChild(s);
     });
@@ -1561,7 +1562,7 @@ function renderApp(){
       const oe=oi.filter(i=>i.expDate&&new Date(i.expDate)<new Date());
       const card=el("div",{class:"card",style:{display:"flex",alignItems:"center",justifyContent:"space-between",cursor:"pointer"}});
       const icon=owner.id.toUpperCase()==="POOL"?"🏪":owner.type==="locker"?"🗄":"👤";
-      card.innerHTML=`<div style="display:flex;align-items:center;gap:10px"><span style="font-size:22px">${icon}</span><div><div style="font-weight:700;color:#f1f5f9;font-size:14px">${owner.name}</div><div style="color:#64748b;font-size:11px">${owner.type}</div></div></div><div style="text-align:right"><div style="font-weight:700;color:#38bdf8;font-size:20px">${oi.length}</div>${oe.length>0?`<div style="color:#ef4444;font-size:11px">${oe.length} exp</div>`:""}</div>`;
+      card.innerHTML=`<div style="display:flex;align-items:center;gap:10px"><span style="font-size:22px">${icon}</span><div><div style="font-weight:700;color:#0f172a;font-size:14px">${owner.name}</div><div style="color:#64748b;font-size:11px">${owner.type}</div></div></div><div style="text-align:right"><div style="font-weight:700;color:#6366f1;font-size:20px">${oi.length}</div>${oe.length>0?`<div style="color:#ef4444;font-size:11px">${oe.length} exp</div>`:""}</div>`;
       card.onclick=()=>setState({selectedOwner:owner,tab:"inventory"});
       content.appendChild(card);
     });
@@ -1571,12 +1572,12 @@ function renderApp(){
   if(tab==="inventory"){
     if(isAdmin){
       const filters=el("div",{style:{display:"flex",gap:"8px",marginBottom:"12px",flexWrap:"wrap"}});
-      const allBtn=el("button",{style:{padding:"7px 14px",borderRadius:"7px",border:"1px solid #334155",background:!selectedOwner?"#0ea5e9":"#1e293b",color:!selectedOwner?"#fff":"#94a3b8",fontSize:"13px",fontWeight:"600"}},"All");
+      const allBtn=el("button",{style:{padding:"7px 14px",borderRadius:"7px",border:"1px solid #e2e8f0",background:!selectedOwner?"#6366f1":"#f1f5f9",color:!selectedOwner?"#fff":"#64748b",fontSize:"13px",fontWeight:"600"}},"All");
       allBtn.onclick=()=>setState({selectedOwner:null});
       filters.appendChild(allBtn);
       owners.filter(o=>o.id!=="USED").forEach(o=>{
         const icon=o.id.toUpperCase()==="POOL"?"🏪":o.type==="locker"?"🗄":"👤";
-        const btn=el("button",{style:{padding:"7px 14px",borderRadius:"7px",border:"1px solid #334155",background:selectedOwner?.id===o.id?"#0ea5e9":"#1e293b",color:selectedOwner?.id===o.id?"#fff":"#94a3b8",fontSize:"13px",fontWeight:"600"}},`${icon} ${o.name}`);
+        const btn=el("button",{style:{padding:"7px 14px",borderRadius:"7px",border:"1px solid #e2e8f0",background:selectedOwner?.id===o.id?"#6366f1":"#f1f5f9",color:selectedOwner?.id===o.id?"#fff":"#64748b",fontSize:"13px",fontWeight:"600"}},`${icon} ${o.name}`);
         btn.onclick=()=>setState({selectedOwner:o});
         filters.appendChild(btn);
       });
@@ -1614,9 +1615,9 @@ function renderApp(){
       const hasKnown=Object.keys(counts).length>0;
       if(hasKnown){
         const summaryCard=document.createElement("div");
-        summaryCard.style.cssText="background:#111827;border-radius:12px;border:1px solid #1e293b;padding:14px 16px;margin-bottom:16px;";
+        summaryCard.style.cssText="background:#ffffff;border-radius:16px;border:1px solid #e2e8f0;padding:14px 16px;margin-bottom:16px;";
         const summaryTitle=document.createElement("p");
-        summaryTitle.style.cssText="color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin:0 0 10px;";
+        summaryTitle.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin:0 0 10px;";
         if(!isAdmin){
           // Regular users always see their own inventory count label
           const userOwner=owners.find(o=>o.id===user.ownerId);
@@ -1630,8 +1631,8 @@ function renderApp(){
         itemTypes.forEach(function(t){
           if(counts[t]){
             const chip=document.createElement("div");
-            chip.style.cssText="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:8px 10px;text-align:center;";
-            chip.innerHTML="<div style='color:#38bdf8;font-weight:700;font-size:18px'>"+counts[t]+"</div><div style='color:#64748b;font-size:11px;margin-top:2px'>"+t+"</div>";
+            chip.style.cssText="background:#f1f5f9;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;text-align:center;";
+            chip.innerHTML="<div style='color:#6366f1;font-weight:700;font-size:18px'>"+counts[t]+"</div><div style='color:#64748b;font-size:11px;margin-top:2px'>"+t+"</div>";
             grid.appendChild(chip);
           }
         });
@@ -1643,7 +1644,7 @@ function renderApp(){
     const transitItems=items.filter(i=>i.status==="transit");
     if(isAdmin&&transitItems.length>0){
       const tCard=document.createElement("div");
-      tCard.style.cssText="background:#431407;border:1px solid #78350f;border-radius:10px;padding:14px;margin-bottom:12px;";
+      tCard.style.cssText="background:#431407;border:1px solid #78350f;border-radius:16px;padding:14px;margin-bottom:12px;";
       tCard.innerHTML="<p style='color:#fcd34d;font-weight:700;font-size:13px;margin:0 0 8px'>🚚 In Transit ("+transitItems.length+")</p>"
         +transitItems.map(i=>"<p style='color:#fbbf24;font-size:12px;margin:2px 0'>• "+i.name+" — "+i.barcode+"</p>").join("");
       content.appendChild(tCard);
@@ -1655,8 +1656,8 @@ function renderApp(){
       const viewableOwners=S.users.find(u=>u.username===user.username)?.viewableOwners||[];
       if(viewableOwners.length>0){
         const divider=document.createElement("div");
-        divider.style.cssText="margin:20px 0 12px;border-top:1px solid #1e293b;padding-top:16px;";
-        divider.innerHTML="<p style='color:#475569;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin:0 0 12px'>Viewable Inventories</p>";
+        divider.style.cssText="margin:20px 0 12px;border-top:1px solid #e2e8f0;padding-top:16px;";
+        divider.innerHTML="<p style='color:#64748b;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin:0 0 12px'>Viewable Inventories</p>";
         content.appendChild(divider);
 
         viewableOwners.forEach(function(ownerId){
@@ -1675,7 +1676,7 @@ function renderApp(){
 
           if(ownerItems.length===0){
             const empty=document.createElement("p");
-            empty.style.cssText="color:#334155;font-size:12px;margin:0;";
+            empty.style.cssText="color:#94a3b8;font-size:12px;margin:0;";
             empty.textContent="No active items";
             ownerSection.appendChild(empty);
           } else {
@@ -1687,14 +1688,14 @@ function renderApp(){
               counts[key]=(counts[key]||0)+1;
             });
             const countCard=document.createElement("div");
-            countCard.style.cssText="background:#0f172a;border-radius:10px;border:1px solid #1e293b;padding:12px 14px;";
+            countCard.style.cssText="background:#f1f5f9;border-radius:16px;border:1px solid #e2e8f0;padding:12px 14px;";
             const countGrid=document.createElement("div");
             countGrid.style.cssText="display:flex;flex-wrap:wrap;gap:8px;";
             Object.entries(counts).forEach(function([name,count]){
               const pill=document.createElement("div");
-              pill.style.cssText="background:#111827;border:1px solid #1e293b;border-radius:8px;padding:6px 12px;";
-              pill.innerHTML="<span style='color:#94a3b8;font-size:11px;font-weight:600'>"+name+"</span>"
-                +"<span style='color:#f1f5f9;font-weight:700;font-size:15px;display:block;text-align:center'>"+count+"</span>";
+              pill.style.cssText="background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:6px 12px;";
+              pill.innerHTML="<span style='color:#64748b;font-size:11px;font-weight:600'>"+name+"</span>"
+                +"<span style='color:#0f172a;font-weight:700;font-size:15px;display:block;text-align:center'>"+count+"</span>";
               countGrid.appendChild(pill);
             });
             countCard.appendChild(countGrid);
@@ -1708,20 +1709,20 @@ function renderApp(){
       const isExp=item.expDate&&new Date(item.expDate)<new Date();
       const days=item.expDate?Math.ceil((new Date(item.expDate)-Date.now())/86400000):null;
       const soon=days!==null&&days>=0&&days<=120;
-      const card=el("div",{style:{background:"#111827",borderRadius:"10px",padding:"12px 14px",marginBottom:"8px",border:`1px solid ${isExp?"#7f1d1d":soon?"#78350f":"#1e293b"}`}});
+      const card=el("div",{style:{background:"#ffffff",borderRadius:"10px",padding:"12px 14px",marginBottom:"8px",border:`1px solid ${isExp?"#7f1d1d":soon?"#78350f":"#1e293b"}`}});
       const badge=isExp?`<span class="badge" style="background:#7f1d1d;color:#fca5a5">EXPIRED</span>`:soon?`<span class="badge" style="background:#78350f;color:#fcd34d">${days}d LEFT</span>`:`<span class="badge" style="background:#14532d;color:#86efac">OK</span>`;
-      card.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font-weight:700;color:#f1f5f9;font-size:14px">${item.name}</div><div style="color:#64748b;font-size:11px;margin-top:2px;font-family:monospace">${item.barcode} · ${item.type}</div></div>${badge}</div><div style="display:flex;gap:12px;margin-top:6px"><span style="color:#64748b;font-size:11px">Exp: ${item.expDate||"—"}</span>${isAdmin?`<span style="color:#64748b;font-size:11px">Owner: ${owners.find(o=>o.id===item.ownerId)?.name||item.ownerId}</span>`:""}</div>`;
+      card.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font-weight:700;color:#0f172a;font-size:14px">${item.name}</div><div style="color:#64748b;font-size:11px;margin-top:2px;font-family:monospace">${item.barcode} · ${item.type}</div></div>${badge}</div><div style="display:flex;gap:12px;margin-top:6px"><span style="color:#64748b;font-size:11px">Exp: ${item.expDate||"—"}</span>${isAdmin?`<span style="color:#64748b;font-size:11px">Owner: ${owners.find(o=>o.id===item.ownerId)?.name||item.ownerId}</span>`:""}</div>`;
       // History button
       const histBtn=document.createElement("button");
       histBtn.textContent="📋 History";
-      histBtn.style.cssText="margin-top:8px;padding:5px 10px;border-radius:7px;border:1px solid #334155;background:#1e293b;color:#94a3b8;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;margin-right:6px;";
+      histBtn.style.cssText="margin-top:8px;padding:5px 10px;border-radius:10px;border:1px solid #e2e8f0;background:#f1f5f9;color:#64748b;font-size:11px;font-weight:600;cursor:pointer;font-family:'DM Sans',inherit;margin-right:6px;";
       histBtn.onclick=function(e){e.stopPropagation();setState({modal:{type:"item_history",item:item}});};
       card.appendChild(histBtn);
       // Admin manual checkout button for disposable items
       if(isAdmin&&item.type!=="Capital Equipment"){
         const adminCoBtn=document.createElement("button");
         adminCoBtn.textContent="📤 Check Out";
-        adminCoBtn.style.cssText="margin-top:8px;padding:5px 10px;border-radius:7px;border:1px solid #f59e0b33;background:#f59e0b18;color:#fbbf24;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;margin-left:6px;";
+        adminCoBtn.style.cssText="margin-top:8px;padding:5px 10px;border-radius:10px;border:1px solid #f59e0b33;background:#f59e0b18;color:#fbbf24;font-size:11px;font-weight:600;cursor:pointer;font-family:'DM Sans',inherit;margin-left:6px;";
         adminCoBtn.onclick=function(e){e.stopPropagation();setState({modal:{type:"admin_checkout",item:item}});};
         card.appendChild(adminCoBtn);
       }
@@ -1729,7 +1730,7 @@ function renderApp(){
       if(item.type==="Capital Equipment"&&item.note){
         const noteBtn=document.createElement("button");
         noteBtn.textContent="📝 Note";
-        noteBtn.style.cssText="margin-top:8px;padding:5px 10px;border-radius:7px;border:1px solid #6366f133;background:#6366f118;color:#818cf8;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;";
+        noteBtn.style.cssText="margin-top:8px;padding:5px 10px;border-radius:10px;border:1px solid #6366f133;background:#6366f118;color:#818cf8;font-size:11px;font-weight:600;cursor:pointer;font-family:'DM Sans',inherit;";
         noteBtn.onclick=function(e){e.stopPropagation();setState({modal:{type:"view_note",item:item}});};
         card.appendChild(noteBtn);
       }
@@ -1742,7 +1743,7 @@ function renderApp(){
     content.appendChild(el("p",{style:{color:"#475569",fontSize:"12px",fontWeight:"600",margin:"0 0 12px",textTransform:"uppercase",letterSpacing:".07em"}},isAdmin?"All Used Items":"Your Used Items"));
     if(visUsedItems.length===0)content.appendChild(el("p",{style:{color:"#334155",textAlign:"center",fontSize:"13px",marginTop:"30px"}},"No used items yet"));
     visUsedItems.forEach(item=>{
-      const card=el("div",{style:{background:"#111827",borderRadius:"10px",padding:"12px 14px",marginBottom:"8px",border:"1px solid #374151"}});
+      const card=el("div",{style:{background:"#ffffff",borderRadius:"10px",padding:"12px 14px",marginBottom:"8px",border:"1px solid #374151"}});
       card.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font-weight:700;color:#9ca3af;font-size:14px">${item.name}</div><div style="color:#64748b;font-size:11px;margin-top:2px;font-family:monospace">${item.barcode} · ${item.type}</div></div><span class="badge" style="background:#374151;color:#9ca3af">USED</span></div><div style="display:flex;gap:12px;margin-top:6px">${item.expDate?`<span style="color:#64748b;font-size:11px">Exp: ${item.expDate}</span>`:""}${isAdmin?`<span style="color:#64748b;font-size:11px">Used by: ${item.usedBy||"—"}</span>`:""}</div>`;
       if(isAdmin){
         card.style.cursor="pointer";
@@ -1758,11 +1759,11 @@ function renderApp(){
     if(orders.length===0)content.appendChild(el("p",{style:{color:"#334155",textAlign:"center",fontSize:"13px",marginTop:"20px"}},"No orders yet"));
     orders.forEach(order=>{
       const card=el("div",{class:"card"});
-      const statusColors={"transit":"#fbbf24","received":"#86efac","open":"#38bdf8"};
+      const statusColors={"transit":"#fbbf24","received":"#86efac","open":"#6366f1"};
       const statusBgs={"transit":"#78350f","received":"#14532d","open":"#0f172a"};
       const st=order.status||"open";
       const barcodes=(order.items||"").split(",").filter(b=>b.trim());
-      card.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font-weight:700;color:#f1f5f9;font-size:14px">${order.name||order.id}</div><div style="color:#64748b;font-size:11px;font-family:monospace;margin-top:2px">${order.id}</div><div style="color:#64748b;font-size:11px;margin-top:2px">Items: ${barcodes.length} · By: ${order.createdBy}</div></div><span class="badge" style="background:${statusBgs[st]||"#1e293b"};color:${statusColors[st]||"#64748b"}">${st.toUpperCase()}</span></div><div style="color:#64748b;font-size:11px;margin-top:6px">${order.createdAt?formatDate(order.createdAt):""}</div>`;
+      card.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font-weight:700;color:#0f172a;font-size:14px">${order.name||order.id}</div><div style="color:#64748b;font-size:11px;font-family:monospace;margin-top:2px">${order.id}</div><div style="color:#64748b;font-size:11px;margin-top:2px">Items: ${barcodes.length} · By: ${order.createdBy}</div></div><span class="badge" style="background:${statusBgs[st]||"#1e293b"};color:${statusColors[st]||"#64748b"}">${st.toUpperCase()}</span></div><div style="color:#64748b;font-size:11px;margin-top:6px">${order.createdAt?formatDate(order.createdAt):""}</div>`;
       content.appendChild(card);
     });
   }
@@ -1776,7 +1777,7 @@ function renderApp(){
     if(isAdmin){
       const addFacBtn=document.createElement("button");
       addFacBtn.textContent="+ Add Facility";
-      addFacBtn.style.cssText="padding:8px 16px;border-radius:8px;border:1px solid #6366f133;background:#6366f118;color:#818cf8;font-weight:600;font-size:13px;cursor:pointer;font-family:inherit;margin-bottom:16px;";
+      addFacBtn.style.cssText="padding:8px 16px;border-radius:10px;border:1px solid #6366f133;background:#6366f118;color:#818cf8;font-weight:600;font-size:13px;cursor:pointer;font-family:'DM Sans',inherit;margin-bottom:16px;";
       addFacBtn.onclick=function(){setState({modal:{type:"add_facility"}});};
       content.appendChild(addFacBtn);
     }
@@ -1784,7 +1785,7 @@ function renderApp(){
     // Personal Capital section
     const myCapital=isAdmin?capitalItems.filter(i=>i.status==="active"&&!facilities.find(f=>f.id===i.ownerId)):capitalItems.filter(i=>i.ownerId===user.ownerId&&i.status==="active");
     const personalTitle=document.createElement("p");
-    personalTitle.style.cssText="color:#475569;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin:0 0 10px;";
+    personalTitle.style.cssText="color:#64748b;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin:0 0 10px;";
     personalTitle.textContent=isAdmin?"Active Capital Equipment":"Your Capital Equipment";
     content.appendChild(personalTitle);
 
@@ -1795,15 +1796,15 @@ function renderApp(){
         const card=el("div",{class:"card"});
         const ownerName=owners.find(o=>o.id===item.ownerId)?.name||item.ownerId;
         card.innerHTML="<div style='display:flex;justify-content:space-between;align-items:flex-start'>"
-          +"<div><div style='font-weight:700;color:#f1f5f9;font-size:14px'>"+item.name+"</div>"
+          +"<div><div style='font-weight:700;color:#0f172a;font-size:14px'>"+item.name+"</div>"
           +"<div style='color:#64748b;font-size:11px;font-family:monospace;margin-top:2px'>"+item.barcode+"</div></div>"
-          +"<span class='badge' style='background:#0ea5e918;color:#38bdf8'>CAPITAL</span></div>"
+          +"<span class='badge' style='background:#6366f118;color:#6366f1'>CAPITAL</span></div>"
           +"<div style='color:#64748b;font-size:11px;margin-top:6px'>"+(isAdmin?"Owner: "+ownerName:"")+"</div>"
-          +(item.note?"<div style='margin-top:8px;padding:8px 10px;background:#0f172a;border-radius:8px;border-left:3px solid #6366f1;color:#94a3b8;font-size:12px;line-height:1.6'>📝 "+renderNoteHTML(item.note)+"</div>":"");
+          +(item.note?"<div style='margin-top:8px;padding:8px 10px;background:#f1f5f9;border-radius:10px;border-left:3px solid #6366f1;color:#64748b;font-size:12px;line-height:1.6'>📝 "+renderNoteHTML(item.note)+"</div>":"");
         if(isAdmin){
           const editNoteBtn=document.createElement("button");
           editNoteBtn.textContent=item.note?"✏️ Edit Note":"+ Add Note";
-          editNoteBtn.style.cssText="margin-top:8px;padding:5px 10px;border-radius:7px;border:1px solid #334155;background:#1e293b;color:#94a3b8;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;";
+          editNoteBtn.style.cssText="margin-top:8px;padding:5px 10px;border-radius:10px;border:1px solid #e2e8f0;background:#f1f5f9;color:#64748b;font-size:11px;font-weight:600;cursor:pointer;font-family:'DM Sans',inherit;";
           editNoteBtn.onclick=function(e){e.stopPropagation();setState({modal:{type:"edit_note",item:item}});};
           card.appendChild(editNoteBtn);
         }
@@ -1813,7 +1814,7 @@ function renderApp(){
 
     // Facilities section
     const facTitle=document.createElement("p");
-    facTitle.style.cssText="color:#475569;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin:16px 0 10px;border-top:1px solid #1e293b;padding-top:16px;";
+    facTitle.style.cssText="color:#64748b;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin:16px 0 10px;border-top:1px solid #e2e8f0;padding-top:16px;";
     facTitle.textContent="Facilities";
     content.appendChild(facTitle);
 
@@ -1827,20 +1828,20 @@ function renderApp(){
 
         const facHdr=document.createElement("div");
         facHdr.style.cssText="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;";
-        facHdr.innerHTML="<div style='font-weight:700;color:#f1f5f9;font-size:14px'>🏥 "+facility.name+"</div>"
+        facHdr.innerHTML="<div style='font-weight:700;color:#0f172a;font-size:14px'>🏥 "+facility.name+"</div>"
           +"<span style='color:#818cf8;font-size:12px;font-weight:600'>"+facItems.length+" item"+(facItems.length!==1?"s":"")+"</span>";
         facCard.appendChild(facHdr);
 
         if(facItems.length===0){
           const empty=document.createElement("p");
-          empty.style.cssText="color:#334155;font-size:12px;margin:0;";
+          empty.style.cssText="color:#94a3b8;font-size:12px;margin:0;";
           empty.textContent="No capital equipment here";
           facCard.appendChild(empty);
         } else {
           facItems.forEach(function(item){
             const row=document.createElement("div");
-            row.style.cssText="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #1e293b;";
-            row.innerHTML="<span style='color:#f1f5f9;font-size:13px'>"+item.name+"</span>"
+            row.style.cssText="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #e2e8f0;";
+            row.innerHTML="<span style='color:#0f172a;font-size:13px'>"+item.name+"</span>"
               +"<span style='color:#64748b;font-size:11px;font-family:monospace'>"+item.barcode+"</span>";
             facCard.appendChild(row);
           });
@@ -1850,7 +1851,7 @@ function renderApp(){
         if(isAdmin){
           const delBtn=document.createElement("button");
           delBtn.textContent="Delete Facility";
-          delBtn.style.cssText="margin-top:10px;padding:5px 10px;border-radius:6px;border:1px solid #dc262633;background:transparent;color:#f87171;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;";
+          delBtn.style.cssText="margin-top:10px;padding:5px 10px;border-radius:6px;border:1px solid #ef444433;background:transparent;color:#f87171;font-size:11px;font-weight:600;cursor:pointer;font-family:'DM Sans',inherit;";
           delBtn.onclick=function(){
             if(confirm("Delete facility '"+facility.name+"'? Items here will need to be transferred out first.")){
               if(facItems.length>0){showToast("Move items out of this facility first","warn");return;}
@@ -1876,13 +1877,13 @@ function renderApp(){
       if(!u.username) return;
       const isCurrentUser = u.username===user.username;
       const card=document.createElement("div");
-      card.style.cssText="background:#111827;border-radius:12px;border:1px solid #1e293b;padding:14px 16px;margin-bottom:10px;";
+      card.style.cssText="background:#ffffff;border-radius:16px;border:1px solid #e2e8f0;padding:14px 16px;margin-bottom:10px;";
 
       const hdr=document.createElement("div");
       hdr.style.cssText="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;";
       const userInfo=document.createElement("div");
       const userOwner=owners.find(o=>o.id===u.ownerId);
-      userInfo.innerHTML="<div style='color:#f1f5f9;font-weight:700;font-size:14px'>"+(userOwner?userOwner.name:u.username)+"</div>"
+      userInfo.innerHTML="<div style='color:#0f172a;font-weight:700;font-size:14px'>"+(userOwner?userOwner.name:u.username)+"</div>"
         +"<div style='color:#64748b;font-size:11px'>"+u.username+"</div>"
         +"<div style='color:#64748b;font-size:11px;text-transform:uppercase;margin-top:2px'>"+u.role+"</div>";
       hdr.appendChild(userInfo);
@@ -1890,7 +1891,7 @@ function renderApp(){
       if(u.role!=="admin"){
         const editBtn=document.createElement("button");
         editBtn.textContent="Edit Access";
-        editBtn.style.cssText="padding:6px 12px;border-radius:7px;border:1px solid #334155;background:#1e293b;color:#94a3b8;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;";
+        editBtn.style.cssText="padding:6px 12px;border-radius:10px;border:1px solid #e2e8f0;background:#f1f5f9;color:#64748b;font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Sans',inherit;";
         editBtn.onclick=function(){setState({modal:{type:"edit_user_access",targetUser:u}});};
         hdr.appendChild(editBtn);
       }
@@ -1905,7 +1906,7 @@ function renderApp(){
           const o=owners.find(x=>x.id===oid);
           if(o){
             const badge=document.createElement("span");
-            badge.style.cssText="background:#0ea5e918;border:1px solid #0ea5e933;color:#38bdf8;font-size:11px;padding:3px 8px;border-radius:5px;";
+            badge.style.cssText="background:#6366f118;border:1px solid #6366f133;color:#6366f1;font-size:11px;padding:3px 8px;border-radius:10px;";
             badge.textContent=(o.type==="person"?"👤":"🗄")+" "+o.name;
             accessDiv.appendChild(badge);
           }
@@ -1913,7 +1914,7 @@ function renderApp(){
         card.appendChild(accessDiv);
       } else if(u.role!=="admin"){
         const none=document.createElement("div");
-        none.style.cssText="color:#334155;font-size:12px;";
+        none.style.cssText="color:#94a3b8;font-size:12px;";
         none.textContent="No additional inventory access";
         card.appendChild(none);
       }
@@ -1935,30 +1936,30 @@ function renderApp(){
     searchRow.style.cssText="display:flex;gap:8px;margin-bottom:8px;";
     const searchInp=document.createElement("input");
     searchInp.type="text";searchInp.placeholder="Search item, barcode, user…";
-    searchInp.style.cssText="flex:1;background:#111827;border:1px solid #1e293b;border-radius:9px;color:#f1f5f9;padding:10px 13px;font-size:14px;font-family:inherit;outline:none;";
+    searchInp.style.cssText="flex:1;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:10px 13px;font-size:14px;font-family:'DM Sans',inherit;outline:none;";
     searchRow.appendChild(searchInp);
     filterBar.appendChild(searchRow);
 
     // Date range row
     const dateRow=document.createElement("div");
     dateRow.style.cssText="display:flex;gap:8px;align-items:center;flex-wrap:wrap;";
-    const dateStyle="flex:1;min-width:120px;background:#111827;border:1px solid #1e293b;border-radius:9px;color:#f1f5f9;padding:9px 11px;font-size:13px;font-family:inherit;outline:none;";
+    const dateStyle="flex:1;min-width:120px;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:9px 11px;font-size:13px;font-family:'DM Sans',inherit;outline:none;";
 
     const fromLbl=document.createElement("span");
-    fromLbl.style.cssText="color:#475569;font-size:12px;white-space:nowrap;";
+    fromLbl.style.cssText="color:#64748b;font-size:12px;white-space:nowrap;";
     fromLbl.textContent="From";
     const fromInp=document.createElement("input");
     fromInp.type="date";fromInp.style.cssText=dateStyle;
 
     const toLbl=document.createElement("span");
-    toLbl.style.cssText="color:#475569;font-size:12px;white-space:nowrap;";
+    toLbl.style.cssText="color:#64748b;font-size:12px;white-space:nowrap;";
     toLbl.textContent="To";
     const toInp=document.createElement("input");
     toInp.type="date";toInp.style.cssText=dateStyle;
 
     const clearBtn=document.createElement("button");
     clearBtn.textContent="Clear";
-    clearBtn.style.cssText="background:#1e293b;border:1px solid #334155;color:#94a3b8;font-size:12px;font-weight:600;border-radius:8px;padding:9px 13px;cursor:pointer;font-family:inherit;white-space:nowrap;";
+    clearBtn.style.cssText="background:#f1f5f9;border:1px solid #e2e8f0;color:#64748b;font-size:12px;font-weight:600;border-radius:10px;padding:9px 13px;cursor:pointer;font-family:'DM Sans',inherit;white-space:nowrap;";
 
     dateRow.appendChild(fromLbl);dateRow.appendChild(fromInp);
     dateRow.appendChild(toLbl);dateRow.appendChild(toInp);
@@ -1967,7 +1968,7 @@ function renderApp(){
 
     // Result count
     const countBadge=document.createElement("div");
-    countBadge.style.cssText="color:#475569;font-size:12px;margin-top:8px;text-align:right;";
+    countBadge.style.cssText="color:#64748b;font-size:12px;margin-top:8px;text-align:right;";
     filterBar.appendChild(countBadge);
 
     content.appendChild(filterBar);
@@ -1996,18 +1997,18 @@ function renderApp(){
 
       if(filtered.length===0){
         const empty=document.createElement("p");
-        empty.style.cssText="color:#334155;font-size:13px;text-align:center;margin-top:24px;";
+        empty.style.cssText="color:#94a3b8;font-size:13px;text-align:center;margin-top:24px;";
         empty.textContent=baseLog.length===0?"No activity yet":"No entries match your filter";
         listEl.appendChild(empty);
         return;
       }
 
-      const colors={CHECK_IN:"#22c55e",CHECK_OUT:"#f59e0b",TRANSFER:"#6366f1",ORDER_OUT:"#0ea5e9",ORDER_IN:"#22c55e",FACILITY_OUT:"#a78bfa",UNDO_CHECKOUT:"#94a3b8"};
+      const colors={CHECK_IN:"#22c55e",CHECK_OUT:"#f59e0b",TRANSFER:"#6366f1",ORDER_OUT:"#06b6d4",ORDER_IN:"#22c55e",FACILITY_OUT:"#a78bfa",UNDO_CHECKOUT:"#94a3b8"};
       const icons={CHECK_IN:"📥",CHECK_OUT:"📤",TRANSFER:"🔄",ORDER_OUT:"🚚",ORDER_IN:"📦",FACILITY_OUT:"🏥",UNDO_CHECKOUT:"↩️"};
 
       filtered.forEach(function(entry){
         const card=document.createElement("div");
-        card.style.cssText="background:#111827;border-radius:10px;padding:11px 14px;margin-bottom:7px;border:1px solid #1e293b;display:flex;gap:12px;";
+        card.style.cssText="background:#ffffff;border-radius:16px;padding:11px 14px;margin-bottom:7px;border:1px solid #e2e8f0;display:flex;gap:12px;";
         const actionColor=colors[entry.action]||"#94a3b8";
         const actionIcon=icons[entry.action]||"📋";
         const actionLabel=(entry.action||"").replace(/_/g," ");
@@ -2015,12 +2016,12 @@ function renderApp(){
           +"<div style='flex:1;min-width:0'>"
           +"<div style='display:flex;justify-content:space-between;gap:8px'>"
           +"<span style='color:"+actionColor+";font-weight:700;font-size:12px'>"+actionLabel+"</span>"
-          +"<span style='color:#334155;font-size:11px;white-space:nowrap'>"+formatDate(entry.ts)+"</span>"
+          +"<span style='color:#94a3b8;font-size:11px;white-space:nowrap'>"+formatDate(entry.ts)+"</span>"
           +"</div>"
-          +"<div style='color:#f1f5f9;font-size:13px;margin-top:2px'>"+(entry.itemName||"—")+"</div>"
+          +"<div style='color:#0f172a;font-size:13px;margin-top:2px'>"+(entry.itemName||"—")+"</div>"
           +"<div style='display:flex;gap:10px;margin-top:3px;flex-wrap:wrap'>"
           +"<span style='color:#64748b;font-size:11px;font-family:monospace'>"+(entry.barcode||"")+"</span>"
-          +"<span style='color:#475569;font-size:11px'>by "+(entry.user||"")+"</span>"
+          +"<span style='color:#64748b;font-size:11px'>by "+(entry.user||"")+"</span>"
           +"</div>"
           +((entry.from||entry.to)?"<div style='color:#818cf8;font-size:11px;margin-top:2px'>"+(entry.from||"")+" → "+(entry.to||"")+"</div>":"")
           +"</div>";
@@ -2048,18 +2049,18 @@ function renderScanner(){
 
   // Show scanned count if in multi-scan mode
   if(S.showMultiScan&&S.multiCodes.length>0){
-    const counter=el("div",{style:{background:"#0ea5e918",border:"1px solid #0ea5e933",borderRadius:"10px",padding:"10px 20px",textAlign:"center"}});
-    counter.innerHTML=`<span style="color:#38bdf8;font-weight:700;font-size:16px">📦 ${S.multiCodes.length} code${S.multiCodes.length>1?"s":""} scanned</span>`;
+    const counter=el("div",{style:{background:"#6366f118",border:"1px solid #6366f133",borderRadius:"10px",padding:"10px 20px",textAlign:"center"}});
+    counter.innerHTML=`<span style="color:#6366f1;font-weight:700;font-size:16px">📦 ${S.multiCodes.length} code${S.multiCodes.length>1?"s":""} scanned</span>`;
     div.appendChild(counter);
   }
 
   const status=el("p",{id:"scan-status",style:{color:"#7dd3fc",fontSize:"13px",margin:"0",textAlign:"center",fontFamily:"monospace"}},S.showMultiScan?"Scan next code or tap Done":"Starting camera…");
   div.appendChild(status);
-  const videoWrap=el("div",{style:{position:"relative",width:"100%",maxWidth:"320px",borderRadius:"16px",overflow:"hidden",border:"2px solid #0ea5e9"}});
+  const videoWrap=el("div",{style:{position:"relative",width:"100%",maxWidth:"320px",borderRadius:"16px",overflow:"hidden",border:"2px solid #6366f1"}});
   const video=el("video",{id:"scan-video",autoplay:"",playsinline:"",muted:"",style:{width:"100%",display:"block",background:"#000",minHeight:"240px"}});
   const canvas=el("canvas",{id:"scan-canvas",style:{display:"none"}});
   const overlay=el("div",{style:{position:"absolute",inset:"0",display:"flex",alignItems:"center",justifyContent:"center",pointerEvents:"none"}});
-  const box=el("div",{style:{width:"160px",height:"160px",border:"3px solid #0ea5e9",borderRadius:"12px",boxShadow:"0 0 0 9999px rgba(0,0,0,0.5)"}});
+  const box=el("div",{style:{width:"160px",height:"160px",border:"3px solid #6366f1",borderRadius:"12px",boxShadow:"0 0 0 9999px rgba(0,0,0,0.5)"}});
   overlay.appendChild(box);videoWrap.appendChild(video);videoWrap.appendChild(canvas);videoWrap.appendChild(overlay);
   div.appendChild(videoWrap);
 
@@ -2068,7 +2069,7 @@ function renderScanner(){
   // Done button for order item scanning
   if(S.showOrderItemScan){
     const countBadge=document.createElement("div");
-    countBadge.style.cssText="background:#6366f118;border:1px solid #6366f133;border-radius:10px;padding:8px 16px;text-align:center;width:100%;max-width:320px;";
+    countBadge.style.cssText="background:#6366f118;border:1px solid #6366f133;border-radius:16px;padding:8px 16px;text-align:center;width:100%;max-width:320px;";
     countBadge.innerHTML="<span style='color:#818cf8;font-weight:700;font-size:15px'>🗃 "+S.orderItems.length+" item"+(S.orderItems.length!==1?"s":"")+" added to order</span>";
     div.appendChild(countBadge);
     const doneBtn=el("button",{class:"btn btn-green",style:{maxWidth:"320px",marginTop:"4px"}},"Done Adding Items → Scan Order QR");
@@ -2087,7 +2088,7 @@ function renderScanner(){
     div.appendChild(doneBtn);
   }
 
-  const cancelBtn=el("button",{style:{padding:"12px 32px",borderRadius:"9px",background:"transparent",color:"#94a3b8",border:"1px solid #334155",fontSize:"14px",width:"100%",maxWidth:"320px"}},"Cancel");
+  const cancelBtn=el("button",{style:{padding:"12px 32px",borderRadius:"9px",background:"transparent",color:"#64748b",border:"1px solid #e2e8f0",fontSize:"14px",width:"100%",maxWidth:"320px"}},"Cancel");
   cancelBtn.onclick=()=>{stopScanner();setState({scanning:false,scanMode:null,multiMode:false,showMultiScan:false,multiCodes:[],multiDetails:null});};
   div.appendChild(cancelBtn);
   return div;
@@ -2096,11 +2097,11 @@ function renderScanner(){
 // ── SCAN MODE PROMPT ──────────────────────────────────────────────────────────
 function renderScanPrompt(){
   const div=el("div",{class:"overlay-center"});
-  const card=el("div",{style:{width:"100%",maxWidth:"360px",background:"#111827",borderRadius:"20px",padding:"24px",border:"1px solid #1e293b"}});
-  card.innerHTML=`<h2 style="color:#f1f5f9;font-size:18px;font-weight:700;margin:0 0 6px;text-align:center">How many items?</h2><p style="color:#64748b;font-size:13px;text-align:center;margin:0 0 20px">Choose check-in mode</p>`;
+  const card=el("div",{style:{width:"100%",maxWidth:"360px",background:"#ffffff",borderRadius:"20px",padding:"24px",border:"1px solid #e2e8f0"}});
+  card.innerHTML=`<h2 style="color:#0f172a;font-size:18px;font-weight:700;margin:0 0 6px;text-align:center">How many items?</h2><p style="color:#64748b;font-size:13px;text-align:center;margin:0 0 20px">Choose check-in mode</p>`;
   [
     ["single","1️⃣","Single Item","Scan one item","#22c55e"],
-    ["multi","📦","Multiple Items","Enter details once, scan all codes","#0ea5e9"],
+    ["multi","📦","Multiple Items","Enter details once, scan all codes","#6366f1"],
   ].forEach(([mode,icon,label,sub,color])=>{
     const btn=el("button",{style:{width:"100%",padding:"14px 16px",borderRadius:"12px",border:`1px solid ${color}33`,background:`${color}18`,color,fontWeight:"700",fontSize:"15px",display:"flex",alignItems:"center",gap:"12px",marginBottom:"10px",textAlign:"left"}});
     btn.innerHTML=`<span style="font-size:26px">${icon}</span><div><div>${label}</div><div style="font-size:11px;font-weight:400;opacity:.7;margin-top:2px">${sub}</div></div>`;
@@ -2111,7 +2112,7 @@ function renderScanPrompt(){
     };
     card.appendChild(btn);
   });
-  const cancelBtn=el("button",{style:{width:"100%",padding:"12px",borderRadius:"9px",border:"1px solid #334155",background:"transparent",color:"#64748b",fontSize:"14px"}},"Cancel");
+  const cancelBtn=el("button",{style:{width:"100%",padding:"12px",borderRadius:"9px",border:"1px solid #e2e8f0",background:"transparent",color:"#64748b",fontSize:"14px"}},"Cancel");
   cancelBtn.onclick=()=>setState({showScanPrompt:false});
   card.appendChild(cancelBtn);div.appendChild(card);return div;
 }
@@ -2122,7 +2123,7 @@ function renderMultiDetails(){
   const div=el("div",{class:"overlay"});
   const inner=el("div",{class:"overlay-inner"});
   const titleRow=el("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"20px"}});
-  titleRow.innerHTML=`<h2 style="color:#f1f5f9;font-size:18px;font-weight:700;margin:0">Item Details</h2>`;
+  titleRow.innerHTML=`<h2 style="color:#0f172a;font-size:18px;font-weight:700;margin:0">Item Details</h2>`;
   const closeBtn=el("button",{style:{background:"none",border:"none",color:"#475569",fontSize:"24px",cursor:"pointer"}},"✕");
   closeBtn.onclick=()=>setState({showMultiDetails:false,multiMode:false,multiCodes:[],scanMode:null});
   titleRow.appendChild(closeBtn);inner.appendChild(titleRow);
@@ -2185,23 +2186,23 @@ function renderMultiConfirm(){
   const {multiDetails,multiCodes}=S;
   const div=el("div",{class:"overlay"});
   const inner=el("div",{class:"overlay-inner"});
-  inner.innerHTML=`<h2 style="color:#f1f5f9;font-size:18px;font-weight:700;margin:0 0 16px">Confirm Check In</h2>`;
+  inner.innerHTML=`<h2 style="color:#0f172a;font-size:18px;font-weight:700;margin:0 0 16px">Confirm Check In</h2>`;
 
   // Summary
-  const summary=el("div",{style:{background:"#0f172a",borderRadius:"10px",padding:"14px",marginBottom:"16px",border:"1px solid #1e293b"}});
-  summary.innerHTML=`<p style="color:#94a3b8;font-size:12px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.05em;font-weight:600">Item Details</p><p style="color:#f1f5f9;font-size:15px;font-weight:700;margin:0 0 4px">${multiDetails.name}</p><p style="color:#64748b;font-size:13px;margin:0 0 2px">Type: ${multiDetails.type||"—"}</p><p style="color:#64748b;font-size:13px;margin:0">Exp: ${multiDetails.expDate||"—"}</p>`;
+  const summary=el("div",{style:{background:"#f1f5f9",borderRadius:"10px",padding:"14px",marginBottom:"16px",border:"1px solid #e2e8f0"}});
+  summary.innerHTML=`<p style="color:#64748b;font-size:12px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.05em;font-weight:600">Item Details</p><p style="color:#0f172a;font-size:15px;font-weight:700;margin:0 0 4px">${multiDetails.name}</p><p style="color:#64748b;font-size:13px;margin:0 0 2px">Type: ${multiDetails.type||"—"}</p><p style="color:#64748b;font-size:13px;margin:0">Exp: ${multiDetails.expDate||"—"}</p>`;
   inner.appendChild(summary);
 
-  const countBadge=el("div",{style:{background:"#0ea5e918",border:"1px solid #0ea5e933",borderRadius:"10px",padding:"14px",marginBottom:"16px",textAlign:"center"}});
-  countBadge.innerHTML=`<div style="color:#38bdf8;font-size:32px;font-weight:800">${multiCodes.length}</div><div style="color:#7dd3fc;font-size:14px;margin-top:4px">item${multiCodes.length!==1?"s":""} to check in</div>`;
+  const countBadge=el("div",{style:{background:"#6366f118",border:"1px solid #6366f133",borderRadius:"10px",padding:"14px",marginBottom:"16px",textAlign:"center"}});
+  countBadge.innerHTML=`<div style="color:#6366f1;font-size:32px;font-weight:800">${multiCodes.length}</div><div style="color:#7dd3fc;font-size:14px;margin-top:4px">item${multiCodes.length!==1?"s":""} to check in</div>`;
   inner.appendChild(countBadge);
 
   // List of codes
-  const codeList=el("div",{style:{background:"#0f172a",borderRadius:"10px",padding:"12px",marginBottom:"20px",maxHeight:"180px",overflowY:"auto"}});
-  codeList.innerHTML=`<p style="color:#94a3b8;font-size:11px;font-weight:600;margin:0 0 8px;text-transform:uppercase;letter-spacing:.05em">Scanned Codes</p>`;
+  const codeList=el("div",{style:{background:"#f1f5f9",borderRadius:"10px",padding:"12px",marginBottom:"20px",maxHeight:"180px",overflowY:"auto"}});
+  codeList.innerHTML=`<p style="color:#64748b;font-size:11px;font-weight:600;margin:0 0 8px;text-transform:uppercase;letter-spacing:.05em">Scanned Codes</p>`;
   multiCodes.forEach((code,i)=>{
     const row=el("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"4px 0",borderBottom:i<multiCodes.length-1?"1px solid #1e293b":"none"}});
-    row.innerHTML=`<span style="color:#94a3b8;font-size:12px;font-family:monospace">${code}</span>`;
+    row.innerHTML=`<span style="color:#64748b;font-size:12px;font-family:monospace">${code}</span>`;
     const removeBtn=el("button",{style:{background:"none",border:"none",color:"#475569",fontSize:"14px",cursor:"pointer",padding:"2px 6px"}},"✕");
     removeBtn.onclick=()=>{const newCodes=S.multiCodes.filter(c=>c!==code);setState({multiCodes:newCodes});};
     row.appendChild(removeBtn);codeList.appendChild(row);
@@ -2219,7 +2220,7 @@ function renderMultiConfirm(){
   backBtn.onclick=()=>setState({showMultiConfirm:false,showMultiScan:true,scanning:true,scanHint:"Scan QR codes — tap Done when finished"});
   inner.appendChild(backBtn);
 
-  const cancelBtn=el("button",{class:"btn",style:{background:"transparent",border:"1px solid #334155",color:"#64748b"}},"Cancel");
+  const cancelBtn=el("button",{class:"btn",style:{background:"transparent",border:"1px solid #e2e8f0",color:"#64748b"}},"Cancel");
   cancelBtn.onclick=()=>setState({showMultiConfirm:false,multiMode:false,multiCodes:[],multiDetails:null,scanMode:null});
   inner.appendChild(cancelBtn);
   div.appendChild(inner);return div;
@@ -2230,7 +2231,7 @@ function renderOrderGen(){
   const div=el("div",{class:"overlay"});
   const inner=el("div",{class:"overlay-inner"});
   const titleRow=el("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"20px"}});
-  titleRow.innerHTML=`<h2 style="color:#f1f5f9;font-size:18px;font-weight:700;margin:0">Create Order QR</h2>`;
+  titleRow.innerHTML=`<h2 style="color:#0f172a;font-size:18px;font-weight:700;margin:0">Create Order QR</h2>`;
   const closeBtn=el("button",{style:{background:"none",border:"none",color:"#475569",fontSize:"24px",cursor:"pointer"}},"✕");
   closeBtn.onclick=()=>{setState({showOrderGen:false});loadData();};
   titleRow.appendChild(closeBtn);inner.appendChild(titleRow);
@@ -2256,7 +2257,7 @@ function renderOrderGen(){
     try{
       await addOrder({id:orderId,name:orderName,count:0,createdBy:S.user.username,createdAt:now,status:"open",items:""});
       qrDiv.style.display="block";
-      qrDiv.innerHTML=`<p style="color:#4ade80;font-weight:700;margin:0 0 4px">✅ Order Created!</p><p style="color:#94a3b8;font-size:13px;margin:0 0 16px">${orderName}</p><div id="oqr" style="display:inline-block;background:#fff;padding:12px;border-radius:10px;margin-bottom:12px"></div><p style="color:#64748b;font-size:11px;font-family:monospace;margin:0 0 16px">${orderId}</p>`;
+      qrDiv.innerHTML=`<p style="color:#4ade80;font-weight:700;margin:0 0 4px">✅ Order Created!</p><p style="color:#64748b;font-size:13px;margin:0 0 16px">${orderName}</p><div id="oqr" style="display:inline-block;background:#fff;padding:12px;border-radius:16px;margin-bottom:12px"></div><p style="color:#64748b;font-size:11px;font-family:monospace;margin:0 0 16px">${orderId}</p>`;
       if(window.QRCode)new window.QRCode(document.getElementById("oqr"),{text:orderId,width:160,height:160});
       const printBtn=el("button",{class:"btn btn-primary",style:{marginBottom:"10px"}},"🖨 Print QR Code");
       printBtn.onclick=()=>{
@@ -2284,7 +2285,7 @@ function renderTransferPage(modal,owners,user){
 
   // Full page takeover - no overlay, no z-index issues
   const page=document.createElement("div");
-  page.style.cssText="position:fixed;inset:0;background:#0a0f1c;z-index:1000;overflow-y:auto;-webkit-overflow-scrolling:touch;";
+  page.style.cssText="position:fixed;inset:0;background:#f0f2f5;z-index:1000;overflow-y:auto;-webkit-overflow-scrolling:touch;";
   
   const inner=document.createElement("div");
   inner.style.cssText="max-width:480px;margin:0 auto;padding:24px 20px;";
@@ -2293,10 +2294,10 @@ function renderTransferPage(modal,owners,user){
   const hdr=document.createElement("div");
   hdr.style.cssText="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;padding-top:8px;";
   const title=document.createElement("h2");
-  title.style.cssText="color:#f1f5f9;font-size:20px;font-weight:700;margin:0;";
+  title.style.cssText="color:#0f172a;font-size:20px;font-weight:700;margin:0;";
   title.textContent="Transfer Item";
   const xBtn=document.createElement("button");
-  xBtn.style.cssText="background:#1e293b;border:1px solid #334155;color:#94a3b8;font-size:18px;border-radius:8px;padding:8px 12px;cursor:pointer;font-family:inherit;";
+  xBtn.style.cssText="background:#f1f5f9;border:1px solid #e2e8f0;color:#64748b;font-size:18px;border-radius:10px;padding:8px 12px;cursor:pointer;font-family:'DM Sans',inherit;";
   xBtn.textContent="✕ Cancel";
   xBtn.onclick=function(){setState({modal:null});};
   hdr.appendChild(title);hdr.appendChild(xBtn);
@@ -2305,25 +2306,25 @@ function renderTransferPage(modal,owners,user){
   // Facility transfer banner with note and accountability check
   if(isFacilityTransfer){
     const facBanner=document.createElement("div");
-    facBanner.style.cssText="background:#6366f118;border:1px solid #6366f133;border-radius:12px;padding:14px 16px;margin-bottom:14px;";
+    facBanner.style.cssText="background:#6366f118;border:1px solid #6366f133;border-radius:16px;padding:14px 16px;margin-bottom:14px;";
     facBanner.innerHTML="<div style='color:#818cf8;font-size:12px;font-weight:600;margin-bottom:4px'>🏥 Transferring from Facility</div>"
       +"<div style='color:#c084fc;font-size:14px;font-weight:700'>"+facilityName+"</div>"
-      +"<div style='color:#64748b;font-size:12px;margin-top:4px'>Do you want to transfer <strong style='color:#f1f5f9'>"+item.name+"</strong> into your inventory?</div>";
+      +"<div style='color:#64748b;font-size:12px;margin-top:4px'>Do you want to transfer <strong style='color:#0f172a'>"+item.name+"</strong> into your inventory?</div>";
     inner.appendChild(facBanner);
 
     // Show note if exists
     if(item.note){
       const noteBox=document.createElement("div");
-      noteBox.style.cssText="background:#0f172a;border-radius:10px;border-left:3px solid #6366f1;padding:12px 14px;margin-bottom:12px;";
+      noteBox.style.cssText="background:#f1f5f9;border-radius:16px;border-left:3px solid #6366f1;padding:12px 14px;margin-bottom:12px;";
       noteBox.innerHTML="<div style='color:#818cf8;font-size:11px;font-weight:600;margin-bottom:4px'>📝 ITEM NOTE</div>"
-        +"<div style='color:#e2e8f0;font-size:13px;line-height:1.6'>"+renderNoteHTML(item.note)+"</div>";
+        +"<div style='color:#1e293b;font-size:13px;line-height:1.6'>"+renderNoteHTML(item.note)+"</div>";
       inner.appendChild(noteBox);
     }
 
     // Accountability checkbox - only shown when item has a note
     if(item.note){
     const checkRow=document.createElement("div");
-    checkRow.style.cssText="display:flex;align-items:center;gap:12px;background:#431407;border:1px solid #78350f;border-radius:10px;padding:14px;margin-bottom:16px;cursor:pointer;";
+    checkRow.style.cssText="display:flex;align-items:center;gap:12px;background:#431407;border:1px solid #78350f;border-radius:16px;padding:14px;margin-bottom:16px;cursor:pointer;";
     const checkbox=document.createElement("input");
     checkbox.type="checkbox";
     checkbox.id="accountability-check";
@@ -2340,22 +2341,22 @@ function renderTransferPage(modal,owners,user){
 
 // Item info card
   const itemCard=document.createElement("div");
-  itemCard.style.cssText="background:#111827;border-radius:12px;border:1px solid #1e293b;padding:16px;margin-bottom:16px;";
-  itemCard.innerHTML="<div style='color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px'>Item</div>"
-    +"<div style='color:#f1f5f9;font-weight:700;font-size:16px;margin-bottom:4px'>"+item.name+"</div>"
+  itemCard.style.cssText="background:#ffffff;border-radius:16px;border:1px solid #e2e8f0;padding:16px;margin-bottom:16px;";
+  itemCard.innerHTML="<div style='color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px'>Item</div>"
+    +"<div style='color:#0f172a;font-weight:700;font-size:16px;margin-bottom:4px'>"+item.name+"</div>"
     +"<div style='color:#64748b;font-size:12px;font-family:monospace'>"+item.barcode+"</div>";
   inner.appendChild(itemCard);
 
   // From card
   const fromCard=document.createElement("div");
-  fromCard.style.cssText="background:#0f172a;border-radius:12px;border:1px solid #334155;padding:16px;margin-bottom:16px;";
-  fromCard.innerHTML="<div style='color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px'>From</div>"
-    +"<div style='color:#38bdf8;font-weight:700;font-size:16px'>"+fromName+"</div>";
+  fromCard.style.cssText="background:#f1f5f9;border-radius:16px;border:1px solid #e2e8f0;padding:16px;margin-bottom:16px;";
+  fromCard.innerHTML="<div style='color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px'>From</div>"
+    +"<div style='color:#6366f1;font-weight:700;font-size:16px'>"+fromName+"</div>";
   inner.appendChild(fromCard);
 
   // To section
   const toLabel=document.createElement("div");
-  toLabel.style.cssText="color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;";
+  toLabel.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;";
   toLabel.textContent="Transfer To";
   inner.appendChild(toLabel);
 
@@ -2364,7 +2365,7 @@ function renderTransferPage(modal,owners,user){
 
   if(isAdmin){
     const sel=document.createElement("select");
-    sel.style.cssText="width:100%;background:#0f172a;border:1px solid #334155;border-radius:9px;color:#f1f5f9;padding:14px;font-size:15px;margin-bottom:24px;font-family:inherit;box-sizing:border-box;";
+    sel.style.cssText="width:100%;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:14px;font-size:15px;margin-bottom:24px;font-family:'DM Sans',inherit;box-sizing:border-box;";
     validOwners.forEach(function(o){
       const icon=o.id.toUpperCase()==="POOL"?"🏪":o.type==="locker"?"🗄":"👤";
       const opt=document.createElement("option");
@@ -2376,15 +2377,15 @@ function renderTransferPage(modal,owners,user){
     inner.appendChild(sel);
   } else {
     const destCard=document.createElement("div");
-    destCard.style.cssText="background:#0f172a;border-radius:12px;border:1px solid #0ea5e9;padding:16px;margin-bottom:24px;";
-    destCard.innerHTML="<div style='color:#38bdf8;font-weight:700;font-size:16px'>👤 "+(userOwner?.name||user.username)+"</div><div style='color:#475569;font-size:12px;margin-top:4px'>Your inventory</div>";
+    destCard.style.cssText="background:#f1f5f9;border-radius:16px;border:1px solid #6366f1;padding:16px;margin-bottom:24px;";
+    destCard.innerHTML="<div style='color:#6366f1;font-weight:700;font-size:16px'>👤 "+(userOwner?.name||user.username)+"</div><div style='color:#64748b;font-size:12px;margin-top:4px'>Your inventory</div>";
     inner.appendChild(destCard);
   }
 
   // Big confirm button - native element, no wrapper
   const confirmBtn=document.createElement("button");
   confirmBtn.textContent="✓ Confirm Transfer";
-  confirmBtn.style.cssText="width:100%;padding:18px;border-radius:12px;border:none;background:#6366f1;color:#fff;font-weight:700;font-size:17px;cursor:pointer;display:block;font-family:inherit;margin-bottom:12px;-webkit-appearance:none;";
+  confirmBtn.style.cssText="width:100%;padding:18px;border-radius:16px;border:none;background:#6366f1;color:#fff;font-weight:700;font-size:17px;cursor:pointer;display:block;font-family:'DM Sans',inherit;margin-bottom:12px;-webkit-appearance:none;";
   confirmBtn.onclick=function(){
     const dest=destOwnerId;
     if(!dest){showToast("Please select a destination","warn");return;}
@@ -2401,7 +2402,7 @@ function renderTransferPage(modal,owners,user){
 
   const cancelBtn2=document.createElement("button");
   cancelBtn2.textContent="Cancel";
-  cancelBtn2.style.cssText="width:100%;padding:14px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#94a3b8;font-weight:600;font-size:15px;cursor:pointer;display:block;font-family:inherit;-webkit-appearance:none;";
+  cancelBtn2.style.cssText="width:100%;padding:14px;border-radius:16px;border:1px solid #e2e8f0;background:#f1f5f9;color:#64748b;font-weight:600;font-size:15px;cursor:pointer;display:block;font-family:'DM Sans',inherit;-webkit-appearance:none;";
   cancelBtn2.onclick=function(){setState({modal:null});};
   inner.appendChild(cancelBtn2);
 
@@ -2419,7 +2420,7 @@ function renderModal(){
   div.onclick=function(e){if(e.target===div)setState({modal:null});};
 
   const inner=document.createElement("div");
-  inner.style.cssText="width:100%;max-width:480px;background:#111827;border-radius:20px 20px 0 0;padding:24px 20px 48px;border:1px solid #1e293b;max-height:85vh;overflow-y:auto;-webkit-overflow-scrolling:touch;";
+  inner.style.cssText="width:100%;max-width:480px;background:#ffffff;border-radius:24px 20px 0 0;padding:24px 20px 48px;border:1px solid #e2e8f0;max-height:85vh;overflow-y:auto;-webkit-overflow-scrolling:touch;";
   inner.onclick=function(e){e.stopPropagation();};
 
   if(modal.type==="checkin"){
@@ -2428,10 +2429,10 @@ function renderModal(){
     const hdr=document.createElement("div");
     hdr.style.cssText="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;";
     const title=document.createElement("h2");
-    title.style.cssText="color:#f1f5f9;font-size:18px;font-weight:700;margin:0;";
+    title.style.cssText="color:#0f172a;font-size:18px;font-weight:700;margin:0;";
     title.textContent=modal.multi?"Item "+modal.num+" Details":"Check In Equipment";
     const xBtn=document.createElement("button");
-    xBtn.style.cssText="background:none;border:none;color:#475569;font-size:24px;cursor:pointer;padding:4px 8px;";
+    xBtn.style.cssText="background:none;border:none;color:#64748b;font-size:24px;cursor:pointer;padding:4px 8px;";
     xBtn.textContent="✕";
     xBtn.onclick=function(){setState({modal:null});};
     hdr.appendChild(title);hdr.appendChild(xBtn);
@@ -2439,7 +2440,7 @@ function renderModal(){
 
     if(modal.multi){
       const note=document.createElement("div");
-      note.style.cssText="background:#0f172a;border-radius:8px;padding:8px 12px;margin-bottom:12px;color:#38bdf8;font-size:13px;";
+      note.style.cssText="background:#f1f5f9;border-radius:10px;padding:8px 12px;margin-bottom:12px;color:#6366f1;font-size:13px;";
       note.textContent="📦 Multi-scan mode";
       inner.appendChild(note);
     }
@@ -2453,10 +2454,10 @@ function renderModal(){
 
     // Item Name
     const n1=document.createElement("label");
-    n1.style.cssText="color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
+    n1.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
     n1.textContent="Item Name";
     const i1=document.createElement("select");
-    i1.style.cssText="width:100%;background:#0f172a;border:1px solid #334155;border-radius:9px;color:#f1f5f9;padding:11px 14px;font-size:15px;font-family:inherit;margin-bottom:14px;box-sizing:border-box;-webkit-appearance:none;";
+    i1.style.cssText="width:100%;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:11px 14px;font-size:15px;font-family:'DM Sans',inherit;margin-bottom:14px;box-sizing:border-box;-webkit-appearance:none;";
     const defOpt1=document.createElement("option");defOpt1.value="";defOpt1.textContent="Select item…";i1.appendChild(defOpt1);
     (S.customItemNames||[]).forEach(function(n){
       const o=document.createElement("option");o.value=n;o.textContent=n;i1.appendChild(o);
@@ -2476,10 +2477,10 @@ function renderModal(){
 
     // Equipment Type
     const n2=document.createElement("label");
-    n2.style.cssText="color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
+    n2.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
     n2.textContent="Equipment Type";
     const i2=document.createElement("select");
-    i2.style.cssText="width:100%;background:#0f172a;border:1px solid #334155;border-radius:9px;color:#f1f5f9;padding:11px 14px;font-size:15px;font-family:inherit;margin-bottom:14px;box-sizing:border-box;-webkit-appearance:none;";
+    i2.style.cssText="width:100%;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:11px 14px;font-size:15px;font-family:'DM Sans',inherit;margin-bottom:14px;box-sizing:border-box;-webkit-appearance:none;";
     const defOpt=document.createElement("option");defOpt.value="";defOpt.textContent="Select type…";i2.appendChild(defOpt);
     ["Disposable","Capital Equipment"].forEach(function(t){const o=document.createElement("option");o.value=t;o.textContent=t;i2.appendChild(o);});
     i2.onchange=function(){type=this.value;};
@@ -2487,11 +2488,11 @@ function renderModal(){
 
     // Expiration Date
     const n3=document.createElement("label");
-    n3.style.cssText="color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
+    n3.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
     n3.textContent="Expiration Date";
     const i3=document.createElement("input");
     i3.type="date";
-    i3.style.cssText="width:100%;background:#0f172a;border:1px solid #334155;border-radius:9px;color:#f1f5f9;padding:11px 14px;font-size:15px;font-family:inherit;margin-bottom:14px;box-sizing:border-box;";
+    i3.style.cssText="width:100%;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:11px 14px;font-size:15px;font-family:'DM Sans',inherit;margin-bottom:14px;box-sizing:border-box;";
     i3.oninput=function(){expDate=this.value;};
     inner.appendChild(n3);inner.appendChild(i3);
 
@@ -2501,32 +2502,32 @@ function renderModal(){
     noteSection.id="capital-note-section";
     noteSection.style.display="none"; // hidden by default, shown when Capital Equipment selected
     const noteLabel=document.createElement("label");
-    noteLabel.style.cssText="color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;margin-top:4px;";
+    noteLabel.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;margin-top:4px;";
     noteLabel.textContent="Notes (Optional)";
     const noteInput=document.createElement("textarea");
     noteInput.placeholder="Each line = one bullet point automatically";
     noteInput.rows=3;
-    noteInput.style.cssText="width:100%;box-sizing:border-box;background:#0f172a;border:1px solid #334155;border-radius:9px;color:#f1f5f9;padding:11px 14px;font-size:14px;font-family:inherit;resize:vertical;margin-bottom:12px;";
+    noteInput.style.cssText="width:100%;box-sizing:border-box;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:11px 14px;font-size:14px;font-family:'DM Sans',inherit;resize:vertical;margin-bottom:12px;";
     noteInput.oninput=function(){itemNote=this.value;};
     noteSection.appendChild(noteLabel);noteSection.appendChild(noteInput);
     inner.appendChild(noteSection);
 
     // Assign To
     const n4=document.createElement("label");
-    n4.style.cssText="color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
+    n4.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
     n4.textContent="Assign To";
     const destBox=document.createElement("div");
-    destBox.style.cssText="padding:11px 14px;border-radius:9px;border:1px solid #334155;background:#0f172a;color:#38bdf8;font-size:15px;font-weight:600;margin-bottom:6px;";
+    destBox.style.cssText="padding:11px 14px;border-radius:16px;border:1px solid #e2e8f0;background:#f1f5f9;color:#6366f1;font-size:15px;font-weight:600;margin-bottom:6px;";
     destBox.textContent="🏪 "+(pool?.name||"General Pool");
     const destNote=document.createElement("p");
-    destNote.style.cssText="color:#475569;font-size:11px;margin:0 0 20px;";
+    destNote.style.cssText="color:#64748b;font-size:11px;margin:0 0 20px;";
     destNote.textContent="All items go to General Pool first.";
     inner.appendChild(n4);inner.appendChild(destBox);inner.appendChild(destNote);
 
     // Submit button
     const submitBtn=document.createElement("button");
     submitBtn.textContent=modal.multi?"Save & Scan Next ↗":"Confirm Check In";
-    submitBtn.style.cssText="width:100%;padding:16px;border-radius:10px;border:none;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-weight:700;font-size:16px;cursor:pointer;display:block;font-family:inherit;-webkit-appearance:none;";
+    submitBtn.style.cssText="width:100%;padding:16px;border-radius:16px;border:none;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-weight:700;font-size:16px;cursor:pointer;display:block;font-family:'DM Sans',inherit;-webkit-appearance:none;";
     submitBtn.onclick=function(){
       if(!name){showToast("Enter item name","warn");return;}
       if(!pool){showToast("No pool found","err");return;}
@@ -2543,18 +2544,18 @@ function renderModal(){
     const hdr=document.createElement("div");
     hdr.style.cssText="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;";
     const title=document.createElement("h2");
-    title.style.cssText="color:#f1f5f9;font-size:18px;font-weight:700;margin:0;";
+    title.style.cssText="color:#0f172a;font-size:18px;font-weight:700;margin:0;";
     title.textContent="Check Out Item";
     const xBtn=document.createElement("button");
-    xBtn.style.cssText="background:none;border:none;color:#475569;font-size:24px;cursor:pointer;padding:4px 8px;";
+    xBtn.style.cssText="background:none;border:none;color:#64748b;font-size:24px;cursor:pointer;padding:4px 8px;";
     xBtn.textContent="✕";xBtn.onclick=function(){setState({modal:null});};
     hdr.appendChild(title);hdr.appendChild(xBtn);inner.appendChild(hdr);
 
     const bodyP=document.createElement("p");
-    bodyP.style.cssText="color:#94a3b8;font-size:14px;margin-bottom:8px;";
+    bodyP.style.cssText="color:#64748b;font-size:14px;margin-bottom:8px;";
     bodyP.textContent="Check out and mark as Used:";
     const nameP=document.createElement("p");
-    nameP.style.cssText="color:#f1f5f9;font-weight:700;font-size:16px;margin-bottom:4px;";
+    nameP.style.cssText="color:#0f172a;font-weight:700;font-size:16px;margin-bottom:4px;";
     nameP.textContent=modal.item.name;
     const bcP=document.createElement("p");
     bcP.style.cssText="color:#64748b;font-size:12px;font-family:monospace;margin-bottom:24px;";
@@ -2564,7 +2565,7 @@ function renderModal(){
     const confirmBtn=document.createElement("button");
     const isCapital=modal.item.type==="Capital Equipment";
     confirmBtn.textContent=isCapital?"✅ Confirm":"✅ Confirm — Move to Used";
-    confirmBtn.style.cssText="width:100%;padding:16px;border-radius:10px;border:none;background:#f59e0b;color:#fff;font-weight:700;font-size:16px;cursor:pointer;display:block;font-family:inherit;margin-bottom:10px;-webkit-appearance:none;";
+    confirmBtn.style.cssText="width:100%;padding:16px;border-radius:16px;border:none;background:#f59e0b;color:#fff;font-weight:700;font-size:16px;cursor:pointer;display:block;font-family:'DM Sans',inherit;margin-bottom:10px;-webkit-appearance:none;";
     confirmBtn.onclick=function(){
       if(isCapital){
         setState({modal:{type:"facility_checkout",item:modal.item}});
@@ -2576,7 +2577,7 @@ function renderModal(){
 
     const cancelBtn=document.createElement("button");
     cancelBtn.textContent="Cancel";
-    cancelBtn.style.cssText="width:100%;padding:13px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#94a3b8;font-weight:600;font-size:14px;cursor:pointer;display:block;font-family:inherit;-webkit-appearance:none;";
+    cancelBtn.style.cssText="width:100%;padding:13px;border-radius:16px;border:1px solid #e2e8f0;background:#f1f5f9;color:#64748b;font-weight:600;font-size:14px;cursor:pointer;display:block;font-family:'DM Sans',inherit;-webkit-appearance:none;";
     cancelBtn.onclick=function(){setState({modal:null});};
     inner.appendChild(cancelBtn);
   }
@@ -2587,17 +2588,17 @@ function renderModal(){
     const isAdmin=user.role==="admin";
 
     const page=document.createElement("div");
-    page.style.cssText="position:fixed;inset:0;background:#0a0f1c;z-index:1000;overflow-y:auto;-webkit-overflow-scrolling:touch;";
+    page.style.cssText="position:fixed;inset:0;background:#f0f2f5;z-index:1000;overflow-y:auto;-webkit-overflow-scrolling:touch;";
     const inner2=document.createElement("div");
     inner2.style.cssText="max-width:480px;margin:0 auto;padding:24px 20px;";
 
     const hdr=document.createElement("div");
     hdr.style.cssText="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;padding-top:8px;";
     const title=document.createElement("h2");
-    title.style.cssText="color:#f1f5f9;font-size:20px;font-weight:700;margin:0;";
+    title.style.cssText="color:#0f172a;font-size:20px;font-weight:700;margin:0;";
     title.textContent="Receive Order";
     const xBtn=document.createElement("button");
-    xBtn.style.cssText="background:#1e293b;border:1px solid #334155;color:#94a3b8;font-size:18px;border-radius:8px;padding:8px 12px;cursor:pointer;font-family:inherit;";
+    xBtn.style.cssText="background:#f1f5f9;border:1px solid #e2e8f0;color:#64748b;font-size:18px;border-radius:10px;padding:8px 12px;cursor:pointer;font-family:'DM Sans',inherit;";
     xBtn.textContent="✕ Cancel";
     xBtn.onclick=function(){setState({modal:null});};
     hdr.appendChild(title);hdr.appendChild(xBtn);
@@ -2605,17 +2606,17 @@ function renderModal(){
 
     // Order info
     const infoCard=document.createElement("div");
-    infoCard.style.cssText="background:#111827;border-radius:12px;border:1px solid #6366f1;padding:16px;margin-bottom:16px;";
+    infoCard.style.cssText="background:#ffffff;border-radius:16px;border:1px solid #6366f1;padding:16px;margin-bottom:16px;";
     infoCard.innerHTML="<div style='color:#818cf8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px'>📦 Order</div>"
-      +"<div style='color:#f1f5f9;font-weight:700;font-size:16px;margin-bottom:4px'>"+(order.name||order.id)+"</div>"
+      +"<div style='color:#0f172a;font-weight:700;font-size:16px;margin-bottom:4px'>"+(order.name||order.id)+"</div>"
       +"<div style='color:#64748b;font-size:12px;font-family:monospace;margin-bottom:4px'>"+order.id+"</div>"
       +"<div style='color:#64748b;font-size:12px'>Created by: "+order.createdBy+"</div>";
     inner2.appendChild(infoCard);
 
     // Item count
     const countCard=document.createElement("div");
-    countCard.style.cssText="background:#0ea5e918;border:1px solid #0ea5e933;border-radius:12px;padding:20px;margin-bottom:16px;text-align:center;";
-    countCard.innerHTML="<div style='color:#38bdf8;font-size:40px;font-weight:800'>"+barcodes.length+"</div>"
+    countCard.style.cssText="background:#6366f118;border:1px solid #6366f133;border-radius:16px;padding:20px;margin-bottom:16px;text-align:center;";
+    countCard.innerHTML="<div style='color:#6366f1;font-size:40px;font-weight:800'>"+barcodes.length+"</div>"
       +"<div style='color:#7dd3fc;font-size:14px;margin-top:4px'>item"+(barcodes.length!==1?"s":"")+" will move to your inventory</div>";
     inner2.appendChild(countCard);
 
@@ -2623,12 +2624,12 @@ function renderModal(){
     let destOwnerId=isAdmin?"":user.ownerId;
     if(isAdmin){
       const toLabel=document.createElement("div");
-      toLabel.style.cssText="color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;";
+      toLabel.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;";
       toLabel.textContent="Receive Into";
       const validOwners=S.owners.filter(o=>o.id.toUpperCase()!=="TRANSIT"&&o.id.toUpperCase()!=="USED"&&o.id.toUpperCase()!=="POOL");
       destOwnerId=validOwners[0]?.id||"";
       const sel=document.createElement("select");
-      sel.style.cssText="width:100%;background:#0f172a;border:1px solid #334155;border-radius:9px;color:#f1f5f9;padding:14px;font-size:15px;margin-bottom:20px;font-family:inherit;box-sizing:border-box;";
+      sel.style.cssText="width:100%;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:14px;font-size:15px;margin-bottom:20px;font-family:'DM Sans',inherit;box-sizing:border-box;";
       validOwners.forEach(function(o){
         const icon=o.type==="locker"?"🗄":"👤";
         const opt=document.createElement("option");
@@ -2640,16 +2641,16 @@ function renderModal(){
       inner2.appendChild(toLabel);inner2.appendChild(sel);
     } else {
       const destCard=document.createElement("div");
-      destCard.style.cssText="background:#0f172a;border-radius:12px;border:1px solid #0ea5e9;padding:16px;margin-bottom:20px;";
+      destCard.style.cssText="background:#f1f5f9;border-radius:16px;border:1px solid #6366f1;padding:16px;margin-bottom:20px;";
       const userOwner=S.owners.find(o=>o.id===user.ownerId);
-      destCard.innerHTML="<div style='color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px'>Receive Into</div>"
-        +"<div style='color:#38bdf8;font-weight:700;font-size:16px'>👤 "+(userOwner?.name||user.username)+"</div>";
+      destCard.innerHTML="<div style='color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px'>Receive Into</div>"
+        +"<div style='color:#6366f1;font-weight:700;font-size:16px'>👤 "+(userOwner?.name||user.username)+"</div>";
       inner2.appendChild(destCard);
     }
 
     const confirmBtn=document.createElement("button");
     confirmBtn.textContent="✓ Confirm — Receive All Items";
-    confirmBtn.style.cssText="width:100%;padding:18px;border-radius:12px;border:none;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-weight:700;font-size:17px;cursor:pointer;display:block;font-family:inherit;margin-bottom:12px;";
+    confirmBtn.style.cssText="width:100%;padding:18px;border-radius:16px;border:none;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-weight:700;font-size:17px;cursor:pointer;display:block;font-family:'DM Sans',inherit;margin-bottom:12px;";
     confirmBtn.onclick=function(){
       if(!destOwnerId){showToast("Select destination","warn");return;}
       submitOrderReceive(order.id,destOwnerId);
@@ -2658,7 +2659,7 @@ function renderModal(){
 
     const cancelBtn=document.createElement("button");
     cancelBtn.textContent="Cancel";
-    cancelBtn.style.cssText="width:100%;padding:14px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#94a3b8;font-weight:600;font-size:15px;cursor:pointer;display:block;font-family:inherit;";
+    cancelBtn.style.cssText="width:100%;padding:14px;border-radius:16px;border:1px solid #e2e8f0;background:#f1f5f9;color:#64748b;font-weight:600;font-size:15px;cursor:pointer;display:block;font-family:'DM Sans',inherit;";
     cancelBtn.onclick=function(){setState({modal:null});};
     inner2.appendChild(cancelBtn);
 
@@ -2672,7 +2673,7 @@ function renderModal(){
     let selected=currentViewable.slice();
 
     const page=document.createElement("div");
-    page.style.cssText="position:fixed;inset:0;background:#0a0f1c;z-index:1000;overflow-y:auto;-webkit-overflow-scrolling:touch;";
+    page.style.cssText="position:fixed;inset:0;background:#f0f2f5;z-index:1000;overflow-y:auto;-webkit-overflow-scrolling:touch;";
     const inner2=document.createElement("div");
     inner2.style.cssText="max-width:480px;margin:0 auto;padding:24px 20px;";
 
@@ -2681,17 +2682,17 @@ function renderModal(){
     hdr.style.cssText="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-top:8px;";
     const title=document.createElement("div");
     const targetOwner=owners.find(o=>o.id===targetUser.ownerId);
-    title.innerHTML="<div style='color:#f1f5f9;font-size:18px;font-weight:700'>Edit Inventory Access</div>"
+    title.innerHTML="<div style='color:#0f172a;font-size:18px;font-weight:700'>Edit Inventory Access</div>"
       +"<div style='color:#64748b;font-size:12px'>"+(targetOwner?targetOwner.name:targetUser.username)+"</div>";
     const xBtn=document.createElement("button");
-    xBtn.style.cssText="background:#1e293b;border:1px solid #334155;color:#94a3b8;font-size:18px;border-radius:8px;padding:8px 12px;cursor:pointer;font-family:inherit;";
+    xBtn.style.cssText="background:#f1f5f9;border:1px solid #e2e8f0;color:#64748b;font-size:18px;border-radius:10px;padding:8px 12px;cursor:pointer;font-family:'DM Sans',inherit;";
     xBtn.textContent="✕";
     xBtn.onclick=function(){setState({modal:null});};
     hdr.appendChild(title);hdr.appendChild(xBtn);
     inner2.appendChild(hdr);
 
     const subtitle=document.createElement("p");
-    subtitle.style.cssText="color:#94a3b8;font-size:13px;margin-bottom:16px;";
+    subtitle.style.cssText="color:#64748b;font-size:13px;margin-bottom:16px;";
     subtitle.textContent="Select which inventories this user can view (read-only):";
     inner2.appendChild(subtitle);
 
@@ -2703,23 +2704,23 @@ function renderModal(){
     viewableOwners.forEach(function(o){
       const isChecked=selected.includes(o.id);
       const row=document.createElement("div");
-      row.style.cssText="display:flex;align-items:center;gap:12px;padding:12px 14px;background:#0f172a;border-radius:10px;border:1px solid "+(isChecked?"#0ea5e9":"#1e293b")+";margin-bottom:8px;cursor:pointer;";
+      row.style.cssText="display:flex;align-items:center;gap:12px;padding:12px 14px;background:#f1f5f9;border-radius:16px;border:1px solid "+(isChecked?"#6366f1":"#e2e8f0")+";margin-bottom:8px;cursor:pointer;";
 
       const checkbox=document.createElement("input");
       checkbox.type="checkbox";
       checkbox.checked=isChecked;
-      checkbox.style.cssText="width:18px;height:18px;cursor:pointer;accent-color:#0ea5e9;flex-shrink:0;";
+      checkbox.style.cssText="width:18px;height:18px;cursor:pointer;accent-color:#6366f1;flex-shrink:0;";
 
       const label=document.createElement("div");
       const icon=o.type==="person"?"👤":"🗄";
-      label.innerHTML="<div style='color:#f1f5f9;font-weight:600;font-size:14px'>"+icon+" "+o.name+"</div>"
+      label.innerHTML="<div style='color:#0f172a;font-weight:600;font-size:14px'>"+icon+" "+o.name+"</div>"
         +"<div style='color:#64748b;font-size:11px'>"+o.id+"</div>";
 
       row.onclick=function(){
         checkbox.checked=!checkbox.checked;
         if(checkbox.checked){
           if(!selected.includes(o.id)) selected.push(o.id);
-          row.style.borderColor="#0ea5e9";
+          row.style.borderColor="#6366f1";
         } else {
           selected=selected.filter(function(x){return x!==o.id;});
           row.style.borderColor="#1e293b";
@@ -2733,7 +2734,7 @@ function renderModal(){
     // Save button
     const saveBtn=document.createElement("button");
     saveBtn.textContent="✓ Save Access";
-    saveBtn.style.cssText="width:100%;padding:16px;border-radius:12px;border:none;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;font-weight:700;font-size:16px;cursor:pointer;display:block;font-family:inherit;margin-top:16px;margin-bottom:10px;";
+    saveBtn.style.cssText="width:100%;padding:16px;border-radius:16px;border:none;background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;font-weight:700;font-size:16px;cursor:pointer;display:block;font-family:'DM Sans',inherit;margin-top:16px;margin-bottom:10px;";
     saveBtn.onclick=function(){
       saveUserAccess(targetUser.username, selected);
       setState({modal:null});
@@ -2742,7 +2743,7 @@ function renderModal(){
 
     const cancelBtn=document.createElement("button");
     cancelBtn.textContent="Cancel";
-    cancelBtn.style.cssText="width:100%;padding:14px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#94a3b8;font-weight:600;font-size:15px;cursor:pointer;display:block;font-family:inherit;";
+    cancelBtn.style.cssText="width:100%;padding:14px;border-radius:16px;border:1px solid #e2e8f0;background:#f1f5f9;color:#64748b;font-weight:600;font-size:15px;cursor:pointer;display:block;font-family:'DM Sans',inherit;";
     cancelBtn.onclick=function(){setState({modal:null});};
     inner2.appendChild(cancelBtn);
 
@@ -2758,17 +2759,17 @@ function renderModal(){
     const titleRow=document.createElement("div");
     titleRow.style.cssText="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;";
     const title=document.createElement("h2");
-    title.style.cssText="color:#f1f5f9;font-size:18px;font-weight:700;margin:0;";
+    title.style.cssText="color:#0f172a;font-size:18px;font-weight:700;margin:0;";
     title.textContent="Add New Item Name";
     const xBtn=document.createElement("button");
-    xBtn.style.cssText="background:none;border:none;color:#475569;font-size:24px;cursor:pointer;";
+    xBtn.style.cssText="background:none;border:none;color:#64748b;font-size:24px;cursor:pointer;";
     xBtn.textContent="✕";
     xBtn.onclick=function(){setState({modal:null});};
     titleRow.appendChild(title);titleRow.appendChild(xBtn);
     inner2.appendChild(titleRow);
 
     const label=document.createElement("label");
-    label.style.cssText="color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
+    label.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
     label.textContent="Item Name";
     inner2.appendChild(label);
 
@@ -2782,13 +2783,13 @@ function renderModal(){
 
     const saveBtn=document.createElement("button");
     saveBtn.textContent="✓ Add Item Name";
-    saveBtn.style.cssText="width:100%;padding:16px;border-radius:12px;border:none;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-weight:700;font-size:16px;cursor:pointer;display:block;font-family:inherit;margin-bottom:10px;";
+    saveBtn.style.cssText="width:100%;padding:16px;border-radius:16px;border:none;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-weight:700;font-size:16px;cursor:pointer;display:block;font-family:'DM Sans',inherit;margin-bottom:10px;";
     saveBtn.onclick=saveNewItemName;
     inner2.appendChild(saveBtn);
 
     const cancelBtn=document.createElement("button");
     cancelBtn.textContent="Cancel";
-    cancelBtn.style.cssText="width:100%;padding:14px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#94a3b8;font-weight:600;font-size:15px;cursor:pointer;display:block;font-family:inherit;";
+    cancelBtn.style.cssText="width:100%;padding:14px;border-radius:16px;border:1px solid #e2e8f0;background:#f1f5f9;color:#64748b;font-weight:600;font-size:15px;cursor:pointer;display:block;font-family:'DM Sans',inherit;";
     cancelBtn.onclick=function(){setState({modal:null});};
     inner2.appendChild(cancelBtn);
 
@@ -2811,7 +2812,7 @@ function renderModal(){
     const nonAdminUsers=S.users.filter(u=>u.role!=="admin"&&u.username);
 
     const page=document.createElement("div");
-    page.style.cssText="position:fixed;inset:0;background:#0a0f1c;z-index:1000;overflow-y:auto;-webkit-overflow-scrolling:touch;";
+    page.style.cssText="position:fixed;inset:0;background:#f0f2f5;z-index:1000;overflow-y:auto;-webkit-overflow-scrolling:touch;";
     const inner2=document.createElement("div");
     inner2.style.cssText="max-width:480px;margin:0 auto;padding:24px 20px;";
 
@@ -2819,24 +2820,24 @@ function renderModal(){
     const hdr=document.createElement("div");
     hdr.style.cssText="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-top:8px;";
     const title=document.createElement("div");
-    title.innerHTML="<div style='color:#f1f5f9;font-size:18px;font-weight:700'>Manual Check Out</div>"
+    title.innerHTML="<div style='color:#0f172a;font-size:18px;font-weight:700'>Manual Check Out</div>"
       +"<div style='color:#64748b;font-size:12px;margin-top:2px'>"+item.name+" · "+item.barcode+"</div>";
     const xBtn=document.createElement("button");
-    xBtn.style.cssText="background:#1e293b;border:1px solid #334155;color:#94a3b8;font-size:18px;border-radius:8px;padding:8px 12px;cursor:pointer;font-family:inherit;";
+    xBtn.style.cssText="background:#f1f5f9;border:1px solid #e2e8f0;color:#64748b;font-size:18px;border-radius:10px;padding:8px 12px;cursor:pointer;font-family:'DM Sans',inherit;";
     xBtn.textContent="✕";
     xBtn.onclick=function(){setState({modal:null});};
     hdr.appendChild(title);hdr.appendChild(xBtn);
     inner2.appendChild(hdr);
 
     const subtitle=document.createElement("p");
-    subtitle.style.cssText="color:#94a3b8;font-size:14px;margin-bottom:16px;";
+    subtitle.style.cssText="color:#64748b;font-size:14px;margin-bottom:16px;";
     subtitle.textContent="Check out on behalf of which user?";
     inner2.appendChild(subtitle);
 
     nonAdminUsers.forEach(function(u){
       const userOwner=S.owners.find(o=>o.id===u.ownerId);
       const btn=document.createElement("button");
-      btn.style.cssText="width:100%;padding:14px 16px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#f1f5f9;font-weight:600;font-size:14px;cursor:pointer;font-family:inherit;margin-bottom:8px;text-align:left;display:flex;align-items:center;gap:10px;";
+      btn.style.cssText="width:100%;padding:14px 16px;border-radius:16px;border:1px solid #e2e8f0;background:#f1f5f9;color:#0f172a;font-weight:600;font-size:14px;cursor:pointer;font-family:'DM Sans',inherit;margin-bottom:8px;text-align:left;display:flex;align-items:center;gap:10px;";
       btn.innerHTML="<span style='font-size:18px'>👤</span><div><div>"+(userOwner?userOwner.name:u.username)+"</div><div style='color:#64748b;font-size:11px'>"+u.username+"</div></div>";
       btn.onclick=function(){
         setState({modal:null});
@@ -2847,7 +2848,7 @@ function renderModal(){
 
     const cancelBtn=document.createElement("button");
     cancelBtn.textContent="Cancel";
-    cancelBtn.style.cssText="width:100%;padding:14px;border-radius:12px;border:1px solid #334155;background:transparent;color:#94a3b8;font-weight:600;font-size:15px;cursor:pointer;display:block;font-family:inherit;margin-top:8px;";
+    cancelBtn.style.cssText="width:100%;padding:14px;border-radius:16px;border:1px solid #e2e8f0;background:transparent;color:#64748b;font-weight:600;font-size:15px;cursor:pointer;display:block;font-family:'DM Sans',inherit;margin-top:8px;";
     cancelBtn.onclick=function(){setState({modal:null});};
     inner2.appendChild(cancelBtn);
 
@@ -2863,23 +2864,23 @@ function renderModal(){
     const titleRow=document.createElement("div");
     titleRow.style.cssText="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;";
     const title=document.createElement("h2");
-    title.style.cssText="color:#f1f5f9;font-size:18px;font-weight:700;margin:0;";
+    title.style.cssText="color:#0f172a;font-size:18px;font-weight:700;margin:0;";
     title.textContent="📝 Item Note";
     const xBtn=document.createElement("button");
-    xBtn.style.cssText="background:none;border:none;color:#475569;font-size:24px;cursor:pointer;";
+    xBtn.style.cssText="background:none;border:none;color:#64748b;font-size:24px;cursor:pointer;";
     xBtn.textContent="✕";
     xBtn.onclick=function(){setState({modal:null});};
     titleRow.appendChild(title);titleRow.appendChild(xBtn);
     inner2.appendChild(titleRow);
 
     const itemInfo=document.createElement("div");
-    itemInfo.style.cssText="background:#0f172a;border-radius:8px;padding:10px 14px;margin-bottom:14px;";
-    itemInfo.innerHTML="<div style='color:#f1f5f9;font-weight:700;font-size:14px'>"+item.name+"</div>"
+    itemInfo.style.cssText="background:#f1f5f9;border-radius:10px;padding:10px 14px;margin-bottom:14px;";
+    itemInfo.innerHTML="<div style='color:#0f172a;font-weight:700;font-size:14px'>"+item.name+"</div>"
       +"<div style='color:#64748b;font-size:11px;font-family:monospace'>"+item.barcode+"</div>";
     inner2.appendChild(itemInfo);
 
     const noteBox=document.createElement("div");
-    noteBox.style.cssText="background:#0f172a;border-radius:10px;border-left:3px solid #6366f1;padding:14px 16px;color:#e2e8f0;font-size:14px;line-height:1.6;white-space:pre-wrap;margin-bottom:16px;";
+    noteBox.style.cssText="background:#f1f5f9;border-radius:16px;border-left:3px solid #6366f1;padding:14px 16px;color:#1e293b;font-size:14px;line-height:1.6;white-space:pre-wrap;margin-bottom:16px;";
     if(item.note){
       noteBox.innerHTML=renderNoteHTML(item.note);
     } else {
@@ -2890,14 +2891,14 @@ function renderModal(){
     if(user.role==="admin"){
       const editBtn=document.createElement("button");
       editBtn.textContent="✏️ Edit Note";
-      editBtn.style.cssText="width:100%;padding:14px;border-radius:12px;border:1px solid #6366f133;background:#6366f118;color:#818cf8;font-weight:600;font-size:15px;cursor:pointer;display:block;font-family:inherit;margin-bottom:10px;";
+      editBtn.style.cssText="width:100%;padding:14px;border-radius:16px;border:1px solid #6366f133;background:#6366f118;color:#818cf8;font-weight:600;font-size:15px;cursor:pointer;display:block;font-family:'DM Sans',inherit;margin-bottom:10px;";
       editBtn.onclick=function(){setState({modal:{type:"edit_note",item:item}});};
       inner2.appendChild(editBtn);
     }
 
     const closeBtn=document.createElement("button");
     closeBtn.textContent="Close";
-    closeBtn.style.cssText="width:100%;padding:14px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#94a3b8;font-weight:600;font-size:15px;cursor:pointer;display:block;font-family:inherit;";
+    closeBtn.style.cssText="width:100%;padding:14px;border-radius:16px;border:1px solid #e2e8f0;background:#f1f5f9;color:#64748b;font-weight:600;font-size:15px;cursor:pointer;display:block;font-family:'DM Sans',inherit;";
     closeBtn.onclick=function(){setState({modal:null});};
     inner2.appendChild(closeBtn);
 
@@ -2914,35 +2915,35 @@ function renderModal(){
     const titleRow=document.createElement("div");
     titleRow.style.cssText="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;";
     const title=document.createElement("h2");
-    title.style.cssText="color:#f1f5f9;font-size:18px;font-weight:700;margin:0;";
+    title.style.cssText="color:#0f172a;font-size:18px;font-weight:700;margin:0;";
     title.textContent=(item.note?"Edit":"Add")+" Note";
     const xBtn=document.createElement("button");
-    xBtn.style.cssText="background:none;border:none;color:#475569;font-size:24px;cursor:pointer;";
+    xBtn.style.cssText="background:none;border:none;color:#64748b;font-size:24px;cursor:pointer;";
     xBtn.textContent="✕";
     xBtn.onclick=function(){setState({modal:null});};
     titleRow.appendChild(title);titleRow.appendChild(xBtn);
     inner2.appendChild(titleRow);
 
     const itemInfo=document.createElement("div");
-    itemInfo.style.cssText="background:#0f172a;border-radius:8px;padding:10px 14px;margin-bottom:14px;";
-    itemInfo.innerHTML="<div style='color:#f1f5f9;font-weight:700;font-size:14px'>"+item.name+"</div>"
+    itemInfo.style.cssText="background:#f1f5f9;border-radius:10px;padding:10px 14px;margin-bottom:14px;";
+    itemInfo.innerHTML="<div style='color:#0f172a;font-weight:700;font-size:14px'>"+item.name+"</div>"
       +"<div style='color:#64748b;font-size:11px;font-family:monospace'>"+item.barcode+"</div>";
     inner2.appendChild(itemInfo);
 
     const noteLabel=document.createElement("label");
-    noteLabel.style.cssText="color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
+    noteLabel.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
     noteLabel.textContent="Note";
     const noteInput=document.createElement("textarea");
     noteInput.value=noteText;
     noteInput.rows=4;
     noteInput.placeholder="Each line = one bullet point automatically";
-    noteInput.style.cssText="width:100%;box-sizing:border-box;background:#0f172a;border:1px solid #334155;border-radius:9px;color:#f1f5f9;padding:11px 14px;font-size:14px;font-family:inherit;resize:vertical;margin-bottom:16px;";
+    noteInput.style.cssText="width:100%;box-sizing:border-box;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:11px 14px;font-size:14px;font-family:'DM Sans',inherit;resize:vertical;margin-bottom:16px;";
     noteInput.oninput=function(){noteText=this.value;};
     inner2.appendChild(noteLabel);inner2.appendChild(noteInput);
 
     const saveBtn=document.createElement("button");
     saveBtn.textContent="✓ Save Note";
-    saveBtn.style.cssText="width:100%;padding:16px;border-radius:12px;border:none;background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;font-weight:700;font-size:16px;cursor:pointer;display:block;font-family:inherit;margin-bottom:10px;";
+    saveBtn.style.cssText="width:100%;padding:16px;border-radius:16px;border:none;background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;font-weight:700;font-size:16px;cursor:pointer;display:block;font-family:'DM Sans',inherit;margin-bottom:10px;";
     saveBtn.onclick=function(){
       updateItem(item.barcode,{note:noteText})
         .then(function(){
@@ -2955,7 +2956,7 @@ function renderModal(){
 
     const cancelBtn=document.createElement("button");
     cancelBtn.textContent="Cancel";
-    cancelBtn.style.cssText="width:100%;padding:14px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#94a3b8;font-weight:600;font-size:15px;cursor:pointer;display:block;font-family:inherit;";
+    cancelBtn.style.cssText="width:100%;padding:14px;border-radius:16px;border:1px solid #e2e8f0;background:#f1f5f9;color:#64748b;font-weight:600;font-size:15px;cursor:pointer;display:block;font-family:'DM Sans',inherit;";
     cancelBtn.onclick=function(){setState({modal:null});};
     inner2.appendChild(cancelBtn);
 
@@ -2971,10 +2972,10 @@ function renderModal(){
     const titleRow=document.createElement("div");
     titleRow.style.cssText="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;";
     const title=document.createElement("h2");
-    title.style.cssText="color:#f1f5f9;font-size:18px;font-weight:700;margin:0;";
+    title.style.cssText="color:#0f172a;font-size:18px;font-weight:700;margin:0;";
     title.textContent="Add Facility";
     const xBtn=document.createElement("button");
-    xBtn.style.cssText="background:none;border:none;color:#475569;font-size:24px;cursor:pointer;";
+    xBtn.style.cssText="background:none;border:none;color:#64748b;font-size:24px;cursor:pointer;";
     xBtn.textContent="✕";
     xBtn.onclick=function(){setState({modal:null});};
     titleRow.appendChild(title);titleRow.appendChild(xBtn);
@@ -2986,7 +2987,7 @@ function renderModal(){
     inner2.appendChild(note);
 
     const label=document.createElement("label");
-    label.style.cssText="color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
+    label.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
     label.textContent="Facility Name";
     inner2.appendChild(label);
 
@@ -3007,14 +3008,14 @@ function renderModal(){
     inner2.appendChild(preview);
 
     const saveBtn=document.createElement("button");
-    saveBtn.style.cssText="width:100%;padding:16px;border-radius:12px;border:none;background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;font-weight:700;font-size:16px;cursor:pointer;display:block;font-family:inherit;margin-top:12px;margin-bottom:10px;";
+    saveBtn.style.cssText="width:100%;padding:16px;border-radius:16px;border:none;background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;font-weight:700;font-size:16px;cursor:pointer;display:block;font-family:'DM Sans',inherit;margin-top:12px;margin-bottom:10px;";
     saveBtn.textContent="✓ Add Facility";
     saveBtn.onclick=saveFacility;
     inner2.appendChild(saveBtn);
 
     const cancelBtn=document.createElement("button");
     cancelBtn.textContent="Cancel";
-    cancelBtn.style.cssText="width:100%;padding:14px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#94a3b8;font-weight:600;font-size:15px;cursor:pointer;display:block;font-family:inherit;";
+    cancelBtn.style.cssText="width:100%;padding:14px;border-radius:16px;border:1px solid #e2e8f0;background:#f1f5f9;color:#64748b;font-weight:600;font-size:15px;cursor:pointer;display:block;font-family:'DM Sans',inherit;";
     cancelBtn.onclick=function(){setState({modal:null});};
     inner2.appendChild(cancelBtn);
 
@@ -3037,24 +3038,24 @@ function renderModal(){
     const facilities=S.facilities||[];
 
     const page=document.createElement("div");
-    page.style.cssText="position:fixed;inset:0;background:#0a0f1c;z-index:1000;overflow-y:auto;-webkit-overflow-scrolling:touch;";
+    page.style.cssText="position:fixed;inset:0;background:#f0f2f5;z-index:1000;overflow-y:auto;-webkit-overflow-scrolling:touch;";
     const inner2=document.createElement("div");
     inner2.style.cssText="max-width:480px;margin:0 auto;padding:24px 20px;";
 
     const hdr=document.createElement("div");
     hdr.style.cssText="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-top:8px;";
     const title=document.createElement("div");
-    title.innerHTML="<div style='color:#f1f5f9;font-size:18px;font-weight:700'>Transfer Capital Equipment</div>"
+    title.innerHTML="<div style='color:#0f172a;font-size:18px;font-weight:700'>Transfer Capital Equipment</div>"
       +"<div style='color:#64748b;font-size:12px;margin-top:2px'>"+item.name+" · "+item.barcode+"</div>";
     const xBtn=document.createElement("button");
-    xBtn.style.cssText="background:#1e293b;border:1px solid #334155;color:#94a3b8;font-size:18px;border-radius:8px;padding:8px 12px;cursor:pointer;font-family:inherit;";
+    xBtn.style.cssText="background:#f1f5f9;border:1px solid #e2e8f0;color:#64748b;font-size:18px;border-radius:10px;padding:8px 12px;cursor:pointer;font-family:'DM Sans',inherit;";
     xBtn.textContent="✕";
     xBtn.onclick=function(){setState({modal:null});};
     hdr.appendChild(title);hdr.appendChild(xBtn);
     inner2.appendChild(hdr);
 
     const question=document.createElement("p");
-    question.style.cssText="color:#94a3b8;font-size:14px;margin-bottom:16px;";
+    question.style.cssText="color:#64748b;font-size:14px;margin-bottom:16px;";
     question.textContent="Which facility are you transferring this capital equipment to?";
     inner2.appendChild(question);
 
@@ -3066,7 +3067,7 @@ function renderModal(){
     } else {
       facilities.forEach(function(facility){
         const btn=document.createElement("button");
-        btn.style.cssText="width:100%;padding:14px 16px;border-radius:10px;border:1px solid #6366f133;background:#6366f118;color:#c084fc;font-weight:600;font-size:14px;cursor:pointer;font-family:inherit;margin-bottom:8px;text-align:left;display:flex;align-items:center;gap:10px;";
+        btn.style.cssText="width:100%;padding:14px 16px;border-radius:16px;border:1px solid #6366f133;background:#6366f118;color:#c084fc;font-weight:600;font-size:14px;cursor:pointer;font-family:'DM Sans',inherit;margin-bottom:8px;text-align:left;display:flex;align-items:center;gap:10px;";
         btn.innerHTML="<span style='font-size:18px'>🏥</span><span>"+facility.name+"</span>";
         btn.onclick=function(){
           setState({modal:null});
@@ -3078,7 +3079,7 @@ function renderModal(){
 
     const cancelBtn=document.createElement("button");
     cancelBtn.textContent="Cancel";
-    cancelBtn.style.cssText="width:100%;padding:14px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#94a3b8;font-weight:600;font-size:15px;cursor:pointer;display:block;font-family:inherit;margin-top:8px;";
+    cancelBtn.style.cssText="width:100%;padding:14px;border-radius:16px;border:1px solid #e2e8f0;background:#f1f5f9;color:#64748b;font-weight:600;font-size:15px;cursor:pointer;display:block;font-family:'DM Sans',inherit;margin-top:8px;";
     cancelBtn.onclick=function(){setState({modal:null});};
     inner2.appendChild(cancelBtn);
 
@@ -3094,10 +3095,10 @@ function renderModal(){
     const titleRow=document.createElement("div");
     titleRow.style.cssText="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;";
     const title=document.createElement("h2");
-    title.style.cssText="color:#f1f5f9;font-size:18px;font-weight:700;margin:0;";
+    title.style.cssText="color:#0f172a;font-size:18px;font-weight:700;margin:0;";
     title.textContent="Un-Check Out Item?";
     const xBtn=document.createElement("button");
-    xBtn.style.cssText="background:none;border:none;color:#475569;font-size:24px;cursor:pointer;";
+    xBtn.style.cssText="background:none;border:none;color:#64748b;font-size:24px;cursor:pointer;";
     xBtn.textContent="✕";
     xBtn.onclick=function(){setState({modal:null});};
     titleRow.appendChild(title);titleRow.appendChild(xBtn);
@@ -3105,8 +3106,8 @@ function renderModal(){
 
     // Item info card
     const infoCard=document.createElement("div");
-    infoCard.style.cssText="background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:16px;margin-bottom:20px;";
-    infoCard.innerHTML="<div style='color:#f1f5f9;font-weight:700;font-size:15px;margin-bottom:4px'>"+item.name+"</div>"
+    infoCard.style.cssText="background:#f1f5f9;border:1px solid #e2e8f0;border-radius:16px;padding:16px;margin-bottom:20px;";
+    infoCard.innerHTML="<div style='color:#0f172a;font-weight:700;font-size:15px;margin-bottom:4px'>"+item.name+"</div>"
       +"<div style='color:#64748b;font-size:12px;font-family:monospace;margin-bottom:4px'>"+item.barcode+"</div>"
       +"<div style='color:#64748b;font-size:12px'>Used by: "+(item.usedBy||"—")+"</div>";
     inner2.appendChild(infoCard);
@@ -3123,19 +3124,19 @@ function renderModal(){
 
     // Question
     const question=document.createElement("p");
-    question.style.cssText="color:#94a3b8;font-size:14px;text-align:center;margin-bottom:20px;";
+    question.style.cssText="color:#64748b;font-size:14px;text-align:center;margin-bottom:20px;";
     question.textContent="This will move the item back to: "+prevLocation;
     inner2.appendChild(question);
 
     const confirmBtn=document.createElement("button");
     confirmBtn.textContent="✓ Yes, Un-Check Out";
-    confirmBtn.style.cssText="width:100%;padding:16px;border-radius:12px;border:none;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;font-weight:700;font-size:16px;cursor:pointer;display:block;font-family:inherit;margin-bottom:10px;";
+    confirmBtn.style.cssText="width:100%;padding:16px;border-radius:16px;border:none;background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;font-weight:700;font-size:16px;cursor:pointer;display:block;font-family:'DM Sans',inherit;margin-bottom:10px;";
     confirmBtn.onclick=function(){setState({modal:null});submitUndoCheckout(item);};
     inner2.appendChild(confirmBtn);
 
     const cancelBtn=document.createElement("button");
     cancelBtn.textContent="Cancel";
-    cancelBtn.style.cssText="width:100%;padding:14px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#94a3b8;font-weight:600;font-size:15px;cursor:pointer;display:block;font-family:inherit;";
+    cancelBtn.style.cssText="width:100%;padding:14px;border-radius:16px;border:1px solid #e2e8f0;background:#f1f5f9;color:#64748b;font-weight:600;font-size:15px;cursor:pointer;display:block;font-family:'DM Sans',inherit;";
     cancelBtn.onclick=function(){setState({modal:null});};
     inner2.appendChild(cancelBtn);
 
@@ -3148,7 +3149,7 @@ function renderModal(){
     const itemLog=S.log.filter(l=>l.barcode===item.barcode);
 
     const page=document.createElement("div");
-    page.style.cssText="position:fixed;inset:0;background:#0a0f1c;z-index:1000;overflow-y:auto;-webkit-overflow-scrolling:touch;";
+    page.style.cssText="position:fixed;inset:0;background:#f0f2f5;z-index:1000;overflow-y:auto;-webkit-overflow-scrolling:touch;";
     const inner2=document.createElement("div");
     inner2.style.cssText="max-width:480px;margin:0 auto;padding:24px 20px;";
 
@@ -3156,9 +3157,9 @@ function renderModal(){
     const hdr=document.createElement("div");
     hdr.style.cssText="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-top:8px;";
     const title=document.createElement("div");
-    title.innerHTML="<div style='color:#f1f5f9;font-size:18px;font-weight:700'>"+item.name+"</div><div style='color:#64748b;font-size:12px;font-family:monospace'>"+item.barcode+"</div>";
+    title.innerHTML="<div style='color:#0f172a;font-size:18px;font-weight:700'>"+item.name+"</div><div style='color:#64748b;font-size:12px;font-family:monospace'>"+item.barcode+"</div>";
     const xBtn=document.createElement("button");
-    xBtn.style.cssText="background:#1e293b;border:1px solid #334155;color:#94a3b8;font-size:18px;border-radius:8px;padding:8px 12px;cursor:pointer;font-family:inherit;";
+    xBtn.style.cssText="background:#f1f5f9;border:1px solid #e2e8f0;color:#64748b;font-size:18px;border-radius:10px;padding:8px 12px;cursor:pointer;font-family:'DM Sans',inherit;";
     xBtn.textContent="✕";
     xBtn.onclick=function(){setState({modal:null});};
     hdr.appendChild(title);hdr.appendChild(xBtn);
@@ -3166,33 +3167,33 @@ function renderModal(){
 
     // Current status card
     const statusCard=document.createElement("div");
-    statusCard.style.cssText="background:#111827;border:1px solid #1e293b;border-radius:12px;padding:14px 16px;margin-bottom:16px;";
+    statusCard.style.cssText="background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:14px 16px;margin-bottom:16px;";
     const ownerName=S.owners.find(o=>o.id===item.ownerId)?.name||item.ownerId;
-    statusCard.innerHTML="<div style='color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px'>Current Status</div>"
+    statusCard.innerHTML="<div style='color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px'>Current Status</div>"
       +"<div style='display:flex;gap:16px;flex-wrap:wrap'>"
-      +"<div><div style='color:#64748b;font-size:11px'>Location</div><div style='color:#f1f5f9;font-weight:600;font-size:13px'>"+ownerName+"</div></div>"
-      +"<div><div style='color:#64748b;font-size:11px'>Status</div><div style='color:#f1f5f9;font-weight:600;font-size:13px'>"+item.status+"</div></div>"
-      +"<div><div style='color:#64748b;font-size:11px'>Expires</div><div style='color:#f1f5f9;font-weight:600;font-size:13px'>"+(item.expDate?item.expDate.substring(0,10):"—")+"</div></div>"
+      +"<div><div style='color:#64748b;font-size:11px'>Location</div><div style='color:#0f172a;font-weight:600;font-size:13px'>"+ownerName+"</div></div>"
+      +"<div><div style='color:#64748b;font-size:11px'>Status</div><div style='color:#0f172a;font-weight:600;font-size:13px'>"+item.status+"</div></div>"
+      +"<div><div style='color:#64748b;font-size:11px'>Expires</div><div style='color:#0f172a;font-weight:600;font-size:13px'>"+(item.expDate?item.expDate.substring(0,10):"—")+"</div></div>"
       +"</div>";
     inner2.appendChild(statusCard);
 
     // History log
     const histTitle=document.createElement("div");
-    histTitle.style.cssText="color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;";
+    histTitle.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;";
     histTitle.textContent="Activity History ("+itemLog.length+" events)";
     inner2.appendChild(histTitle);
 
     if(itemLog.length===0){
       const empty=document.createElement("div");
-      empty.style.cssText="color:#334155;font-size:13px;text-align:center;padding:24px 0;";
+      empty.style.cssText="color:#94a3b8;font-size:13px;text-align:center;padding:24px 0;";
       empty.textContent="No activity recorded yet";
       inner2.appendChild(empty);
     } else {
-      const actionColors={CHECK_IN:"#22c55e",CHECK_OUT:"#f59e0b",TRANSFER:"#6366f1",ORDER_IN:"#0ea5e9",ORDER_OUT:"#a855f7"};
+      const actionColors={CHECK_IN:"#22c55e",CHECK_OUT:"#f59e0b",TRANSFER:"#6366f1",ORDER_IN:"#06b6d4",ORDER_OUT:"#a855f7"};
       const actionIcons={CHECK_IN:"📥",CHECK_OUT:"📤",TRANSFER:"🔄",ORDER_IN:"📦",ORDER_OUT:"🚚"};
       itemLog.forEach(function(entry){
         const row=document.createElement("div");
-        row.style.cssText="background:#111827;border:1px solid #1e293b;border-radius:10px;padding:12px 14px;margin-bottom:8px;display:flex;gap:12px;align-items:flex-start;";
+        row.style.cssText="background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:12px 14px;margin-bottom:8px;display:flex;gap:12px;align-items:flex-start;";
         const icon=document.createElement("span");
         icon.style.cssText="font-size:18px;margin-top:2px;";
         icon.textContent=actionIcons[entry.action]||"📋";
@@ -3206,10 +3207,10 @@ function renderModal(){
         else if(entry.from)detail="from "+entry.from;
         info.innerHTML="<div style='display:flex;justify-content:space-between;align-items:center'>"
           +"<span style='color:"+actionColor+";font-weight:700;font-size:12px'>"+actionLabel+"</span>"
-          +"<span style='color:#475569;font-size:10px'>"+formatDate(entry.ts)+"</span>"
+          +"<span style='color:#64748b;font-size:10px'>"+formatDate(entry.ts)+"</span>"
           +"</div>"
-          +(detail?"<div style='color:#94a3b8;font-size:12px;margin-top:3px'>"+detail+"</div>":"")
-          +"<div style='color:#475569;font-size:11px;margin-top:2px'>by "+entry.user+"</div>";
+          +(detail?"<div style='color:#64748b;font-size:12px;margin-top:3px'>"+detail+"</div>":"")
+          +"<div style='color:#64748b;font-size:11px;margin-top:2px'>by "+entry.user+"</div>";
         row.appendChild(icon);row.appendChild(info);
         inner2.appendChild(row);
       });
@@ -3256,17 +3257,17 @@ function showInstallBanner() {
   if(document.getElementById('install-banner')) return;
   const banner = document.createElement('div');
   banner.id = 'install-banner';
-  banner.style.cssText = 'position:fixed;bottom:0;left:0;right:0;background:#111827;border-top:1px solid #1e293b;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;z-index:9999;';
-  banner.innerHTML = '<div><div style="color:#f1f5f9;font-weight:700;font-size:14px">Install Traxify</div><div style="color:#64748b;font-size:12px">Add to your home screen</div></div>';
+  banner.style.cssText = 'position:fixed;bottom:0;left:0;right:0;background:#ffffff;border-top:1px solid #e2e8f0;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;z-index:9999;';
+  banner.innerHTML = '<div><div style="color:#0f172a;font-weight:700;font-size:14px">Install Traxify</div><div style="color:#64748b;font-size:12px">Add to your home screen</div></div>';
   const btns = document.createElement('div');
   btns.style.cssText = 'display:flex;gap:8px;';
   const installBtn = document.createElement('button');
   installBtn.textContent = 'Install';
-  installBtn.style.cssText = 'background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;border:none;border-radius:8px;padding:8px 16px;font-weight:700;font-size:13px;cursor:pointer;';
+  installBtn.style.cssText = 'background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;border:none;border-radius:14px;padding:8px 16px;font-weight:700;font-size:13px;cursor:pointer;';
   installBtn.onclick = () => { if(deferredPrompt){ deferredPrompt.prompt(); deferredPrompt.userChoice.then(()=>{ deferredPrompt=null; banner.remove(); }); } };
   const dismissBtn = document.createElement('button');
   dismissBtn.textContent = 'Later';
-  dismissBtn.style.cssText = 'background:transparent;color:#64748b;border:1px solid #334155;border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer;';
+  dismissBtn.style.cssText = 'background:transparent;color:#64748b;border:1px solid #e2e8f0;border-radius:10px;padding:8px 12px;font-size:13px;cursor:pointer;';
   dismissBtn.onclick = () => banner.remove();
   btns.appendChild(installBtn); btns.appendChild(dismissBtn);
   banner.appendChild(btns);
