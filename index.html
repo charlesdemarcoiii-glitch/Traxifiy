@@ -199,6 +199,13 @@
 <div id="app"></div>
 <div id="print-area" style="display:none"></div>
 <script>
+// ── EMAIL CONFIG ───────────────────────────────────────────────────────────────
+// Invite emails are sent via Firebase "Trigger Email from Firestore" extension.
+// One-time setup in Firebase Console:
+//   Extensions → search "Trigger Email from Firestore" → Install
+//   (Connect your Gmail + set collection name to "mail")
+// No API keys needed here — uses your existing Firebase project.
+
 // ── NOTE HELPER ───────────────────────────────────────────────────────────────
 function formatNote(note){
   if(!note) return "";
@@ -368,6 +375,9 @@ const S = {
   showOrderSummary:false,  // confirm screen before finalizing
   pendingOrderQR:null,     // the scanned QR code for the order
   showSettings:false,      // admin settings panel
+  invites:[],              // pending/accepted invites for current org
+  pendingInviteToken:null, // token from ?invite= URL param
+  showInviteModal:false,   // send-invite modal open
 };
 
 function setState(u){Object.assign(S,u);render();}
@@ -381,8 +391,8 @@ function showToast(msg,type="ok"){
 async function loadData(){
   setState({loading:true});
   try{
-    const [ownersR,itemsR,logR,usersR,ordersR,facilitiesR,itemNamesR]=await Promise.allSettled([
-      getOwners(),getItems(),getLog(),getUsers(),getOrders(),getFacilities(),getItemNames()
+    const [ownersR,itemsR,logR,usersR,ordersR,facilitiesR,itemNamesR,invitesR]=await Promise.allSettled([
+      getOwners(),getItems(),getLog(),getUsers(),getOrders(),getFacilities(),getItemNames(),getInvites()
     ]);
     const owners = ownersR.status==="fulfilled" ? ownersR.value : S.owners;
     const items = itemsR.status==="fulfilled" ? itemsR.value : S.items.map(i=>({_id:i.barcode,...i}));
@@ -391,6 +401,7 @@ async function loadData(){
     const orders = ordersR.status==="fulfilled" ? ordersR.value : S.orders.map(o=>({_id:o.id,...o}));
     const facilities = facilitiesR&&facilitiesR.status==="fulfilled" ? facilitiesR.value : S.facilities;
     const itemNamesData = itemNamesR&&itemNamesR.status==="fulfilled" ? itemNamesR.value : [];
+    const invitesData = invitesR&&invitesR.status==="fulfilled" ? invitesR.value : S.invites;
 
     if(ownersR.status==="rejected")console.error("Owners load failed:",ownersR.reason);
     if(itemsR.status==="rejected")console.error("Items load failed:",itemsR.reason);
@@ -406,6 +417,7 @@ async function loadData(){
       orders:orders.map(o=>({id:o._id||o.id,name:o.name,count:o.count,createdBy:o.createdBy,createdAt:o.createdAt,status:o.status,items:o.items||""})),
       facilities:(facilities||[]).map(f=>({id:f._id||f.id,name:f.name})),
       customItemNames:(itemNamesData||[]).map(n=>n.name).filter(Boolean),
+      invites:(invitesData||[]).map(i=>({...i,token:i._id||i.token})),
       loading:false
     });
   }catch(e){console.error("Load failed:",e);showToast("Could not load data","err");setState({loading:false});}
@@ -875,10 +887,105 @@ async function joinOrgByCode(code, userEmail){
   return {orgId,orgName:org.name,orgInviteCode:org.inviteCode};
 }
 
+// ── INVITE SYSTEM ─────────────────────────────────────────────────────────────
+function genInviteToken(){
+  return [Date.now().toString(36),
+    Math.random().toString(36).substr(2,8),
+    Math.random().toString(36).substr(2,8)].join("-");
+}
+
+async function getInvites(){
+  await fsWaitForReady();
+  try{ return await window.fsGetAll(oc("invites")); }catch(e){ return []; }
+}
+
+async function createInvite({email,role,logAccess,inventoryMode,ownerId}){
+  const token=genInviteToken();
+  const inviteData={
+    email:(email||"").toLowerCase().trim(),
+    role:role||"user",
+    logAccess:logAccess||false,
+    inventoryMode:inventoryMode||"new",
+    ownerId:inventoryMode==="existing"?(ownerId||""):"",
+    invitedBy:S.user.username,
+    orgId:S.orgId,
+    createdAt:new Date().toISOString(),
+    expiresAt:new Date(Date.now()+72*60*60*1000).toISOString(),
+    status:"pending"
+  };
+  await window.fsSet(oc("invites"),token,inviteData);
+  // Global token index for fast acceptance lookup
+  await window.fsSet("inviteTokens",token,{orgId:S.orgId,email:inviteData.email});
+  return {...inviteData,token};
+}
+
+async function revokeInvite(token){
+  await window.fsUpdate(oc("invites"),token,{status:"revoked"});
+  try{ await window.fsDelete("inviteTokens",token); }catch(e){}
+}
+
+async function acceptInviteByToken(token,userEmail){
+  await fsWaitForReady();
+  const tokenDoc=await window.fsGetOne("inviteTokens",token);
+  if(!tokenDoc) throw new Error("Invite link is invalid or has already been used");
+  const orgId=tokenDoc.orgId;
+  const invite=await window.fsGetOne("orgs/"+orgId+"/invites",token);
+  if(!invite) throw new Error("Invite not found — contact your admin");
+  if(invite.status!=="pending") throw new Error("This invite has already been used or was revoked");
+  if(new Date(invite.expiresAt)<new Date()) throw new Error("This invite link has expired — ask your admin to send a new one");
+  // Create user record with pre-assigned permissions
+  const newOwnerId=invite.inventoryMode==="existing"
+    ?(invite.ownerId||"")
+    :(userEmail.split("@")[0]+"-"+Math.random().toString(36).substr(2,4));
+  const userData={role:invite.role||"user",logAccess:invite.logAccess||false,ownerId:newOwnerId,viewableOwners:[]};
+  await window.fsSet("orgs/"+orgId+"/users",userEmail,userData);
+  await window.fsSet("userOrgs",userEmail,{orgId});
+  // Create a new owner record if they get their own inventory space
+  if(invite.inventoryMode==="new"){
+    await window.fsSet("orgs/"+orgId+"/owners",newOwnerId,{
+      id:newOwnerId,name:userEmail.split("@")[0],type:"person"
+    });
+  }
+  // Mark invite used + clean up global token
+  await window.fsUpdate("orgs/"+orgId+"/invites",token,{
+    status:"accepted",acceptedAt:new Date().toISOString(),acceptedBy:userEmail
+  });
+  try{ await window.fsDelete("inviteTokens",token); }catch(e){}
+  const orgInfo=await window.fsGetOne("orgs",orgId);
+  return {orgId,orgName:orgInfo?orgInfo.name:orgId,orgInviteCode:orgInfo?orgInfo.inviteCode:"",userData};
+}
+
+async function sendInviteEmail(toEmail,inviteLink,role,logAccess){
+  try{
+    const roleLabel=role==="admin"?"Admin":"Standard User";
+    const orgName=S.orgName||S.orgId;
+    const html="<div style='font-family:sans-serif;max-width:500px;margin:0 auto;padding:28px;'>"
+      +"<h1 style='color:#6366f1;font-size:22px;margin:0 0 4px'>📦 Traxify</h1>"
+      +"<p style='color:#64748b;font-size:13px;margin:0 0 24px'>Medical distribution inventory tracking</p>"
+      +"<h2 style='color:#0f172a;font-size:18px;font-weight:700;margin:0 0 12px'>You've been invited!</h2>"
+      +"<p style='color:#334155;font-size:14px;line-height:1.6;margin:0 0 6px'>"
+      +"<strong>"+S.user.username+"</strong> has invited you to join <strong>"+orgName+"</strong> on Traxify as a <strong>"+roleLabel+"</strong>.</p>"
+      +(logAccess?"<p style='color:#0891b2;font-size:13px;margin:0 0 20px'>You'll also have Input List &amp; History access.</p>":"<p style='margin:0 0 20px'></p>")
+      +"<a href='"+inviteLink+"' style='display:inline-block;background:#6366f1;color:#fff;text-decoration:none;padding:14px 28px;border-radius:14px;font-weight:700;font-size:15px;'>Accept Invitation →</a>"
+      +"<p style='color:#94a3b8;font-size:12px;margin:24px 0 0'>This invite expires in 72 hours. If you weren't expecting this, ignore it.</p>"
+      +"</div>";
+    // Write to Firestore — Firebase "Trigger Email" extension picks this up and sends it
+    await window.fsAdd("mail",{
+      to:toEmail,
+      message:{
+        subject:"You've been invited to join "+orgName+" on Traxify",
+        html
+      }
+    });
+    return true;
+  }catch(e){ console.error("Firebase mail error:",e); return false; }
+}
+
 // ── ONBOARDING SCREEN ─────────────────────────────────────────────────────────
 function renderOnboarding(){
   const {user}=S;
-  let mode=null; // "create" | "join"
+  // If an invite token arrived via URL, go straight to invite acceptance
+  let mode=S.pendingInviteToken?"invite":null; // "create" | "join" | "invite"
   let orgNameVal="", codeVal="";
 
   const page=document.createElement("div");
@@ -1007,6 +1114,96 @@ function renderOnboarding(){
         }).catch(function(e){errDiv.innerHTML="<p style='color:#f87171;font-size:13px;text-align:center;margin:0'>"+e.message+"</p>";btn.textContent="Join Inventory →";btn.disabled=false;});
       }
       setTimeout(function(){inp.focus();},100);
+
+    } else if(mode==="invite"){
+      // ── INVITE ACCEPTANCE ──
+      const hdr=document.createElement("div");
+      hdr.style.cssText="display:flex;align-items:center;gap:10px;margin-bottom:20px;";
+      const t=document.createElement("h2");
+      t.style.cssText="color:#0f172a;font-size:18px;font-weight:700;margin:0;";
+      t.textContent="🎉 You've been invited!";
+      hdr.appendChild(t);
+      card.appendChild(hdr);
+
+      // Loading / content area
+      const statusDiv=document.createElement("div");
+      statusDiv.innerHTML="<div style='text-align:center;color:#64748b;padding:24px;font-size:14px'>Loading invitation…</div>";
+      card.appendChild(statusDiv);
+
+      // Async: load invite details from Firestore
+      (async function(){
+        try{
+          const tokenDoc=await window.fsGetOne("inviteTokens",S.pendingInviteToken);
+          if(!tokenDoc){
+            statusDiv.innerHTML="<p style='color:#f87171;text-align:center;font-size:14px;padding:16px'>⚠ This invite link is invalid or has already been used.</p>"
+              +"<button onclick=\"S.pendingInviteToken=null;render()\" style='width:100%;padding:14px;border-radius:16px;border:none;background:#f1f5f9;color:#64748b;font-weight:600;font-size:14px;cursor:pointer;font-family:inherit;'>← Back</button>";
+            return;
+          }
+          const orgInfoP=window.fsGetOne("orgs",tokenDoc.orgId);
+          const inviteP=window.fsGetOne("orgs/"+tokenDoc.orgId+"/invites",S.pendingInviteToken);
+          const [orgInfo,invite]=await Promise.all([orgInfoP,inviteP]);
+
+          if(!invite||invite.status!=="pending"||new Date(invite.expiresAt)<new Date()){
+            statusDiv.innerHTML="<p style='color:#f87171;text-align:center;font-size:14px;padding:16px'>⚠ This invite has already been used or has expired.<br>Ask your admin to send a new one.</p>"
+              +"<button onclick=\"S.pendingInviteToken=null;render()\" style='width:100%;padding:14px;border-radius:16px;border:none;background:#f1f5f9;color:#64748b;font-weight:600;font-size:14px;cursor:pointer;font-family:inherit;'>← Back</button>";
+            return;
+          }
+
+          statusDiv.innerHTML="";
+          const orgName=orgInfo?orgInfo.name:tokenDoc.orgId;
+          const roleLabel=invite.role==="admin"?"Admin":"Standard User";
+
+          // Invite detail card
+          const iCard=document.createElement("div");
+          iCard.style.cssText="background:#6366f108;border:1px solid #6366f133;border-radius:16px;padding:20px;margin-bottom:20px;text-align:center;";
+          iCard.innerHTML="<div style='font-size:40px;margin-bottom:10px'>📦</div>"
+            +"<div style='font-weight:800;font-size:19px;color:#0f172a;margin-bottom:4px'>"+orgName+"</div>"
+            +"<div style='color:#64748b;font-size:12px;margin-bottom:14px'>Invited by "+invite.invitedBy+"</div>"
+            +"<div style='display:flex;gap:8px;justify-content:center;flex-wrap:wrap'>"
+            +"<span style='background:#6366f118;border:1px solid #6366f133;color:#6366f1;font-size:12px;font-weight:600;padding:4px 11px;border-radius:10px'>"+roleLabel+"</span>"
+            +(invite.inventoryMode==="new"?"<span style='background:#22c55e18;border:1px solid #22c55e33;color:#16a34a;font-size:12px;font-weight:600;padding:4px 11px;border-radius:10px'>🆕 Own Inventory Space</span>":"<span style='background:#f59e0b18;border:1px solid #f59e0b33;color:#b45309;font-size:12px;font-weight:600;padding:4px 11px;border-radius:10px'>📦 Shared Inventory</span>")
+            +(invite.logAccess?"<span style='background:#06b6d418;border:1px solid #06b6d433;color:#0891b2;font-size:12px;font-weight:600;padding:4px 11px;border-radius:10px'>📋 Input List Access</span>":"")
+            +"</div>";
+          statusDiv.appendChild(iCard);
+
+          const errDiv2=document.createElement("div");
+          errDiv2.style.cssText="min-height:20px;margin-bottom:8px;text-align:center;";
+          statusDiv.appendChild(errDiv2);
+
+          const acceptBtn=document.createElement("button");
+          acceptBtn.style.cssText="width:100%;padding:16px;border-radius:16px;border:none;background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;font-weight:700;font-size:16px;cursor:pointer;font-family:'DM Sans',inherit;";
+          acceptBtn.textContent="Accept & Join "+orgName+" →";
+          acceptBtn.onclick=function(){
+            acceptBtn.textContent="Joining…";acceptBtn.disabled=true;
+            acceptInviteByToken(S.pendingInviteToken,user.email)
+              .then(function(result){
+                // Clear the token from the URL bar
+                window.history.replaceState({},"",window.location.pathname);
+                setState({
+                  orgId:result.orgId,orgName:result.orgName,orgInviteCode:result.orgInviteCode,
+                  user:{...S.user,role:result.userData.role,ownerId:result.userData.ownerId,logAccess:result.userData.logAccess},
+                  pendingInviteToken:null
+                });
+                loadData();
+                showToast("🎉 Welcome to "+result.orgName+"!");
+              })
+              .catch(function(e){
+                errDiv2.innerHTML="<p style='color:#f87171;font-size:13px;margin:0'>⚠ "+e.message+"</p>";
+                acceptBtn.textContent="Accept & Join "+orgName+" →";acceptBtn.disabled=false;
+              });
+          };
+          statusDiv.appendChild(acceptBtn);
+
+          const backBtn2=document.createElement("button");
+          backBtn2.style.cssText="width:100%;padding:12px;border-radius:16px;border:1px solid #e2e8f0;background:transparent;color:#64748b;font-size:13px;cursor:pointer;margin-top:10px;font-family:'DM Sans',inherit;";
+          backBtn2.textContent="Decline — go back";
+          backBtn2.onclick=function(){setState({pendingInviteToken:null});window.history.replaceState({},"",window.location.pathname);};
+          statusDiv.appendChild(backBtn2);
+
+        }catch(e){
+          statusDiv.innerHTML="<p style='color:#f87171;text-align:center;font-size:13px;padding:16px'>⚠ Could not load invitation. Check your link and try again.</p>";
+        }
+      })();
     }
   }
 
@@ -1374,6 +1571,7 @@ function render(){
   if(S.showOrderGen)app.appendChild(renderOrderGen());
   if(S.showOrderSummary)app.appendChild(renderOrderSummary());
   if(S.showSettings)app.appendChild(renderSettings());
+  if(S.showInviteModal)app.appendChild(renderSendInviteModal());
   if(S.modal)app.appendChild(renderModal());
   if(S.toast)app.appendChild(renderToast());
   recolorDark(); // apply dark palette after every render (handles iOS Safari rgb() normalization)
@@ -1393,6 +1591,16 @@ function renderLogin(){
   function rebuild(){
     card.innerHTML="";
     email="";password="";confirm="";
+
+    // Invite banner (shown when ?invite= token is in URL)
+    if(S.pendingInviteToken){
+      const invBanner=document.createElement("div");
+      invBanner.style.cssText="background:#6366f110;border:1px solid #6366f133;border-radius:14px;padding:14px;margin-bottom:16px;text-align:center;";
+      invBanner.innerHTML="<div style='font-size:24px;margin-bottom:4px'>🎉</div>"
+        +"<div style='color:#6366f1;font-weight:700;font-size:14px'>You've been invited to Traxify!</div>"
+        +"<div style='color:#64748b;font-size:12px;margin-top:4px'>Sign in or create an account to accept your invitation.</div>";
+      card.appendChild(invBanner);
+    }
 
     // Logo
     const logo=document.createElement("div");
@@ -1589,6 +1797,177 @@ function renderLogin(){
 
   rebuild();
   return wrap;
+}
+
+// ── SEND INVITE MODAL ─────────────────────────────────────────────────────────
+function renderSendInviteModal(){
+  let invEmail="",invRole="user",invLogAccess=false;
+  let invMode="new",invOwnerId=(S.owners&&S.owners.length>0?S.owners[0].id:"");
+
+  const page=document.createElement("div");
+  page.className="overlay";
+  page.onclick=function(e){if(e.target===page)setState({showInviteModal:false});};
+
+  const inner=document.createElement("div");
+  inner.className="overlay-inner";
+
+  // Header
+  const hdr=document.createElement("div");
+  hdr.style.cssText="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;";
+  hdr.innerHTML="<h2 style='font-size:18px;font-weight:700;color:#0f172a;margin:0'>📧 Invite User</h2>";
+  const closeBtn=document.createElement("button");
+  closeBtn.style.cssText="background:none;border:none;color:#64748b;font-size:22px;cursor:pointer;padding:4px;line-height:1;";
+  closeBtn.textContent="✕";closeBtn.onclick=function(){setState({showInviteModal:false});};
+  hdr.appendChild(closeBtn);inner.appendChild(hdr);
+
+  // Email
+  const eLbl=document.createElement("label");
+  eLbl.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
+  eLbl.textContent="Recipient Email";
+  const eInp=document.createElement("input");
+  eInp.type="email";eInp.placeholder="colleague@email.com";
+  eInp.style.cssText="width:100%;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:12px 14px;font-size:15px;font-family:'DM Sans',inherit;margin-bottom:16px;box-sizing:border-box;outline:none;";
+  eInp.oninput=function(){invEmail=this.value;};
+  inner.appendChild(eLbl);inner.appendChild(eInp);
+
+  // Role
+  const rLbl=document.createElement("label");
+  rLbl.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:8px;";
+  rLbl.textContent="Role";
+  inner.appendChild(rLbl);
+  const roleRow=document.createElement("div");
+  roleRow.style.cssText="display:flex;gap:8px;margin-bottom:16px;";
+  [["user","👤 Standard User"],["admin","⚙️ Admin"]].forEach(function([v,label]){
+    const rb=document.createElement("button");
+    rb.dataset.rv=v;
+    rb.style.cssText="flex:1;padding:11px 10px;border-radius:12px;border:2px solid "+(invRole===v?"#6366f1":"#e2e8f0")+";background:"+(invRole===v?"#6366f110":"#ffffff")+";color:"+(invRole===v?"#6366f1":"#64748b")+";font-weight:600;font-size:13px;cursor:pointer;font-family:'DM Sans',inherit;transition:all .15s;";
+    rb.textContent=label;
+    rb.onclick=function(){
+      invRole=v;
+      roleRow.querySelectorAll("button").forEach(function(b){
+        const sel=b.dataset.rv===v;
+        b.style.borderColor=sel?"#6366f1":"#e2e8f0";
+        b.style.background=sel?"#6366f110":"#ffffff";
+        b.style.color=sel?"#6366f1":"#64748b";
+      });
+    };
+    roleRow.appendChild(rb);
+  });
+  inner.appendChild(roleRow);
+
+  // Log access toggle
+  const logRow=document.createElement("div");
+  logRow.style.cssText="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:#f8fafc;border-radius:12px;border:1px solid #e2e8f0;margin-bottom:16px;cursor:pointer;";
+  const logLbl=document.createElement("div");
+  logLbl.innerHTML="<div style='font-size:13px;font-weight:600;color:#0f172a'>📋 Input List & History Access</div>"
+    +"<div style='font-size:11px;color:#64748b;margin-top:1px'>Can view full audit log & history</div>";
+  const logTrack=document.createElement("div");
+  logTrack.style.cssText="width:44px;height:24px;border-radius:12px;position:relative;flex-shrink:0;transition:background .2s;background:#e2e8f0;";
+  const logKnob=document.createElement("div");
+  logKnob.style.cssText="position:absolute;top:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .2s;left:2px;";
+  logTrack.appendChild(logKnob);
+  logRow.appendChild(logLbl);logRow.appendChild(logTrack);
+  logRow.onclick=function(){
+    invLogAccess=!invLogAccess;
+    logTrack.style.background=invLogAccess?"#6366f1":"#e2e8f0";
+    logKnob.style.left=invLogAccess?"22px":"2px";
+  };
+  inner.appendChild(logRow);
+
+  // Inventory assignment
+  const invLbl=document.createElement("label");
+  invLbl.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:8px;";
+  invLbl.textContent="Inventory Assignment";
+  inner.appendChild(invLbl);
+
+  const modeRow=document.createElement("div");
+  modeRow.style.cssText="display:flex;gap:8px;margin-bottom:12px;";
+  const ownerDropWrap=document.createElement("div");
+  ownerDropWrap.style.cssText="display:none;margin-bottom:16px;";
+
+  [["new","🆕 New Space"],["existing","📦 Existing"]].forEach(function([v,label]){
+    const mb=document.createElement("button");
+    mb.dataset.mv=v;
+    mb.style.cssText="flex:1;padding:11px 10px;border-radius:12px;border:2px solid "+(invMode===v?"#6366f1":"#e2e8f0")+";background:"+(invMode===v?"#6366f110":"#ffffff")+";color:"+(invMode===v?"#6366f1":"#64748b")+";font-weight:600;font-size:13px;cursor:pointer;font-family:'DM Sans',inherit;";
+    mb.textContent=label;
+    mb.onclick=function(){
+      invMode=v;
+      modeRow.querySelectorAll("button").forEach(function(b){
+        const sel=b.dataset.mv===v;
+        b.style.borderColor=sel?"#6366f1":"#e2e8f0";
+        b.style.background=sel?"#6366f110":"#ffffff";
+        b.style.color=sel?"#6366f1":"#64748b";
+      });
+      ownerDropWrap.style.display=v==="existing"?"block":"none";
+    };
+    modeRow.appendChild(mb);
+  });
+  inner.appendChild(modeRow);
+
+  // Owner dropdown (shown only for "existing")
+  const ownerDrop=document.createElement("select");
+  ownerDrop.style.cssText="width:100%;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:12px 14px;font-size:14px;font-family:'DM Sans',inherit;outline:none;box-sizing:border-box;";
+  (S.owners||[]).forEach(function(o){
+    const opt=document.createElement("option");
+    opt.value=o.id;opt.textContent=(o.type==="person"?"👤 ":"🗄 ")+o.name;
+    ownerDrop.appendChild(opt);
+  });
+  if(invOwnerId)ownerDrop.value=invOwnerId;
+  ownerDrop.onchange=function(){invOwnerId=this.value;};
+  ownerDropWrap.appendChild(ownerDrop);
+  inner.appendChild(ownerDropWrap);
+
+  // Note about new space
+  const newNote=document.createElement("p");
+  newNote.style.cssText="color:#64748b;font-size:12px;margin:0 0 20px;line-height:1.5;";
+  newNote.textContent="An invite email will be sent via Firebase. The link also appears in Pending Invites below so you can copy and share it manually. Expires in 72 hours.";
+  inner.appendChild(newNote);
+
+  // Error + result area
+  const errDiv=document.createElement("div");
+  errDiv.style.cssText="min-height:20px;margin-bottom:12px;";
+  inner.appendChild(errDiv);
+
+  const resultDiv=document.createElement("div");
+  resultDiv.style.cssText="display:none;margin-bottom:16px;";
+  inner.appendChild(resultDiv);
+
+  // Send button
+  const sendBtn=document.createElement("button");
+  sendBtn.style.cssText="width:100%;padding:16px;border-radius:16px;border:none;background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;font-weight:700;font-size:16px;cursor:pointer;font-family:'DM Sans',inherit;";
+  sendBtn.textContent="Send Invite →";
+  sendBtn.onclick=function(){
+    if(!invEmail||!invEmail.includes("@")){errDiv.innerHTML="<p style='color:#f87171;font-size:13px;margin:0'>⚠ Enter a valid email address</p>";return;}
+    sendBtn.textContent="Creating…";sendBtn.disabled=true;errDiv.innerHTML="";
+    createInvite({email:invEmail,role:invRole,logAccess:invLogAccess,inventoryMode:invMode,ownerId:invOwnerId})
+      .then(async function(invite){
+        const link=window.location.origin+window.location.pathname+"?invite="+invite.token;
+        // Send email via Firebase Trigger Email extension
+        const emailSent=await sendInviteEmail(invEmail,link,invRole,invLogAccess);
+        // Update local invites list
+        setState({invites:[...S.invites,{...invite,_id:invite.token}],showInviteModal:false});
+        if(emailSent){
+          showToast("✅ Invite sent to "+invEmail);
+        }else{
+          showToast("✅ Invite created — copy the link from Pending Invites");
+        }
+      })
+      .catch(function(e){
+        errDiv.innerHTML="<p style='color:#f87171;font-size:13px;margin:0'>⚠ "+e.message+"</p>";
+        sendBtn.textContent="Send Invite →";
+        sendBtn.disabled=false;
+      });
+  };
+  inner.appendChild(sendBtn);
+
+  // Extension install reminder
+  const cfgNote=document.createElement("p");
+  cfgNote.style.cssText="color:#94a3b8;font-size:11px;text-align:center;margin:12px 0 0;";
+  cfgNote.innerHTML='Requires <a href="https://extensions.dev/extensions/firebase/firestore-send-email" target="_blank" style="color:#6366f1">Firebase Trigger Email extension</a> to be installed.';
+  inner.appendChild(cfgNote);
+
+  page.appendChild(inner);
+  return page;
 }
 
 // ── MAIN APP ──────────────────────────────────────────────────────────────────
@@ -2150,7 +2529,18 @@ function renderApp(){
 
   // USERS (admin only)
   if(tab==="users"&&isAdmin){
-    content.appendChild(el("p",{style:{color:"#475569",fontSize:"12px",fontWeight:"600",margin:"0 0 12px",textTransform:"uppercase",letterSpacing:".07em"}},"User Inventory Access"));
+    // Header row with Invite button
+    const usersHdrRow=document.createElement("div");
+    usersHdrRow.style.cssText="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;";
+    const usersHdrLbl=document.createElement("p");
+    usersHdrLbl.style.cssText="color:#475569;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin:0;";
+    usersHdrLbl.textContent="User Inventory Access";
+    const inviteUserBtn=document.createElement("button");
+    inviteUserBtn.style.cssText="background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;border:none;border-radius:12px;padding:8px 16px;font-weight:700;font-size:13px;cursor:pointer;font-family:'DM Sans',inherit;";
+    inviteUserBtn.innerHTML="📧 Invite User";
+    inviteUserBtn.onclick=function(){setState({showInviteModal:true});};
+    usersHdrRow.appendChild(usersHdrLbl);usersHdrRow.appendChild(inviteUserBtn);
+    content.appendChild(usersHdrRow);
 
     S.users.forEach(function(u){
       if(!u.username) return;
@@ -2224,6 +2614,60 @@ function renderApp(){
 
       content.appendChild(card);
     });
+
+    // ── Pending Invites section ──
+    const now=Date.now();
+    const pendingInvites=(S.invites||[]).filter(function(i){
+      return i.status==="pending"&&new Date(i.expiresAt).getTime()>now;
+    });
+    if(pendingInvites.length>0){
+      const piHdr=document.createElement("p");
+      piHdr.style.cssText="color:#475569;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin:20px 0 10px;";
+      piHdr.textContent="Pending Invites";
+      content.appendChild(piHdr);
+      pendingInvites.forEach(function(invite){
+        const iRow=document.createElement("div");
+        iRow.style.cssText="background:#ffffff;border-radius:12px;border:1px solid #e2e8f0;padding:12px 14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;";
+        const expiresHr=Math.ceil((new Date(invite.expiresAt)-now)/(1000*60*60));
+        const info=document.createElement("div");
+        info.style.cssText="flex:1;min-width:0;";
+        info.innerHTML="<div style='color:#0f172a;font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+invite.email+"</div>"
+          +"<div style='color:#64748b;font-size:11px;margin-top:2px'>"+(invite.role==="admin"?"Admin":"Standard User")
+          +(invite.inventoryMode==="new"?" · New space":" · Shared inventory")
+          +" · expires in "+expiresHr+"h</div>";
+        // Copy link button
+        const invLink=window.location.origin+window.location.pathname+"?invite="+invite.token;
+        const copyBtn=document.createElement("button");
+        copyBtn.textContent="🔗 Copy";
+        copyBtn.style.cssText="background:#f1f5f9;border:1px solid #e2e8f0;color:#475569;border-radius:10px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Sans',inherit;flex-shrink:0;";
+        copyBtn.onclick=function(e){
+          e.stopPropagation();
+          navigator.clipboard.writeText(invLink).then(function(){
+            copyBtn.textContent="✅ Copied";
+            setTimeout(function(){copyBtn.textContent="🔗 Copy";},2000);
+          }).catch(function(){
+            var ta=document.createElement("textarea");
+            ta.value=invLink;document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();
+            copyBtn.textContent="✅ Copied";
+            setTimeout(function(){copyBtn.textContent="🔗 Copy";},2000);
+          });
+        };
+        const revokeBtn=document.createElement("button");
+        revokeBtn.textContent="Revoke";
+        revokeBtn.style.cssText="background:transparent;border:1px solid #fca5a5;color:#ef4444;border-radius:10px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Sans',inherit;flex-shrink:0;";
+        revokeBtn.onclick=function(e){
+          e.stopPropagation();
+          revokeBtn.textContent="Revoking…";revokeBtn.disabled=true;
+          revokeInvite(invite.token).then(function(){
+            const updated=S.invites.map(function(i){return i.token===invite.token?{...i,status:"revoked"}:i;});
+            setState({invites:updated});
+            showToast("Invite revoked");
+          }).catch(function(){revokeBtn.textContent="Revoke";revokeBtn.disabled=false;});
+        };
+        iRow.appendChild(info);iRow.appendChild(copyBtn);iRow.appendChild(revokeBtn);
+        content.appendChild(iRow);
+      });
+    }
   }
 
   // LOG
@@ -3757,6 +4201,14 @@ function renderToast(){
 }
 
 // ── INIT ──────────────────────────────────────────────────────────────────────
+// Detect invite token from URL (?invite=TOKEN)
+(function(){
+  try{
+    var tok=new URLSearchParams(window.location.search).get("invite");
+    if(tok) S.pendingInviteToken=tok;
+  }catch(e){}
+})();
+
 // Unregister any cached service workers
 if('serviceWorker' in navigator){
   navigator.serviceWorker.getRegistrations().then(regs=>{
