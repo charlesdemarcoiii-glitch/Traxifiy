@@ -1095,8 +1095,8 @@ function renderSettings(){
     toggleWrap.style.background=t==="dark"?"#6366f1":"#e2e8f0";
     toggleKnob.style.left=t==="dark"?"27px":"3px";
     themeLeft.querySelector("div").textContent=t==="dark"?"🌙 Dark Mode":"☀️ Light Mode";
-    // Imperatively recolor / revert all styled elements (needed for iOS Safari which normalizes hex→rgb)
-    if(t==="dark") recolorDark(); else revertLight();
+    // Re-render so theme-conditional elements (banners, etc.) rebuild with correct colors
+    render();
   }
   themeRow.onclick=function(){
     const next=(document.documentElement.getAttribute("data-theme")||"light")==="dark"?"light":"dark";
