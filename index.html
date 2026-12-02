@@ -14,6 +14,13 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
   <title>Traxify</title>
+  <script>
+    // Apply saved theme before first paint (prevents flash)
+    (function(){
+      var t=localStorage.getItem('traxify-theme')||'light';
+      document.documentElement.setAttribute('data-theme',t);
+    })();
+  </script>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;900&display=swap">
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -105,6 +112,36 @@
     .mb16{margin-bottom:16px}
     .mb20{margin-bottom:20px}
     @media print{body *{visibility:hidden}#print-area,#print-area *{visibility:visible}#print-area{position:absolute;left:0;top:0;padding:20px;text-align:center}}
+
+    /* ── DARK MODE ─────────────────────────────────────────────────────── */
+    [data-theme="dark"]{color-scheme:dark}
+    [data-theme="dark"] body,[data-theme="dark"] html{background:#0a0f1c!important;color:#f1f5f9!important}
+    [data-theme="dark"] .page{background:#0a0f1c!important}
+    [data-theme="dark"] .card{background:#111827!important;border-color:#1e293b!important;box-shadow:0 1px 3px rgba(0,0,0,.3)!important}
+    [data-theme="dark"] .overlay-inner{background:#111827!important;border-color:#1e293b!important}
+    [data-theme="dark"] .tab-btn{color:#94a3b8}
+    [data-theme="dark"] input,[data-theme="dark"] select{background:#0f172a!important;border-color:#334155!important;color:#f1f5f9!important}
+    [data-theme="dark"] input::placeholder{color:#475569}
+    [data-theme="dark"] .btn-dark{background:#1e293b!important;color:#f1f5f9!important}
+    [data-theme="dark"] .label{color:#94a3b8!important}
+    [data-theme="dark"] [style*="background:#ffffff"]{background:#111827!important}
+    [data-theme="dark"] [style*="background:#f0f2f5"]{background:#0a0f1c!important}
+    [data-theme="dark"] [style*="background:#f1f5f9"]{background:#0f172a!important}
+    [data-theme="dark"] [style*="background:#f8fafc"]{background:#0d1424!important}
+    [data-theme="dark"] [style*="background:#e2e8f0"]{background:#1e293b!important}
+    [data-theme="dark"] [style*="color:#0f172a"]{color:#f1f5f9!important}
+    [data-theme="dark"] [style*="color:#1e293b"]{color:#e2e8f0!important}
+    [data-theme="dark"] [style*="color:#334155"]{color:#cbd5e1!important}
+    [data-theme="dark"] [style*="color:#64748b"]{color:#94a3b8!important}
+    [data-theme="dark"] [style*="color:#475569"]{color:#64748b!important}
+    [data-theme="dark"] [style*="border:1px solid #e2e8f0"]{border:1px solid #1e293b!important}
+    [data-theme="dark"] [style*="border:1px solid #cbd5e1"]{border:1px solid #334155!important}
+    [data-theme="dark"] [style*="border-bottom:1px solid #e2e8f0"]{border-bottom:1px solid #1e293b!important}
+    [data-theme="dark"] [style*="border-top:1px solid #e2e8f0"]{border-top:1px solid #1e293b!important}
+    [data-theme="dark"] [style*="border-right:1px solid #e2e8f0"]{border-right:1px solid #1e293b!important}
+    [data-theme="dark"] [style*="border:2px solid #e2e8f0"]{border:2px solid #1e293b!important}
+    [data-theme="dark"] [style*="box-shadow:0 4px 24px rgba(0,0,0,.08)"]{box-shadow:0 4px 24px rgba(0,0,0,.5)!important}
+    [data-theme="dark"] [style*="box-shadow:0 1px 3px rgba(0,0,0,.06)"]{box-shadow:none!important}
   </style>
 </head>
 <body>
@@ -979,6 +1016,34 @@ function renderSettings(){
   closeBtn.style.cssText="background:#f1f5f9;border:1px solid #e2e8f0;color:#64748b;font-size:16px;border-radius:10px;width:32px;height:32px;cursor:pointer;font-family:'DM Sans',inherit;display:flex;align-items:center;justify-content:center;padding:0;";
   closeBtn.onclick=closeSettings;
   hdr.appendChild(title);hdr.appendChild(closeBtn);inner.appendChild(hdr);
+
+  // ── THEME TOGGLE ──
+  const themeRow=document.createElement("div");
+  themeRow.style.cssText="display:flex;align-items:center;justify-content:space-between;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:14px;padding:14px 16px;margin-bottom:20px;";
+  const themeLeft=document.createElement("div");
+  const currentTheme=document.documentElement.getAttribute("data-theme")||"light";
+  themeLeft.innerHTML="<div style='font-weight:700;font-size:14px;color:#0f172a'>"+(currentTheme==="dark"?"🌙 Dark Mode":"☀️ Light Mode")+"</div>"
+    +"<div style='font-size:12px;color:#64748b;margin-top:2px'>Tap to switch</div>";
+
+  // Toggle pill
+  const toggleWrap=document.createElement("div");
+  toggleWrap.style.cssText="width:52px;height:28px;border-radius:14px;position:relative;cursor:pointer;transition:background .2s;background:"+(currentTheme==="dark"?"#6366f1":"#e2e8f0")+";";
+  const toggleKnob=document.createElement("div");
+  toggleKnob.style.cssText="position:absolute;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2);transition:left .2s;left:"+(currentTheme==="dark"?"27px":"3px")+";";
+  toggleWrap.appendChild(toggleKnob);
+
+  function applyTheme(t){
+    document.documentElement.setAttribute("data-theme",t);
+    localStorage.setItem("traxify-theme",t);
+    toggleWrap.style.background=t==="dark"?"#6366f1":"#e2e8f0";
+    toggleKnob.style.left=t==="dark"?"27px":"3px";
+    themeLeft.querySelector("div").textContent=t==="dark"?"🌙 Dark Mode":"☀️ Light Mode";
+  }
+  themeRow.onclick=function(){
+    const next=(document.documentElement.getAttribute("data-theme")||"light")==="dark"?"light":"dark";
+    applyTheme(next);
+  };
+  themeRow.appendChild(themeLeft);themeRow.appendChild(toggleWrap);inner.appendChild(themeRow);
 
   // ── INVENTORIES SECTION ──
   // ── INVITE CODE CARD ──
