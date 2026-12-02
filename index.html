@@ -1730,14 +1730,55 @@ function renderApp(){
     });
     content.appendChild(stats);
     if(expired.length>0){
-      const alert=el("div",{style:{background:"#450a0a",border:"1px solid #7f1d1d",borderRadius:"10px",padding:"14px",marginBottom:"8px"}});
-      alert.innerHTML=`<p style="color:#fca5a5;font-weight:700;font-size:13px;margin:0 0 8px">⚠️ Expired (${expired.length})</p>${expired.map(i=>`<p style="color:#f87171;font-size:12px;margin:2px 0">• ${i.name} — ${i.expDate}</p>`).join("")}`;
-      content.appendChild(alert);
+      const isDark=document.documentElement.getAttribute('data-theme')==='dark';
+      const expiredWrap=document.createElement("div");
+      expiredWrap.style.cssText="border-radius:12px;margin-bottom:8px;overflow:hidden;border:1px solid "+(isDark?"#7f1d1d":"#ef444466")+";";
+      let expiredOpen=false;
+      const expiredHdr=document.createElement("div");
+      expiredHdr.style.cssText="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;cursor:pointer;background:"+(isDark?"#450a0a":"#ffffff")+";";
+      expiredHdr.innerHTML="<span style='font-weight:700;font-size:13px;color:"+(isDark?"#fca5a5":"#b91c1c")+"'>⚠️ Expired ("+expired.length+")</span>"
+        +"<span style='font-size:12px;color:"+(isDark?"#f87171":"#b91c1c")+"' id='exp-arrow'>▼</span>";
+      const expiredBody=document.createElement("div");
+      expiredBody.style.cssText="display:none;padding:0 14px 12px;background:"+(isDark?"#450a0a":"#ffffff")+";";
+      expired.forEach(function(i){
+        const p=document.createElement("p");
+        p.style.cssText="color:"+(isDark?"#f87171":"#b91c1c")+";font-size:12px;margin:4px 0;";
+        p.textContent="• "+i.name+" · "+(i.barcode||"")+(i.type?" · "+i.type:"")+" — "+i.expDate;
+        expiredBody.appendChild(p);
+      });
+      expiredHdr.onclick=function(){
+        expiredOpen=!expiredOpen;
+        expiredBody.style.display=expiredOpen?"block":"none";
+        expiredHdr.querySelector("#exp-arrow").textContent=expiredOpen?"▲":"▼";
+      };
+      expiredWrap.appendChild(expiredHdr);expiredWrap.appendChild(expiredBody);
+      content.appendChild(expiredWrap);
     }
     if(expSoon.length>0){
-      const alert=el("div",{style:{background:"#431407",border:"1px solid #78350f",borderRadius:"10px",padding:"14px",marginBottom:"8px"}});
-      alert.innerHTML=`<p style="color:#fcd34d;font-weight:700;font-size:13px;margin:0 0 8px">⏰ Expiring Within 120 Days (${expSoon.length})</p>${expSoon.map(i=>{const d=Math.ceil((new Date(i.expDate)-Date.now())/86400000);return`<p style="color:#fbbf24;font-size:12px;margin:2px 0">• ${i.name} — ${d}d left</p>`;}).join("")}`;
-      content.appendChild(alert);
+      const isDark=document.documentElement.getAttribute('data-theme')==='dark';
+      const expSoonWrap=document.createElement("div");
+      expSoonWrap.style.cssText="border-radius:12px;margin-bottom:8px;overflow:hidden;border:1px solid "+(isDark?"#78350f":"#f59e0b99")+";";
+      let expSoonOpen=false;
+      const expSoonHdr=document.createElement("div");
+      expSoonHdr.style.cssText="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;cursor:pointer;background:"+(isDark?"#431407":"#ffffff")+";";
+      expSoonHdr.innerHTML="<span style='font-weight:700;font-size:13px;color:"+(isDark?"#fcd34d":"#b45309")+"'>⏰ Expiring Within 120 Days ("+expSoon.length+")</span>"
+        +"<span style='font-size:12px;color:"+(isDark?"#fbbf24":"#b45309")+"' id='expsoon-arrow'>▼</span>";
+      const expSoonBody=document.createElement("div");
+      expSoonBody.style.cssText="display:none;padding:0 14px 12px;background:"+(isDark?"#431407":"#ffffff")+";";
+      expSoon.forEach(function(i){
+        const d=Math.ceil((new Date(i.expDate)-Date.now())/86400000);
+        const p=document.createElement("p");
+        p.style.cssText="color:"+(isDark?"#fbbf24":"#92400e")+";font-size:12px;margin:4px 0;";
+        p.textContent="• "+i.name+" · "+(i.barcode||"")+(i.type?" · "+i.type:"")+" — "+d+"d left";
+        expSoonBody.appendChild(p);
+      });
+      expSoonHdr.onclick=function(){
+        expSoonOpen=!expSoonOpen;
+        expSoonBody.style.display=expSoonOpen?"block":"none";
+        expSoonHdr.querySelector("#expsoon-arrow").textContent=expSoonOpen?"▲":"▼";
+      };
+      expSoonWrap.appendChild(expSoonHdr);expSoonWrap.appendChild(expSoonBody);
+      content.appendChild(expSoonWrap);
     }
     content.appendChild(el("p",{style:{color:"#475569",fontSize:"11px",fontWeight:"600",margin:"12px 0 8px",textTransform:"uppercase",letterSpacing:".07em"}},isAdmin?"All Inventories":"Your Inventory"));
     const ownersGrid=el("div",{class:"desk-2col"});
