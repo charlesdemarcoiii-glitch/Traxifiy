@@ -1060,6 +1060,8 @@ function renderSettings(){
     toggleWrap.style.background=t==="dark"?"#6366f1":"#e2e8f0";
     toggleKnob.style.left=t==="dark"?"27px":"3px";
     themeLeft.querySelector("div").textContent=t==="dark"?"🌙 Dark Mode":"☀️ Light Mode";
+    // Imperatively recolor all styled elements (needed for iOS Safari which normalizes hex→rgb)
+    if(t==="dark") recolorDark();
   }
   themeRow.onclick=function(){
     const next=(document.documentElement.getAttribute("data-theme")||"light")==="dark"?"light":"dark";
@@ -1265,12 +1267,51 @@ function renderSettings(){
   return page;
 }
 
+// ── DARK MODE JS RECOLOR ─────────────────────────────────────────────────────
+// CSS attribute selectors fail on iOS Safari (normalizes hex→rgb in style attr).
+// This function walks every styled element and forcibly applies the dark palette.
+function recolorDark(){
+  if(document.documentElement.getAttribute('data-theme')!=='dark') return;
+  // Background map: patterns to detect (both hex and rgb forms) → dark replacement
+  var BG=[
+    {p:['background:#ffffff','background: #ffffff','background:rgb(255, 255, 255)','background: rgb(255, 255, 255)','background:rgba(255, 255, 255'],v:'#182236'},
+    {p:['background:#f0f2f5','background: #f0f2f5','background:rgb(240, 242, 245)','background: rgb(240, 242, 245)'],v:'#0f1623'},
+    {p:['background:#f1f5f9','background: #f1f5f9','background:rgb(241, 245, 249)','background: rgb(241, 245, 249)'],v:'#1f2d47'},
+    {p:['background:#f8fafc','background: #f8fafc','background:rgb(248, 250, 252)','background: rgb(248, 250, 252)'],v:'#1f2d47'},
+    {p:['background:#e2e8f0','background: #e2e8f0','background:rgb(226, 232, 240)','background: rgb(226, 232, 240)'],v:'#263455'},
+  ];
+  // Text color map
+  var CL=[
+    {p:['color:#0f172a','color: #0f172a','color:rgb(15, 23, 42)','color: rgb(15, 23, 42)'],v:'#c8d4e8'},
+    {p:['color:#1e293b','color: #1e293b','color:rgb(30, 41, 59)','color: rgb(30, 41, 59)'],v:'#a8b8cc'},
+    {p:['color:#334155','color: #334155','color:rgb(51, 65, 85)','color: rgb(51, 65, 85)'],v:'#8a9ab4'},
+    {p:['color:#64748b','color: #64748b','color:rgb(100, 116, 139)','color: rgb(100, 116, 139)'],v:'#7a8aaa'},
+    {p:['color:#475569','color: #475569','color:rgb(71, 85, 105)','color: rgb(71, 85, 105)'],v:'#7a8aaa'},
+  ];
+  document.querySelectorAll('[style]').forEach(function(el){
+    var s=el.getAttribute('style')||'';
+    // Don't touch gradient or transparent backgrounds
+    if(!s.includes('linear-gradient') && !s.includes('rgba(0,0,0')){
+      for(var i=0;i<BG.length;i++){
+        if(BG[i].p.some(function(c){return s.includes(c);})){
+          el.style.setProperty('background',BG[i].v,'important'); break;
+        }
+      }
+    }
+    for(var j=0;j<CL.length;j++){
+      if(CL[j].p.some(function(c){return s.includes(c);})){
+        el.style.setProperty('color',CL[j].v,'important'); break;
+      }
+    }
+  });
+}
+
 function render(){
   if(!S.scanning) stopScanner();
   const app=document.getElementById("app");
   app.innerHTML="";
-  if(!S.user){app.appendChild(renderLogin());return;}
-  if(!S.orgId){app.appendChild(renderOnboarding());return;}
+  if(!S.user){app.appendChild(renderLogin());recolorDark();return;}
+  if(!S.orgId){app.appendChild(renderOnboarding());recolorDark();return;}
   app.appendChild(renderApp());
   if(S.scanning){app.appendChild(renderScanner());setTimeout(startScanner,100);}
   if(S.showScanPrompt)app.appendChild(renderScanPrompt());
@@ -1282,6 +1323,7 @@ function render(){
   if(S.showSettings)app.appendChild(renderSettings());
   if(S.modal)app.appendChild(renderModal());
   if(S.toast)app.appendChild(renderToast());
+  recolorDark(); // apply dark palette after every render (handles iOS Safari rgb() normalization)
 }
 
 // ── LOGIN ─────────────────────────────────────────────────────────────────────
