@@ -933,13 +933,23 @@ async function deleteOwner(ownerId){
 
 // ── SETTINGS PANEL ────────────────────────────────────────────────────────────
 function renderSettings(){
-  // Backdrop
+  // Lock background scroll
+  document.body.style.overflow="hidden";
+  document.body.style.touchAction="none";
+
+  function closeSettings(){
+    document.body.style.overflow="";
+    document.body.style.touchAction="";
+    setState({showSettings:false});
+  }
+
+  // Backdrop — covers full screen, blocks all interaction behind it
   const page=document.createElement("div");
-  page.style.cssText="position:fixed;inset:0;z-index:1000;display:flex;";
+  page.style.cssText="position:fixed;inset:0;z-index:1000;display:flex;pointer-events:all;";
 
   const backdrop=document.createElement("div");
-  backdrop.style.cssText="position:absolute;inset:0;background:rgba(0,0,0,0.5);backdrop-filter:blur(2px);";
-  backdrop.onclick=()=>setState({showSettings:false});
+  backdrop.style.cssText="position:absolute;inset:0;background:rgba(0,0,0,0.6);backdrop-filter:blur(2px);pointer-events:all;";
+  backdrop.onclick=closeSettings;
   page.appendChild(backdrop);
 
   // Drawer sliding in from the left
@@ -966,7 +976,7 @@ function renderSettings(){
   const closeBtn=document.createElement("button");
   closeBtn.innerHTML="✕";
   closeBtn.style.cssText="background:#1e293b;border:1px solid #334155;color:#94a3b8;font-size:16px;border-radius:8px;width:32px;height:32px;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;padding:0;";
-  closeBtn.onclick=()=>setState({showSettings:false});
+  closeBtn.onclick=closeSettings;
   hdr.appendChild(title);hdr.appendChild(closeBtn);inner.appendChild(hdr);
 
   // ── INVENTORIES SECTION ──
