@@ -402,7 +402,7 @@ async function loadData(){
       owners:owners.map(o=>({id:o._id||o.id,name:o.name,type:o.type})),
       items:items.map(i=>({barcode:i._id||i.barcode,name:i.name,type:i.type,expDate:i.expDate,ownerId:i.ownerId,status:i.status||"active",addedAt:i.addedAt,usedBy:i.usedBy||"",note:i.note||""})),
       log:log.map(l=>({ts:l.ts,action:l.action,barcode:l.barcode,itemName:l.itemName,from:l.from,to:l.to,user:l.user})).sort((a,b)=>new Date(b.ts)-new Date(a.ts)),
-      users:users.map(u=>({username:u._id||u.username,role:u.role,ownerId:u.ownerId||"",viewableOwners:u.viewableOwners||[]})),
+      users:users.map(u=>({username:u._id||u.username,role:u.role,ownerId:u.ownerId||"",viewableOwners:u.viewableOwners||[],logAccess:u.logAccess||false})),
       orders:orders.map(o=>({id:o._id||o.id,name:o.name,count:o.count,createdBy:o.createdBy,createdAt:o.createdAt,status:o.status,items:o.items||""})),
       facilities:(facilities||[]).map(f=>({id:f._id||f.id,name:f.name})),
       customItemNames:(itemNamesData||[]).map(n=>n.name).filter(Boolean),
@@ -419,6 +419,12 @@ async function saveUserAccess(username, viewableOwners){
   const updatedUsers=S.users.map(u=>u.username===username?{...u,viewableOwners:viewableOwners}:u);
   setState({users:updatedUsers});
   showToast("✅ Access updated for "+username);
+}
+async function saveLogAccess(username, logAccess){
+  await window.fsUpdate(oc("users"), username, {logAccess: logAccess});
+  const updatedUsers=S.users.map(u=>u.username===username?{...u,logAccess:logAccess}:u);
+  setState({users:updatedUsers});
+  showToast(logAccess?"✅ Log access granted to "+username:"Log access removed from "+username);
 }
 
 async function submitFacilityCheckout(item, facility){
@@ -1489,8 +1495,8 @@ function renderLogin(){
             try{userRecord=await window.fsGetOne("orgs/"+orgId+"/users",firebaseEmail);}catch(e){}
             try{orgInfo=await window.fsGetOne("orgs",orgId);}catch(e){}
             const u=userRecord
-              ?{username:firebaseEmail,email:firebaseEmail,role:userRecord.role||"user",ownerId:userRecord.ownerId||""}
-              :{username:firebaseEmail,email:firebaseEmail,role:"user",ownerId:""};
+              ?{username:firebaseEmail,email:firebaseEmail,role:userRecord.role||"user",ownerId:userRecord.ownerId||"",logAccess:userRecord.logAccess||false}
+              :{username:firebaseEmail,email:firebaseEmail,role:"user",ownerId:"",logAccess:false};
             const existing=S.accounts.find(a=>a.username.toLowerCase()===u.username.toLowerCase());
             setState({user:u,orgId,orgName:orgInfo?.name||orgId,orgInviteCode:orgInfo?.inviteCode||"",accounts:existing?S.accounts:[...S.accounts,u],showAccountMenu:false});
             loadData();
@@ -1699,7 +1705,8 @@ function renderApp(){
 
   // TABS
   const tabs=el("div",{class:"app-band",style:{display:"flex",borderBottom:"1px solid #e2e8f0",background:"#ffffff",overflowX:"auto"}});
-  [["dashboard","Dashboard"],["inventory","Inventory"],["capital","Trays & Capital"],["used","Used"],["orders","Orders"],["log","Log"],...(isAdmin?[["users","👥 Users"]]:[])].forEach(([id,label])=>{
+  const canSeeLog=isAdmin||(user.logAccess===true);
+  [["dashboard","Dashboard"],["inventory","Inventory"],["capital","Trays & Capital"],["used","Used"],["orders","Orders"],["log","Personal Log"],...(canSeeLog?[["audit","Input List & History"]]:[]),...(isAdmin?[["users","👥 Users"]]:[])].forEach(([id,label])=>{
     const btn=el("button",{class:"tab-btn",style:{color:tab===id?"#6366f1":"#64748b",fontWeight:tab===id?"700":"500",borderBottom:tab===id?"2px solid #6366f1":"2px solid transparent",fontSize:"12px"}},label);
     btn.onclick=()=>setState({tab:id});
     tabs.appendChild(btn);
@@ -2075,6 +2082,30 @@ function renderApp(){
       }
       card.appendChild(hdr);
 
+      // Log access toggle (non-admin users only)
+      if(u.role!=="admin"){
+        const logRow=document.createElement("div");
+        logRow.style.cssText="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#f8fafc;border-radius:12px;border:1px solid #e2e8f0;margin-bottom:10px;cursor:pointer;";
+        const logLabel=document.createElement("div");
+        logLabel.innerHTML="<div style='font-size:13px;font-weight:600;color:#0f172a'>📋 Log Access</div>"
+          +"<div style='font-size:11px;color:#64748b;margin-top:1px'>Can view full audit log & history</div>";
+        const hasLog=u.logAccess===true;
+        const toggleTrack=document.createElement("div");
+        toggleTrack.style.cssText="width:44px;height:24px;border-radius:12px;position:relative;flex-shrink:0;transition:background .2s;background:"+(hasLog?"#6366f1":"#e2e8f0")+";";
+        const toggleKnob=document.createElement("div");
+        toggleKnob.style.cssText="position:absolute;top:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .2s;left:"+(hasLog?"22px":"2px")+";";
+        toggleTrack.appendChild(toggleKnob);
+        logRow.appendChild(logLabel);logRow.appendChild(toggleTrack);
+        logRow.onclick=function(e){
+          e.stopPropagation();
+          const next=!(u.logAccess===true);
+          toggleTrack.style.background=next?"#6366f1":"#e2e8f0";
+          toggleKnob.style.left=next?"22px":"2px";
+          saveLogAccess(u.username, next);
+        };
+        card.appendChild(logRow);
+      }
+
       // Show current viewable owners
       const viewable=(u.viewableOwners||[]);
       if(viewable.length>0){
@@ -2215,6 +2246,229 @@ function renderApp(){
     });
 
     applyFilters();
+  }
+
+  // ── INPUT LIST & HISTORY (admin / logAccess users only) ───────────────────
+  if(tab==="audit" && canSeeLog){
+    // Sub-tab state stored locally
+    let auditSub = S._auditSub || "items";
+
+    // Sub-tab bar
+    const subBar=document.createElement("div");
+    subBar.style.cssText="display:flex;gap:6px;margin-bottom:16px;";
+    [["items","📦 All Items"],["txlog","📋 Transaction Log"]].forEach(function([id,label]){
+      const btn=document.createElement("button");
+      btn.textContent=label;
+      const active=auditSub===id;
+      btn.style.cssText="flex:1;padding:10px 8px;border-radius:12px;border:1px solid "+(active?"#6366f1":"#e2e8f0")+";background:"+(active?"#6366f1":"#f1f5f9")+";color:"+(active?"#fff":"#64748b")+";font-weight:"+(active?"700":"500")+";font-size:13px;cursor:pointer;font-family:'DM Sans',inherit;";
+      btn.onclick=function(){S._auditSub=id;setState({tab:"audit"});};
+      subBar.appendChild(btn);
+    });
+    content.appendChild(subBar);
+
+    // ── ALL ITEMS sub-tab ──
+    if(auditSub==="items"){
+      const searchWrap=document.createElement("div");
+      searchWrap.style.cssText="margin-bottom:12px;";
+      const inp=document.createElement("input");
+      inp.type="text";inp.placeholder="Search by name, barcode, owner…";
+      inp.style.cssText="width:100%;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:10px 14px;font-size:14px;font-family:'DM Sans',inherit;outline:none;";
+
+      // Status filter
+      const filterRow=document.createElement("div");
+      filterRow.style.cssText="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;";
+      let statusFilter="all";
+      const statusBtns={};
+      [["all","All"],["active","Active"],["used","Used"]].forEach(function([val,lbl]){
+        const b=document.createElement("button");
+        b.textContent=lbl;
+        b.style.cssText="padding:6px 14px;border-radius:10px;border:1px solid "+(val==="all"?"#6366f1":"#e2e8f0")+";background:"+(val==="all"?"#6366f118":"#f1f5f9")+";color:"+(val==="all"?"#6366f1":"#64748b")+";font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Sans',inherit;";
+        statusBtns[val]=b;
+        b.onclick=function(){
+          statusFilter=val;
+          Object.keys(statusBtns).forEach(function(k){
+            statusBtns[k].style.borderColor=k===val?"#6366f1":"#e2e8f0";
+            statusBtns[k].style.background=k===val?"#6366f118":"#f1f5f9";
+            statusBtns[k].style.color=k===val?"#6366f1":"#64748b";
+          });
+          rebuildItems();
+        };
+        filterRow.appendChild(b);
+      });
+
+      searchWrap.appendChild(inp);searchWrap.appendChild(filterRow);
+      content.appendChild(searchWrap);
+
+      const countEl=document.createElement("div");
+      countEl.style.cssText="color:#64748b;font-size:12px;margin-bottom:8px;text-align:right;";
+      content.appendChild(countEl);
+
+      const listEl=document.createElement("div");
+      content.appendChild(listEl);
+
+      // All items including used — combine active + used lists, sorted by barcode number ascending
+      const allItems=items.concat(usedItems.filter(function(ui){return!items.find(function(i){return i.id===ui.id;});}))
+        .sort(function(a,b){
+          const numA=parseInt((a.barcode||a.id||"").match(/\d+$/)?.[0]||"0");
+          const numB=parseInt((b.barcode||b.id||"").match(/\d+$/)?.[0]||"0");
+          if(numA!==numB) return numA-numB;
+          return (a.barcode||a.id||"").localeCompare(b.barcode||b.id||"");
+        });
+
+      function rebuildItems(){
+        const kw=(inp.value||"").toLowerCase().trim();
+        const filtered=allItems.filter(function(item){
+          if(statusFilter==="active"&&item.status==="used") return false;
+          if(statusFilter==="used"&&item.status!=="used") return false;
+          if(kw){
+            const owner=owners.find(function(o){return o.id===item.ownerId;});
+            const hay=(item.name||"")+" "+(item.barcode||"")+" "+(item.ownerId||"")+" "+(owner?owner.name:"")+" "+(item.usedBy||"")+" "+(item.type||"");
+            if(!hay.toLowerCase().includes(kw)) return false;
+          }
+          return true;
+        });
+        countEl.textContent=filtered.length+" item"+(filtered.length!==1?"s":"");
+        listEl.innerHTML="";
+        if(filtered.length===0){
+          const emp=document.createElement("p");
+          emp.style.cssText="color:#94a3b8;font-size:13px;text-align:center;margin-top:24px;";
+          emp.textContent="No items match";
+          listEl.appendChild(emp);return;
+        }
+        filtered.forEach(function(item){
+          const isUsed=item.status==="used";
+          const owner=owners.find(function(o){return o.id===item.ownerId;});
+          const statusColor=isUsed?"#94a3b8":item.expDate&&new Date(item.expDate)<new Date()?"#ef4444":"#22c55e";
+          const statusLabel=isUsed?"Used":item.expDate&&new Date(item.expDate)<new Date()?"Expired":"Active";
+          const card=document.createElement("div");
+          card.style.cssText="background:#ffffff;border-radius:14px;border:1px solid #e2e8f0;padding:12px 14px;margin-bottom:7px;";
+          card.innerHTML="<div style='display:flex;justify-content:space-between;align-items:flex-start;gap:8px'>"
+            +"<div style='flex:1;min-width:0'>"
+            +"<div style='font-weight:700;color:#0f172a;font-size:14px;margin-bottom:2px'>"+(item.name||"—")+"</div>"
+            +"<div style='display:flex;gap:8px;flex-wrap:wrap;align-items:center'>"
+            +"<span style='font-family:monospace;color:#64748b;font-size:11px'>"+(item.barcode||item.id||"")+"</span>"
+            +(owner?"<span style='color:#64748b;font-size:11px'>📍 "+owner.name+"</span>":"")
+            +(item.usedBy?"<span style='color:#64748b;font-size:11px'>👤 "+item.usedBy+"</span>":"")
+            +(item.expDate?"<span style='color:#64748b;font-size:11px'>📅 "+item.expDate+"</span>":"")
+            +"</div>"
+            +"</div>"
+            +"<span style='font-size:11px;font-weight:700;padding:3px 9px;border-radius:8px;background:"+statusColor+"22;color:"+statusColor+";white-space:nowrap;flex-shrink:0'>"+statusLabel+"</span>"
+            +"</div>";
+          listEl.appendChild(card);
+        });
+      }
+
+      inp.addEventListener("input",rebuildItems);
+      rebuildItems();
+    }
+
+    // ── TRANSACTION LOG sub-tab ──
+    if(auditSub==="txlog"){
+      const filterBar=document.createElement("div");
+      filterBar.style.cssText="margin-bottom:12px;";
+
+      const searchInp=document.createElement("input");
+      searchInp.type="text";searchInp.placeholder="Search item, barcode, user…";
+      searchInp.style.cssText="width:100%;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:10px 14px;font-size:14px;font-family:'DM Sans',inherit;outline:none;margin-bottom:8px;";
+
+      // Action type filter chips
+      const chipRow=document.createElement("div");
+      chipRow.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;";
+      let actionFilter="all";
+      const chipBtns={};
+      [["all","All"],["CHECK_IN","In"],["CHECK_OUT","Out"],["TRANSFER","Transfer"],["ORDER_OUT","Order"]].forEach(function([val,lbl]){
+        const b=document.createElement("button");
+        b.textContent=lbl;
+        const isActive=val==="all";
+        b.style.cssText="padding:5px 12px;border-radius:10px;border:1px solid "+(isActive?"#6366f1":"#e2e8f0")+";background:"+(isActive?"#6366f118":"#f1f5f9")+";color:"+(isActive?"#6366f1":"#64748b")+";font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Sans',inherit;";
+        chipBtns[val]=b;
+        b.onclick=function(){
+          actionFilter=val;
+          Object.keys(chipBtns).forEach(function(k){
+            chipBtns[k].style.borderColor=k===val?"#6366f1":"#e2e8f0";
+            chipBtns[k].style.background=k===val?"#6366f118":"#f1f5f9";
+            chipBtns[k].style.color=k===val?"#6366f1":"#64748b";
+          });
+          applyTxFilters();
+        };
+        chipRow.appendChild(b);
+      });
+
+      // Date range
+      const dateRow=document.createElement("div");
+      dateRow.style.cssText="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;";
+      const dateStyle="flex:1;min-width:110px;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;color:#0f172a;padding:8px 10px;font-size:13px;font-family:'DM Sans',inherit;outline:none;";
+      const fromLbl=document.createElement("span");fromLbl.style.cssText="color:#64748b;font-size:12px;white-space:nowrap;";fromLbl.textContent="From";
+      const fromInp=document.createElement("input");fromInp.type="date";fromInp.style.cssText=dateStyle;
+      const toLbl=document.createElement("span");toLbl.style.cssText="color:#64748b;font-size:12px;white-space:nowrap;";toLbl.textContent="To";
+      const toInp=document.createElement("input");toInp.type="date";toInp.style.cssText=dateStyle;
+      const clearBtn=document.createElement("button");
+      clearBtn.textContent="Clear";
+      clearBtn.style.cssText="background:#f1f5f9;border:1px solid #e2e8f0;color:#64748b;font-size:12px;font-weight:600;border-radius:10px;padding:8px 12px;cursor:pointer;font-family:'DM Sans',inherit;white-space:nowrap;";
+      dateRow.appendChild(fromLbl);dateRow.appendChild(fromInp);dateRow.appendChild(toLbl);dateRow.appendChild(toInp);dateRow.appendChild(clearBtn);
+
+      const countBadge=document.createElement("div");
+      countBadge.style.cssText="color:#64748b;font-size:12px;text-align:right;";
+
+      filterBar.appendChild(searchInp);filterBar.appendChild(chipRow);filterBar.appendChild(dateRow);filterBar.appendChild(countBadge);
+      content.appendChild(filterBar);
+
+      const listEl=document.createElement("div");
+      content.appendChild(listEl);
+
+      const colors={CHECK_IN:"#22c55e",CHECK_OUT:"#f59e0b",TRANSFER:"#6366f1",ORDER_OUT:"#06b6d4",ORDER_IN:"#22c55e",FACILITY_OUT:"#a78bfa",UNDO_CHECKOUT:"#94a3b8"};
+      const icons={CHECK_IN:"📥",CHECK_OUT:"📤",TRANSFER:"🔄",ORDER_OUT:"🚚",ORDER_IN:"📦",FACILITY_OUT:"🏥",UNDO_CHECKOUT:"↩️"};
+
+      function applyTxFilters(){
+        const kw=(searchInp.value||"").toLowerCase().trim();
+        const fromDate=fromInp.value?new Date(fromInp.value+"T00:00:00"):null;
+        const toDate=toInp.value?new Date(toInp.value+"T23:59:59"):null;
+        const filtered=S.log.slice().reverse().filter(function(e){
+          if(actionFilter!=="all"&&e.action!==actionFilter) return false;
+          if(fromDate&&new Date(e.ts)<fromDate) return false;
+          if(toDate&&new Date(e.ts)>toDate) return false;
+          if(kw){
+            const hay=(e.itemName||"")+" "+(e.barcode||"")+" "+(e.user||"")+" "+(e.action||"")+" "+(e.from||"")+" "+(e.to||"");
+            if(!hay.toLowerCase().includes(kw)) return false;
+          }
+          return true;
+        });
+        countBadge.textContent=filtered.length+" result"+(filtered.length!==1?"s":"")+(S.log.length!==filtered.length?" (of "+S.log.length+" total)":"");
+        listEl.innerHTML="";
+        if(filtered.length===0){
+          const emp=document.createElement("p");
+          emp.style.cssText="color:#94a3b8;font-size:13px;text-align:center;margin-top:24px;";
+          emp.textContent=S.log.length===0?"No transactions yet":"No entries match your filter";
+          listEl.appendChild(emp);return;
+        }
+        filtered.forEach(function(entry){
+          const card=document.createElement("div");
+          card.style.cssText="background:#ffffff;border-radius:14px;padding:11px 14px;margin-bottom:7px;border:1px solid #e2e8f0;display:flex;gap:12px;";
+          const actionColor=colors[entry.action]||"#94a3b8";
+          const actionIcon=icons[entry.action]||"📋";
+          card.innerHTML="<span style='font-size:20px;flex-shrink:0'>"+actionIcon+"</span>"
+            +"<div style='flex:1;min-width:0'>"
+            +"<div style='display:flex;justify-content:space-between;gap:8px'>"
+            +"<span style='color:"+actionColor+";font-weight:700;font-size:12px'>"+(entry.action||"").replace(/_/g," ")+"</span>"
+            +"<span style='color:#94a3b8;font-size:11px;white-space:nowrap'>"+formatDate(entry.ts)+"</span>"
+            +"</div>"
+            +"<div style='color:#0f172a;font-size:13px;margin-top:2px'>"+(entry.itemName||"—")+"</div>"
+            +"<div style='display:flex;gap:10px;margin-top:3px;flex-wrap:wrap'>"
+            +"<span style='color:#64748b;font-size:11px;font-family:monospace'>"+(entry.barcode||"")+"</span>"
+            +"<span style='color:#64748b;font-size:11px'>by "+(entry.user||"")+"</span>"
+            +"</div>"
+            +((entry.from||entry.to)?"<div style='color:#818cf8;font-size:11px;margin-top:2px'>"+(entry.from||"")+" → "+(entry.to||"")+"</div>":"")
+            +"</div>";
+          listEl.appendChild(card);
+        });
+      }
+
+      searchInp.addEventListener("input",applyTxFilters);
+      fromInp.addEventListener("change",applyTxFilters);
+      toInp.addEventListener("change",applyTxFilters);
+      clearBtn.onclick=function(){searchInp.value="";fromInp.value="";toInp.value="";applyTxFilters();};
+      applyTxFilters();
+    }
   }
 
   wrap.appendChild(content);
