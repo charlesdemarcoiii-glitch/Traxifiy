@@ -114,42 +114,56 @@
     @media print{body *{visibility:hidden}#print-area,#print-area *{visibility:visible}#print-area{position:absolute;left:0;top:0;padding:20px;text-align:center}}
 
     /* ── DARK MODE ─────────────────────────────────────────────────────── */
-    /* Softer dark palette — no stark black/white contrast */
+    /*
+      Palette (darkest → lightest):
+        bg        #0f1623  page background
+        surface   #182236  cards, header, drawers
+        surface2  #1f2d47  input fields, row items, secondary surfaces
+        surface3  #263455  hover / slight lift
+        border    #2e3f60  all borders
+        text      #c8d4e8  primary text
+        muted     #7a8aaa  secondary / label text
+    */
     [data-theme="dark"]{color-scheme:dark}
-    [data-theme="dark"] body,[data-theme="dark"] html{background:#141b2d!important;color:#dde3f0!important}
-    [data-theme="dark"] .page{background:#141b2d!important}
-    [data-theme="dark"] .card{background:#1e2840!important;border-color:#2d3a52!important;box-shadow:0 1px 4px rgba(0,0,0,.25)!important}
-    [data-theme="dark"] .overlay-inner{background:#1e2840!important;border-color:#2d3a52!important}
-    [data-theme="dark"] .tab-btn{color:#7e8da8}
-    [data-theme="dark"] input,[data-theme="dark"] select{background:#1a2235!important;border-color:#2d3a52!important;color:#dde3f0!important}
-    [data-theme="dark"] input::placeholder{color:#4e5d7a}
-    [data-theme="dark"] .btn-dark{background:#2d3a52!important;color:#dde3f0!important}
-    [data-theme="dark"] .label{color:#7e8da8!important}
-    /* Soften pure white elements */
-    [data-theme="dark"] [style*="color:#fff"]{color:#dde3f0!important}
-    [data-theme="dark"] [style*="color:#ffffff"]{color:#dde3f0!important}
-    /* Background surface overrides */
-    [data-theme="dark"] [style*="background:#ffffff"]{background:#1e2840!important}
-    [data-theme="dark"] [style*="background:#f0f2f5"]{background:#141b2d!important}
-    [data-theme="dark"] [style*="background:#f1f5f9"]{background:#1a2235!important}
-    [data-theme="dark"] [style*="background:#f8fafc"]{background:#1a2235!important}
-    [data-theme="dark"] [style*="background:#e2e8f0"]{background:#2d3a52!important}
-    /* Text overrides */
-    [data-theme="dark"] [style*="color:#0f172a"]{color:#dde3f0!important}
-    [data-theme="dark"] [style*="color:#1e293b"]{color:#c4cedf!important}
-    [data-theme="dark"] [style*="color:#334155"]{color:#a8b4c8!important}
-    [data-theme="dark"] [style*="color:#64748b"]{color:#7e8da8!important}
-    [data-theme="dark"] [style*="color:#475569"]{color:#7e8da8!important}
-    /* Border overrides */
-    [data-theme="dark"] [style*="border:1px solid #e2e8f0"]{border:1px solid #2d3a52!important}
-    [data-theme="dark"] [style*="border:1px solid #cbd5e1"]{border:1px solid #2d3a52!important}
-    [data-theme="dark"] [style*="border-bottom:1px solid #e2e8f0"]{border-bottom:1px solid #2d3a52!important}
-    [data-theme="dark"] [style*="border-top:1px solid #e2e8f0"]{border-top:1px solid #2d3a52!important}
-    [data-theme="dark"] [style*="border-right:1px solid #e2e8f0"]{border-right:1px solid #2d3a52!important}
-    [data-theme="dark"] [style*="border:2px solid #e2e8f0"]{border:2px solid #2d3a52!important}
-    /* Shadow softening */
-    [data-theme="dark"] [style*="box-shadow:0 4px 24px rgba(0,0,0,.08)"]{box-shadow:0 4px 24px rgba(0,0,0,.4)!important}
+    [data-theme="dark"] body,[data-theme="dark"] html{background:#0f1623!important;color:#c8d4e8!important}
+    [data-theme="dark"] .page{background:#0f1623!important}
+    [data-theme="dark"] .card{background:#182236!important;border-color:#2e3f60!important;box-shadow:none!important}
+    [data-theme="dark"] .overlay-inner{background:#182236!important;border-color:#2e3f60!important}
+    [data-theme="dark"] .tab-btn{color:#7a8aaa!important}
+    [data-theme="dark"] input,[data-theme="dark"] select{background:#1f2d47!important;border-color:#2e3f60!important;color:#c8d4e8!important}
+    [data-theme="dark"] input::placeholder{color:#4a5a78!important}
+    [data-theme="dark"] .btn-dark{background:#263455!important;color:#c8d4e8!important}
+    [data-theme="dark"] .label{color:#7a8aaa!important}
+    /* ── Backgrounds ── */
+    [data-theme="dark"] [style*="background:#ffffff"]{background:#182236!important}
+    [data-theme="dark"] [style*="background:#fff;"]{background:#182236!important}
+    [data-theme="dark"] [style*="background:#fff,"]{background:#182236!important}
+    [data-theme="dark"] [style*="background:#fff'"]{background:#182236!important}
+    [data-theme="dark"] [style*="background:#f0f2f5"]{background:#0f1623!important}
+    [data-theme="dark"] [style*="background:#f1f5f9"]{background:#1f2d47!important}
+    [data-theme="dark"] [style*="background:#f8fafc"]{background:#1f2d47!important}
+    [data-theme="dark"] [style*="background:#e2e8f0"]{background:#263455!important}
+    /* ── Text ── */
+    [data-theme="dark"] [style*="color:#0f172a"]{color:#c8d4e8!important}
+    [data-theme="dark"] [style*="color:#1e293b"]{color:#a8b8cc!important}
+    [data-theme="dark"] [style*="color:#334155"]{color:#8a9ab4!important}
+    [data-theme="dark"] [style*="color:#64748b"]{color:#7a8aaa!important}
+    [data-theme="dark"] [style*="color:#475569"]{color:#7a8aaa!important}
+    /* Keep white text on colored buttons — only soften white on plain dark surfaces */
+    [data-theme="dark"] [style*="background:#f1f5f9"][style*="color:#fff"]{color:#c8d4e8!important}
+    [data-theme="dark"] [style*="background:#e2e8f0"][style*="color:#fff"]{color:#c8d4e8!important}
+    /* ── Borders ── */
+    [data-theme="dark"] [style*="border:1px solid #e2e8f0"]{border:1px solid #2e3f60!important}
+    [data-theme="dark"] [style*="border:1px solid #cbd5e1"]{border:1px solid #2e3f60!important}
+    [data-theme="dark"] [style*="border-bottom:1px solid #e2e8f0"]{border-bottom:1px solid #2e3f60!important}
+    [data-theme="dark"] [style*="border-top:1px solid #e2e8f0"]{border-top:1px solid #2e3f60!important}
+    [data-theme="dark"] [style*="border-right:1px solid #e2e8f0"]{border-right:1px solid #2e3f60!important}
+    [data-theme="dark"] [style*="border:2px solid #e2e8f0"]{border:2px solid #2e3f60!important}
+    /* ── Shadow / glow ── */
+    [data-theme="dark"] [style*="box-shadow:0 4px 24px rgba(0,0,0,.08)"]{box-shadow:0 4px 20px rgba(0,0,0,.5)!important}
     [data-theme="dark"] [style*="box-shadow:0 1px 3px rgba(0,0,0,.06)"]{box-shadow:none!important}
+    /* ── Monospace code blocks (invite code box etc) ── */
+    [data-theme="dark"] [style*="font-family:monospace"]{background:#1f2d47!important;color:#818cf8!important}
   </style>
 </head>
 <body>
