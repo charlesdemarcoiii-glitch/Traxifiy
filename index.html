@@ -900,7 +900,7 @@ async function getInvites(){
   try{ return await window.fsGetAll(oc("invites")); }catch(e){ return []; }
 }
 
-async function createInvite({email,role,logAccess,inventoryMode,ownerId}){
+async function createInvite({email,role,logAccess,inventoryMode,ownerId,inventoryName,inventoryType}){
   const token=genInviteToken();
   const inviteData={
     email:(email||"").toLowerCase().trim(),
@@ -908,6 +908,8 @@ async function createInvite({email,role,logAccess,inventoryMode,ownerId}){
     logAccess:logAccess||false,
     inventoryMode:inventoryMode||"new",
     ownerId:inventoryMode==="existing"?(ownerId||""):"",
+    inventoryName:(inventoryName||"").trim(),
+    inventoryType:inventoryType||"personal",
     invitedBy:S.user.username,
     orgId:S.orgId,
     createdAt:new Date().toISOString(),
@@ -943,8 +945,10 @@ async function acceptInviteByToken(token,userEmail){
   await window.fsSet("userOrgs",userEmail,{orgId});
   // Create a new owner record if they get their own inventory space
   if(invite.inventoryMode==="new"){
+    const ownerName=invite.inventoryName||userEmail.split("@")[0];
+    const ownerType=invite.inventoryType==="storage"?"storage":"person";
     await window.fsSet("orgs/"+orgId+"/owners",newOwnerId,{
-      id:newOwnerId,name:userEmail.split("@")[0],type:"person"
+      id:newOwnerId,name:ownerName,type:ownerType
     });
   }
   // Mark invite used + clean up global token
@@ -1866,7 +1870,7 @@ function renderItemQRModal(){
 // ── SEND INVITE MODAL ─────────────────────────────────────────────────────────
 function renderSendInviteModal(){
   let invEmail="",invRole="user",invLogAccess=false;
-  let invMode="new",invOwnerId=(S.owners&&S.owners.length>0?S.owners[0].id:"");
+  let invMode="new",invOwnerId=(S.owners&&S.owners.length>0?S.owners[0].id:""),invSpaceName="",invSpaceType="personal";
 
   const page=document.createElement("div");
   page.className="overlay";
@@ -1949,6 +1953,36 @@ function renderSendInviteModal(){
   const ownerDropWrap=document.createElement("div");
   ownerDropWrap.style.cssText="display:none;margin-bottom:16px;";
 
+  // New space details (name + type) — shown when "New Space" is selected
+  const newSpaceWrap=document.createElement("div");
+  newSpaceWrap.style.cssText="display:block;margin-bottom:16px;";
+
+  const nsNameInp=document.createElement("input");
+  nsNameInp.type="text";nsNameInp.placeholder="Space name (e.g. John Smith, Room 3 Storage)";
+  nsNameInp.style.cssText="width:100%;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:12px 14px;font-size:14px;font-family:'DM Sans',inherit;margin-bottom:10px;box-sizing:border-box;outline:none;";
+  nsNameInp.oninput=function(){invSpaceName=this.value.trim();};
+  newSpaceWrap.appendChild(nsNameInp);
+
+  const nsTypeRow=document.createElement("div");
+  nsTypeRow.style.cssText="display:flex;gap:8px;";
+  [["personal","👤 Personal"],["storage","🗄 Storage"]].forEach(function([v,label]){
+    const tb=document.createElement("button");
+    tb.dataset.tv=v;
+    tb.style.cssText="flex:1;padding:9px 10px;border-radius:12px;border:2px solid "+(invSpaceType===v?"#6366f1":"#e2e8f0")+";background:"+(invSpaceType===v?"#6366f110":"#ffffff")+";color:"+(invSpaceType===v?"#6366f1":"#64748b")+";font-weight:600;font-size:13px;cursor:pointer;font-family:'DM Sans',inherit;";
+    tb.textContent=label;
+    tb.onclick=function(){
+      invSpaceType=v;
+      nsTypeRow.querySelectorAll("button").forEach(function(b){
+        const sel=b.dataset.tv===v;
+        b.style.borderColor=sel?"#6366f1":"#e2e8f0";
+        b.style.background=sel?"#6366f110":"#ffffff";
+        b.style.color=sel?"#6366f1":"#64748b";
+      });
+    };
+    nsTypeRow.appendChild(tb);
+  });
+  newSpaceWrap.appendChild(nsTypeRow);
+
   [["new","🆕 New Space"],["existing","📦 Existing"]].forEach(function([v,label]){
     const mb=document.createElement("button");
     mb.dataset.mv=v;
@@ -1963,6 +1997,7 @@ function renderSendInviteModal(){
         b.style.color=sel?"#6366f1":"#64748b";
       });
       ownerDropWrap.style.display=v==="existing"?"block":"none";
+      newSpaceWrap.style.display=v==="new"?"block":"none";
     };
     modeRow.appendChild(mb);
   });
@@ -1980,6 +2015,7 @@ function renderSendInviteModal(){
   ownerDrop.onchange=function(){invOwnerId=this.value;};
   ownerDropWrap.appendChild(ownerDrop);
   inner.appendChild(ownerDropWrap);
+  inner.appendChild(newSpaceWrap);
 
   // Note about new space
   const newNote=document.createElement("p");
@@ -2003,7 +2039,7 @@ function renderSendInviteModal(){
   sendBtn.onclick=function(){
     if(!invEmail||!invEmail.includes("@")){errDiv.innerHTML="<p style='color:#f87171;font-size:13px;margin:0'>⚠ Enter a valid email address</p>";return;}
     sendBtn.textContent="Creating…";sendBtn.disabled=true;errDiv.innerHTML="";
-    createInvite({email:invEmail,role:invRole,logAccess:invLogAccess,inventoryMode:invMode,ownerId:invOwnerId})
+    createInvite({email:invEmail,role:invRole,logAccess:invLogAccess,inventoryMode:invMode,ownerId:invOwnerId,inventoryName:invSpaceName,inventoryType:invSpaceType})
       .then(async function(invite){
         const link=window.location.origin+window.location.pathname+"?invite="+invite.token;
         // Send email via Firebase Trigger Email extension
