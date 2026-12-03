@@ -16,10 +16,13 @@
   <title>Traxify</title>
   <script>
     // Apply saved theme before first paint (prevents flash)
+    // Uses per-user key if available, falls back to global key for pre-login state
     (function(){
       var t=localStorage.getItem('traxify-theme')||'light';
       document.documentElement.setAttribute('data-theme',t);
     })();
+    // Helper used throughout app to get the per-user theme localStorage key
+    window.themeKey=function(email){ return email?'traxify-theme-'+email:'traxify-theme'; };
   </script>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;900&display=swap">
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
@@ -1256,7 +1259,8 @@ function renderSettings(){
 
   function applyTheme(t){
     document.documentElement.setAttribute("data-theme",t);
-    localStorage.setItem("traxify-theme",t);
+    // Save under per-user key so each account remembers its own preference
+    localStorage.setItem(window.themeKey(S.user&&S.user.email),t);
     toggleWrap.style.background=t==="dark"?"#6366f1":"#e2e8f0";
     toggleKnob.style.left=t==="dark"?"27px":"3px";
     themeLeft.querySelector("div").textContent=t==="dark"?"🌙 Dark Mode":"☀️ Light Mode";
@@ -1656,6 +1660,8 @@ function renderLogin(){
             try{userOrgData=await window.fsGetOne("userOrgs",firebaseEmail);}catch(e){}
             if(!userOrgData||!userOrgData.orgId){
               const u={username:firebaseEmail,email:firebaseEmail,role:"user",ownerId:""};
+              const savedTheme=localStorage.getItem(window.themeKey(firebaseEmail));
+              if(savedTheme){document.documentElement.setAttribute("data-theme",savedTheme);}
               const existing=S.accounts.find(a=>a.username.toLowerCase()===u.username.toLowerCase());
               setState({user:u,orgId:null,orgName:null,accounts:existing?S.accounts:[...S.accounts,u],showAccountMenu:false});
               return;
@@ -1667,6 +1673,9 @@ function renderLogin(){
             const u=userRecord
               ?{username:firebaseEmail,email:firebaseEmail,role:userRecord.role||"user",ownerId:userRecord.ownerId||"",logAccess:userRecord.logAccess||false}
               :{username:firebaseEmail,email:firebaseEmail,role:"user",ownerId:"",logAccess:false};
+            // Restore this user's saved theme preference
+            const savedTheme=localStorage.getItem(window.themeKey(firebaseEmail));
+            if(savedTheme){document.documentElement.setAttribute("data-theme",savedTheme);}
             const existing=S.accounts.find(a=>a.username.toLowerCase()===u.username.toLowerCase());
             setState({user:u,orgId,orgName:orgInfo?.name||orgId,accounts:existing?S.accounts:[...S.accounts,u],showAccountMenu:false});
             loadData();
