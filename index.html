@@ -378,6 +378,7 @@ const S = {
   invites:[],              // pending/accepted invites for current org
   pendingInviteToken:null, // token from ?invite= URL param
   showInviteModal:false,   // send-invite modal open
+  showItemQR:null,         // item whose QR code is being shown
 };
 
 function setState(u){Object.assign(S,u);render();}
@@ -1293,7 +1294,9 @@ function renderSettings(){
     toggleKnob.style.left=t==="dark"?"27px":"3px";
     themeLeft.querySelector("div").textContent=t==="dark"?"🌙 Dark Mode":"☀️ Light Mode";
     // Re-render so theme-conditional elements (banners, etc.) rebuild with correct colors
+    const _sy=window.scrollY;
     render();
+    window.scrollTo(0,_sy);
   }
   themeRow.onclick=function(){
     const next=(document.documentElement.getAttribute("data-theme")||"light")==="dark"?"light":"dark";
@@ -1572,6 +1575,7 @@ function render(){
   if(S.showOrderSummary)app.appendChild(renderOrderSummary());
   if(S.showSettings)app.appendChild(renderSettings());
   if(S.showInviteModal)app.appendChild(renderSendInviteModal());
+  if(S.showItemQR)app.appendChild(renderItemQRModal());
   if(S.modal)app.appendChild(renderModal());
   if(S.toast)app.appendChild(renderToast());
   recolorDark(); // apply dark palette after every render (handles iOS Safari rgb() normalization)
@@ -1797,6 +1801,66 @@ function renderLogin(){
 
   rebuild();
   return wrap;
+}
+
+// ── ITEM QR CODE MODAL ────────────────────────────────────────────────────────
+function renderItemQRModal(){
+  const item=S.showItemQR;
+  const page=document.createElement("div");
+  page.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:9000;display:flex;align-items:center;justify-content:center;padding:24px;";
+  page.onclick=function(e){if(e.target===page)setState({showItemQR:null});};
+
+  const box=document.createElement("div");
+  box.style.cssText="background:#ffffff;border-radius:24px;padding:28px 24px 24px;width:100%;max-width:320px;text-align:center;position:relative;";
+
+  const closeBtn=document.createElement("button");
+  closeBtn.textContent="✕";
+  closeBtn.style.cssText="position:absolute;top:14px;right:14px;background:none;border:none;font-size:18px;color:#94a3b8;cursor:pointer;";
+  closeBtn.onclick=function(){setState({showItemQR:null});};
+  box.appendChild(closeBtn);
+
+  const brand=document.createElement("div");
+  brand.style.cssText="font-size:13px;font-weight:800;color:#6366f1;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px;";
+  brand.textContent="Traxify";
+  box.appendChild(brand);
+
+  const nameEl=document.createElement("div");
+  nameEl.style.cssText="font-size:16px;font-weight:700;color:#0f172a;margin-bottom:2px;";
+  nameEl.textContent=item.name||"Item";
+  box.appendChild(nameEl);
+
+  const barcodeEl=document.createElement("div");
+  barcodeEl.style.cssText="font-family:monospace;font-size:12px;color:#64748b;margin-bottom:16px;";
+  barcodeEl.textContent="#"+(item.barcode||item.id||"");
+  box.appendChild(barcodeEl);
+
+  const qrWrap=document.createElement("div");
+  qrWrap.style.cssText="display:flex;justify-content:center;margin-bottom:16px;";
+  const qrDiv=document.createElement("div");
+  qrDiv.id="item-qr-canvas";
+  qrDiv.style.cssText="border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;";
+  qrWrap.appendChild(qrDiv);
+  box.appendChild(qrWrap);
+
+  const footer=document.createElement("div");
+  footer.style.cssText="font-size:11px;color:#94a3b8;";
+  footer.textContent="Scan to look up this item";
+  box.appendChild(footer);
+
+  page.appendChild(box);
+
+  setTimeout(function(){
+    try{
+      const itemUrl=window.location.origin+window.location.pathname+"?item="+(item.barcode||item.id||"");
+      new QRCode(document.getElementById("item-qr-canvas"),{
+        text:itemUrl,width:200,height:200,
+        colorDark:"#0f172a",colorLight:"#ffffff",
+        correctLevel:QRCode.CorrectLevel.M
+      });
+    }catch(e){console.error("QR error",e);}
+  },50);
+
+  return page;
 }
 
 // ── SEND INVITE MODAL ─────────────────────────────────────────────────────────
@@ -2892,6 +2956,12 @@ function renderApp(){
             +"</div>"
             +"<span style='font-size:11px;font-weight:700;padding:3px 9px;border-radius:8px;background:"+statusColor+"22;color:"+statusColor+";white-space:nowrap;flex-shrink:0'>"+statusLabel+"</span>"
             +"</div>";
+          const qrBtn=document.createElement("button");
+          qrBtn.title="Show QR Code";
+          qrBtn.style.cssText="margin-top:8px;background:#f1f5f9;border:none;border-radius:10px;padding:5px 10px;font-size:12px;font-weight:600;color:#6366f1;cursor:pointer;font-family:'DM Sans',inherit;";
+          qrBtn.textContent="⬛ QR Code";
+          qrBtn.onclick=function(e){e.stopPropagation();setState({showItemQR:item});};
+          card.appendChild(qrBtn);
           listEl.appendChild(card);
         });
       }
