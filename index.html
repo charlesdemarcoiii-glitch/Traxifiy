@@ -1263,9 +1263,11 @@ function renderSettings(){
     toggleWrap.style.background=t==="dark"?"#6366f1":"#e2e8f0";
     toggleKnob.style.left=t==="dark"?"27px":"3px";
     themeLeft.querySelector("div").textContent=t==="dark"?"🌙 Dark Mode":"☀️ Light Mode";
-    // Skip render while settings is open — banners aren't visible anyway and re-rendering
-    // destroys/recreates the overlay, causing a visual jump.
-    if(!S.showSettings){
+    if(S.showSettings){
+      // Don't call render() — it destroys/recreates the overlay causing a visual jump.
+      // Instead recolor the existing DOM in place so changes are instant with no jump.
+      if(t==="dark"){ recolorDark(); } else { revertLight(); }
+    } else {
       const _sy=window.scrollY;
       render();
       window.scrollTo(0,_sy);
