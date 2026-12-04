@@ -1216,7 +1216,9 @@ function renderSettings(){
 
   // Drawer sliding in from the left
   const drawer=document.createElement("div");
-  drawer.style.cssText="position:relative;width:320px;max-width:88vw;height:100%;background:#ffffff;border-right:1px solid #e2e8f0;overflow-y:auto;-webkit-overflow-scrolling:touch;z-index:1;display:flex;flex-direction:column;animation:slideInLeft 0.22s cubic-bezier(.4,0,.2,1);";
+  // Skip slide-in animation when re-rendering due to theme toggle (no visual jump)
+  const drawerAnim=window._settingsThemeRerender?"none":"slideInLeft 0.22s cubic-bezier(.4,0,.2,1)";
+  drawer.style.cssText="position:relative;width:320px;max-width:88vw;height:100%;background:#ffffff;border-right:1px solid #e2e8f0;overflow-y:auto;-webkit-overflow-scrolling:touch;z-index:1;display:flex;flex-direction:column;animation:"+drawerAnim+";";
 
   // Inject keyframe once
   if(!document.getElementById("settings-anim-style")){
@@ -1264,9 +1266,18 @@ function renderSettings(){
     toggleKnob.style.left=t==="dark"?"27px":"3px";
     themeLeft.querySelector("div").textContent=t==="dark"?"🌙 Dark Mode":"☀️ Light Mode";
     if(S.showSettings){
-      // Don't call render() — it destroys/recreates the overlay causing a visual jump.
-      // Instead recolor the existing DOM in place so changes are instant with no jump.
-      if(t==="dark"){ recolorDark(); } else { revertLight(); }
+      // Save drawer scroll position so settings panel stays still after re-render
+      const drawerEl=document.querySelector('[style*="slideInLeft"],[style*="overflow-y:auto"]');
+      const savedScroll=drawerEl?drawerEl.scrollTop:0;
+      // Flag to suppress the slide-in animation on this re-render
+      window._settingsThemeRerender=true;
+      render();
+      // Restore scroll position and re-lock body scroll (render() resets it)
+      document.body.style.overflow="hidden";
+      document.body.style.touchAction="none";
+      const newDrawer=document.querySelector('[style*="overflow-y:auto"]');
+      if(newDrawer) newDrawer.scrollTop=savedScroll;
+      window._settingsThemeRerender=false;
     } else {
       const _sy=window.scrollY;
       render();
