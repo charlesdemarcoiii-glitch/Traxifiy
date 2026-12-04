@@ -15,12 +15,9 @@
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
   <title>Traxify</title>
   <script>
-    // Apply saved theme before first paint (prevents flash)
-    // Uses per-user key if available, falls back to global key for pre-login state
-    (function(){
-      var t=localStorage.getItem('traxify-theme')||'light';
-      document.documentElement.setAttribute('data-theme',t);
-    })();
+    // Always start in light mode — login/onboarding screens are always white.
+    // The correct per-user theme is applied after sign-in from their saved key.
+    document.documentElement.setAttribute('data-theme','light');
     // Helper used throughout app to get the per-user theme localStorage key
     window.themeKey=function(email){ return email?'traxify-theme-'+email:'traxify-theme'; };
   </script>
