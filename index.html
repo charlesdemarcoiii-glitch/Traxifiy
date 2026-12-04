@@ -1530,8 +1530,16 @@ function render(){
   if(!S.scanning) stopScanner();
   const app=document.getElementById("app");
   app.innerHTML="";
-  if(!S.user){app.appendChild(renderLogin());recolorDark();return;}
-  if(!S.orgId){app.appendChild(renderOnboarding());recolorDark();return;}
+  if(!S.user){
+    // Force light mode on the HTML root so login screen is always white
+    document.documentElement.setAttribute("data-theme","light");
+    app.appendChild(renderLogin());recolorDark();return;
+  }
+  if(!S.orgId){
+    // Force light mode on the HTML root so onboarding screen is always white
+    document.documentElement.setAttribute("data-theme","light");
+    app.appendChild(renderOnboarding());recolorDark();return;
+  }
   app.appendChild(renderApp());
   if(S.scanning){app.appendChild(renderScanner());setTimeout(startScanner,100);}
   if(S.showScanPrompt)app.appendChild(renderScanPrompt());
