@@ -984,7 +984,9 @@ function renderOnboarding(){
   let orgNameVal="", codeVal="";
 
   const page=document.createElement("div");
-  page.style.cssText="min-height:100vh;background:#f0f2f5;display:flex;align-items:center;justify-content:center;padding:24px 16px;";
+  // Force light mode on onboarding screen — always white, never affected by dark theme
+  page.setAttribute("data-theme","light");
+  page.style.cssText="min-height:100vh;background:#f0f2f5;display:flex;align-items:center;justify-content:center;padding:24px 16px;color-scheme:light;";
   const card=document.createElement("div");
   card.style.cssText="width:100%;max-width:380px;background:#fff;border-radius:24px;border:1px solid #e2e8f0;padding:32px 28px;box-shadow:0 4px 24px rgba(0,0,0,.08)";
 
@@ -1264,10 +1266,13 @@ function renderSettings(){
     toggleWrap.style.background=t==="dark"?"#6366f1":"#e2e8f0";
     toggleKnob.style.left=t==="dark"?"27px":"3px";
     themeLeft.querySelector("div").textContent=t==="dark"?"🌙 Dark Mode":"☀️ Light Mode";
-    // Re-render so theme-conditional elements (banners, etc.) rebuild with correct colors
-    const _sy=window.scrollY;
-    render();
-    window.scrollTo(0,_sy);
+    // Skip render while settings is open — banners aren't visible anyway and re-rendering
+    // destroys/recreates the overlay, causing a visual jump.
+    if(!S.showSettings){
+      const _sy=window.scrollY;
+      render();
+      window.scrollTo(0,_sy);
+    }
   }
   themeRow.onclick=function(){
     const next=(document.documentElement.getAttribute("data-theme")||"light")==="dark"?"light":"dark";
@@ -1549,7 +1554,9 @@ function renderLogin(){
   let email="",password="",confirm="",showPass=false;
 
   const wrap=document.createElement("div");
-  wrap.style.cssText="min-height:100vh;background:#f0f2f5;display:flex;align-items:center;justify-content:center;padding:24px 16px;";
+  // Force light mode on login screen — always white, never affected by dark theme
+  wrap.setAttribute("data-theme","light");
+  wrap.style.cssText="min-height:100vh;background:#f0f2f5;display:flex;align-items:center;justify-content:center;padding:24px 16px;color-scheme:light;";
   const card=document.createElement("div");
   card.style.cssText="width:100%;max-width:380px;background:#fff;border-radius:24px;border:1px solid #e2e8f0;padding:32px 28px;box-shadow:0 4px 24px rgba(0,0,0,.08);";
   wrap.appendChild(card);
