@@ -1320,14 +1320,45 @@ function renderSettings(){
     +"<div style='color:#0f172a;font-weight:700;font-size:18px'>"+(S.orgName||S.orgId)+"</div>";
   inner.appendChild(inviteCard);
 
-  const secTitle=document.createElement("p");
-  secTitle.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin:0 0 10px;";
-  secTitle.textContent="Inventories";
-  inner.appendChild(secTitle);
+  // ── ACCORDION HELPER ──────────────────────────────────────────────────────────
+  function makeAccordion(label,badge,bodyEl,startOpen){
+    const wrap=document.createElement("div");
+    wrap.style.cssText="border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;margin-bottom:12px;";
+    const hdr=document.createElement("div");
+    let isOpen=!!startOpen;
+    hdr.style.cssText="display:flex;align-items:center;justify-content:space-between;padding:13px 16px;cursor:pointer;background:#f8fafc;user-select:none;-webkit-user-select:none;";
+    const hLeft=document.createElement("div");
+    hLeft.style.cssText="display:flex;align-items:center;gap:8px;";
+    const hTitle=document.createElement("span");
+    hTitle.style.cssText="color:#0f172a;font-weight:700;font-size:14px;";
+    hTitle.textContent=label;
+    hLeft.appendChild(hTitle);
+    if(badge!=null){
+      const badgeEl=document.createElement("span");
+      badgeEl.style.cssText="background:#6366f111;border:1px solid #6366f122;color:#6366f1;font-size:11px;font-weight:700;border-radius:20px;padding:1px 8px;";
+      badgeEl.textContent=String(badge);
+      hLeft.appendChild(badgeEl);
+    }
+    const arrow=document.createElement("span");
+    arrow.style.cssText="color:#94a3b8;font-size:11px;display:inline-block;transition:transform .15s;transform:"+(isOpen?"rotate(180deg)":"rotate(0deg)")+";";
+    arrow.textContent="▼";
+    hdr.appendChild(hLeft);hdr.appendChild(arrow);
+    bodyEl.style.cssText="display:"+(isOpen?"block":"none")+";padding:14px 16px 16px;border-top:1px solid #e2e8f0;background:#ffffff;";
+    wrap.appendChild(hdr);wrap.appendChild(bodyEl);
+    hdr.onclick=function(){
+      isOpen=!isOpen;
+      bodyEl.style.display=isOpen?"block":"none";
+      arrow.style.transform=isOpen?"rotate(180deg)":"rotate(0deg)";
+    };
+    return wrap;
+  }
+
+  // ── INVENTORIES ACCORDION ─────────────────────────────────────────────────────
+  const invBody=document.createElement("div");
 
   // Existing owners list
   const ownersList=document.createElement("div");
-  ownersList.style.cssText="margin-bottom:16px;";
+  ownersList.style.cssText="margin-bottom:14px;";
   if(S.owners.length===0){
     const empty=document.createElement("p");
     empty.style.cssText="color:#94a3b8;font-size:13px;margin:0 0 12px;";
@@ -1432,11 +1463,11 @@ function renderSettings(){
     showView();
     ownersList.appendChild(wrapper);
   });
-  inner.appendChild(ownersList);
+  invBody.appendChild(ownersList);
 
   // Add new inventory form
   const formCard=document.createElement("div");
-  formCard.style.cssText="background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:16px;margin-bottom:24px;";
+  formCard.style.cssText="border-top:1px solid #f1f5f9;padding-top:14px;margin-top:4px;";
   const formTitle=document.createElement("p");
   formTitle.style.cssText="color:#64748b;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin:0 0 14px;";
   formTitle.textContent="Add New Inventory";
@@ -1495,17 +1526,12 @@ function renderSettings(){
     }).catch(function(e){showToast("Failed: "+e.message,"err");addBtn.textContent="+ Add Inventory";addBtn.disabled=false;});
   };
   formCard.appendChild(addBtn);
-  inner.appendChild(formCard);
+  invBody.appendChild(formCard);
+  inner.appendChild(makeAccordion("🗂 Inventories",S.owners.length,invBody,true));
 
-  // ── ITEM NAMES SECTION ──────────────────────────────────────────────────────
+  // ── ITEM NAMES ACCORDION ─────────────────────────────────────────────────────
   if(S.user&&(S.user.role==="admin"||S.user.role==="user")){
-    const inSec=document.createElement("p");
-    inSec.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin:0 0 10px;";
-    inSec.textContent="Item Names";
-    inner.appendChild(inSec);
-
     const inCard=document.createElement("div");
-    inCard.style.cssText="background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:16px;margin-bottom:20px;";
 
     function renderItemNamesList(){
       inCard.innerHTML="";
@@ -1578,18 +1604,12 @@ function renderSettings(){
       });
     }
     renderItemNamesList();
-    inner.appendChild(inCard);
+    inner.appendChild(makeAccordion("🏷 Item Names",(S.customItemNameDocs||[]).length,inCard,false));
   }
 
-  // ── USERS SECTION ────────────────────────────────────────────────────────────
+  // ── TEAM MEMBERS ACCORDION ───────────────────────────────────────────────────
   if(S.user&&S.user.role==="admin"){
-    const uSec=document.createElement("p");
-    uSec.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin:0 0 10px;";
-    uSec.textContent="Team Members";
-    inner.appendChild(uSec);
-
     const uCard=document.createElement("div");
-    uCard.style.cssText="background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:16px;margin-bottom:20px;";
 
     const uList=S.users||[];
     if(uList.length===0){
@@ -1648,16 +1668,11 @@ function renderSettings(){
       uCard.appendChild(row);
     });
 
-    inner.appendChild(uCard);
+    inner.appendChild(makeAccordion("👥 Team Members",(S.users||[]).length,uCard,false));
 
-    // ── INVITE MANAGEMENT (existing invites list) ──
+    // ── PENDING INVITES ACCORDION ──
     if((S.invites||[]).length>0){
-      const invSec=document.createElement("p");
-      invSec.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin:0 0 10px;";
-      invSec.textContent="Pending Invites";
-      inner.appendChild(invSec);
       const invCard=document.createElement("div");
-      invCard.style.cssText="background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:16px;margin-bottom:20px;";
       S.invites.forEach(function(inv){
         const row=document.createElement("div");
         row.style.cssText="display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f1f5f9;";
@@ -1677,19 +1692,13 @@ function renderSettings(){
         row.appendChild(info);row.appendChild(revokeBtn);
         invCard.appendChild(row);
       });
-      inner.appendChild(invCard);
+      inner.appendChild(makeAccordion("✉️ Pending Invites",S.invites.length,invCard,false));
     }
   }
 
-  // ── EXPIRATION WARNING THRESHOLD ─────────────────────────────────────────────
+  // ── EXPIRATION WARNING ACCORDION ──────────────────────────────────────────────
   if(S.user&&S.user.role==="admin"){
-    const exSec=document.createElement("p");
-    exSec.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin:0 0 10px;";
-    exSec.textContent="Expiration Warning";
-    inner.appendChild(exSec);
-
     const exCard=document.createElement("div");
-    exCard.style.cssText="background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:16px;margin-bottom:24px;";
 
     const exDesc=document.createElement("p");
     exDesc.style.cssText="color:#64748b;font-size:12px;margin:0 0 12px;line-height:1.5;";
@@ -1725,7 +1734,7 @@ function renderSettings(){
 
     exRow.appendChild(exInp);exRow.appendChild(exLabel);exRow.appendChild(exSaveBtn);
     exCard.appendChild(exRow);
-    inner.appendChild(exCard);
+    inner.appendChild(makeAccordion("⏰ Expiration Warning",null,exCard,false));
   }
 
   drawer.appendChild(inner);
