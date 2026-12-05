@@ -3176,6 +3176,41 @@ function renderScanPrompt(){
     };
     card.appendChild(btn);
   });
+
+  // ── Add New Item Name inline ──
+  if(S.user&&(S.user.role==="admin"||S.user.role==="user")){
+    const divider=el("div",{style:{borderTop:"1px solid #e2e8f0",margin:"12px 0 14px"}});
+    card.appendChild(divider);
+    const addLabel=el("div",{style:{color:"#64748b",fontSize:"11px",fontWeight:"600",textTransform:"uppercase",letterSpacing:".06em",marginBottom:"8px"}});
+    addLabel.textContent="Add New Item Name";
+    card.appendChild(addLabel);
+    const row=el("div",{style:{display:"flex",gap:"8px",marginBottom:"14px"}});
+    const inp=el("input",{type:"text",placeholder:"e.g. Pulse Oximeter"});
+    inp.style.cssText="flex:1;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:12px;color:#0f172a;padding:10px 12px;font-size:14px;font-family:'DM Sans',inherit;outline:none;min-width:0;";
+    let newName="";
+    inp.oninput=function(){newName=this.value.trim();};
+    const addBtn=el("button",{style:{padding:"10px 14px",borderRadius:"12px",border:"none",background:"#6366f1",color:"#fff",fontWeight:"700",fontSize:"13px",cursor:"pointer",whiteSpace:"nowrap"}});
+    addBtn.textContent="+ Add";
+    addBtn.onclick=function(){
+      if(!newName){showToast("Enter an item name","warn");return;}
+      if((S.customItemNames||[]).includes(newName)){showToast("Already exists","warn");return;}
+      addBtn.textContent="Adding…";addBtn.disabled=true;
+      addItemName(newName).then(function(){
+        const updated=[...(S.customItemNames||[]),newName];
+        setState({customItemNames:updated,showScanPrompt:true});
+        showToast("✅ "+newName+" added");
+        inp.value="";newName="";
+        addBtn.textContent="+ Add";addBtn.disabled=false;
+      }).catch(function(){
+        showToast("Could not add item","warn");
+        addBtn.textContent="+ Add";addBtn.disabled=false;
+      });
+    };
+    inp.onkeydown=function(e){if(e.key==="Enter")addBtn.click();};
+    row.appendChild(inp);row.appendChild(addBtn);
+    card.appendChild(row);
+  }
+
   const cancelBtn=el("button",{style:{width:"100%",padding:"12px",borderRadius:"9px",border:"1px solid #e2e8f0",background:"transparent",color:"#64748b",fontSize:"14px"}},"Cancel");
   cancelBtn.onclick=()=>setState({showScanPrompt:false});
   card.appendChild(cancelBtn);div.appendChild(card);return div;
@@ -3199,16 +3234,8 @@ function renderMultiDetails(){
   (S.customItemNames||[]).forEach(function(n){
     sn1.appendChild(el("option",{value:n},n));
   });
-  if(S.user&&S.user.role==="admin"){
-    sn1.appendChild(el("option",{value:"__add_new__"},"+ Add New Item Name"));
-  }
   sn1.onchange=function(){
-    if(this.value==="__add_new__"){
-      this.value="";
-      setState({modal:{type:"add_item_name",returnTo:"checkin",barcode:modal.barcode}});
-    } else {
-      name=this.value;
-    }
+    name=this.value;
   };
   inner.appendChild(ln1);inner.appendChild(sn1);inner.appendChild(el("div",{style:{height:"14px"}}));
 
@@ -3526,17 +3553,9 @@ function renderModal(){
     (S.customItemNames||[]).forEach(function(n){
       const o=document.createElement("option");o.value=n;o.textContent=n;i1.appendChild(o);
     });
-    if(S.user&&S.user.role==="admin"){
-      const addOpt=document.createElement("option");addOpt.value="__add_new__";addOpt.textContent="+ Add New Item Name";i1.appendChild(addOpt);
-    }
     i1.onchange=function(){
-    if(this.value==="__add_new__"){
-      this.value="";
-      setState({modal:{type:"add_item_name",returnTo:"multi"}});
-    } else {
       name=this.value;
-    }
-  };
+    };
     inner.appendChild(n1);inner.appendChild(i1);
 
     // Equipment Type
