@@ -1527,7 +1527,7 @@ function renderSettings(){
   };
   formCard.appendChild(addBtn);
   invBody.appendChild(formCard);
-  inner.appendChild(makeAccordion("🗂 Inventories",S.owners.length,invBody,true));
+  inner.appendChild(makeAccordion("🗂 Inventories",S.owners.length,invBody,false));
 
   // ── ITEM NAMES ACCORDION ─────────────────────────────────────────────────────
   if(S.user&&(S.user.role==="admin"||S.user.role==="user")){
