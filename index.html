@@ -1048,7 +1048,7 @@ function renderOnboarding(){
       t.textContent="Choose an Organization";
       const sub=document.createElement("p");
       sub.style.cssText="color:#64748b;font-size:13px;margin:0;";
-      sub.textContent=S.userOrgIds.length>1?"You belong to "+S.userOrgIds.length+" organizations. Which one do you want to open?":"Your organization is listed below. You can also create or join another.";
+      sub.textContent=S.userOrgIds.length>1?"You belong to "+S.userOrgIds.length+" organizations. Which one do you want to open?":"Select your organization or create a new one.";
       hdr.appendChild(t);hdr.appendChild(sub);
       card.appendChild(hdr);
 
@@ -2128,30 +2128,16 @@ function renderLogin(){
             const savedTheme=localStorage.getItem(window.themeKey(firebaseEmail));
             if(savedTheme){document.documentElement.setAttribute("data-theme",savedTheme);}
             if(orgIds.length===0){
-              // No org yet — go to onboarding
+              // No org yet — go to onboarding create/join screen
               const u={username:firebaseEmail,email:firebaseEmail,role:"user",ownerId:""};
               const existing=S.accounts.find(a=>a.username.toLowerCase()===u.username.toLowerCase());
               setState({user:u,orgId:null,orgName:null,userOrgIds:[],accounts:existing?S.accounts:[...S.accounts,u],showAccountMenu:false});
               return;
             }
-            if(orgIds.length===1){
-              // Single org — load it directly (original behavior)
-              const orgId=orgIds[0];
-              let userRecord=null,orgInfo=null;
-              try{userRecord=await window.fsGetOne("orgs/"+orgId+"/users",firebaseEmail);}catch(e){}
-              try{orgInfo=await window.fsGetOne("orgs",orgId);}catch(e){}
-              const u=userRecord
-                ?{username:firebaseEmail,email:firebaseEmail,role:userRecord.role||"user",ownerId:userRecord.ownerId||"",logAccess:userRecord.logAccess||false}
-                :{username:firebaseEmail,email:firebaseEmail,role:"user",ownerId:"",logAccess:false};
-              const existing=S.accounts.find(a=>a.username.toLowerCase()===u.username.toLowerCase());
-              setState({user:u,orgId,orgName:orgInfo?.name||orgId,userOrgIds:orgIds,accounts:existing?S.accounts:[...S.accounts,u],showAccountMenu:false});
-              loadData();
-            } else {
-              // Multiple orgs — show org picker
-              const u={username:firebaseEmail,email:firebaseEmail,role:"user",ownerId:""};
-              const existing=S.accounts.find(a=>a.username.toLowerCase()===u.username.toLowerCase());
-              setState({user:u,orgId:null,orgName:null,userOrgIds:orgIds,accounts:existing?S.accounts:[...S.accounts,u],showAccountMenu:false});
-            }
+            // 1 or more orgs — always show org picker so user can create/join another
+            const u={username:firebaseEmail,email:firebaseEmail,role:"user",ownerId:""};
+            const existing=S.accounts.find(a=>a.username.toLowerCase()===u.username.toLowerCase());
+            setState({user:u,orgId:null,orgName:null,userOrgIds:orgIds,accounts:existing?S.accounts:[...S.accounts,u],showAccountMenu:false});
           })
           .catch(function(err){
             let msg="Incorrect email or password";
