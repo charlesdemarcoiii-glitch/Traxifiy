@@ -363,6 +363,7 @@ const S = {
   customItemNames:[],  // admin-added item names stored in Firestore (string array)
   customItemNameDocs:[],// full records [{id,name}] for edit/delete
   expiryWarnDays:30,   // org-wide expiration warning threshold in days
+  defaultCheckinOwner:null, // org-wide default inventory for check-ins
   modal:null,selectedOwner:null,
   showScanPrompt:false,
   // Multi-scan
@@ -432,6 +433,7 @@ async function loadData(){
       customItemNames:(itemNamesData||[]).map(n=>n.name).filter(Boolean),
       customItemNameDocs:(itemNamesData||[]).map(n=>({id:n._id||n.id,name:n.name})).filter(n=>n.name),
       expiryWarnDays:orgDoc&&orgDoc.expiryWarnDays!=null?Number(orgDoc.expiryWarnDays):30,
+      defaultCheckinOwner:orgDoc&&orgDoc.defaultCheckinOwner!=null?orgDoc.defaultCheckinOwner:null,
       invites:(invitesData||[]).map(i=>({...i,token:i._id||i.token})),
       loading:false
     });
@@ -1305,6 +1307,10 @@ async function saveExpiryWarnDays(days){
   const current = await window.fsGetOne("orgs", S.orgId)||{};
   await window.fsSet("orgs", S.orgId, {...current, expiryWarnDays:days});
 }
+async function saveDefaultCheckinOwner(ownerId){
+  const current = await window.fsGetOne("orgs", S.orgId)||{};
+  await window.fsSet("orgs", S.orgId, {...current, defaultCheckinOwner:ownerId});
+}
 
 // ── SETTINGS PANEL ────────────────────────────────────────────────────────────
 function renderSettings(){
@@ -1468,8 +1474,9 @@ function renderSettings(){
       const row=document.createElement("div");
       row.style.cssText="background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;";
       const info=document.createElement("div");
-      info.innerHTML="<div style='color:#0f172a;font-weight:700;font-size:14px'>"+typeIcon+" "+owner.name+(owner.id==="unclaimed"?"<span style='color:#6366f1;font-size:10px;font-weight:600;margin-left:6px;background:#6366f111;border:1px solid #6366f122;border-radius:4px;padding:1px 5px'>Default</span>":"")+"</div>"
-        +"<div style='color:#64748b;font-size:11px;font-family:monospace;margin-top:2px'>"+owner.type+(owner.id==="unclaimed"?" · new items land here":"")+"</div>";
+      const isDefaultCI=S.defaultCheckinOwner?owner.id===S.defaultCheckinOwner:owner.id==="unclaimed"||owner.type==="pool";
+      info.innerHTML="<div style='color:#0f172a;font-weight:700;font-size:14px'>"+typeIcon+" "+owner.name+(isDefaultCI?"<span style='color:#6366f1;font-size:10px;font-weight:600;margin-left:6px;background:#6366f111;border:1px solid #6366f122;border-radius:4px;padding:1px 5px'>Default</span>":"")+"</div>"
+        +"<div style='color:#64748b;font-size:11px;font-family:monospace;margin-top:2px'>"+owner.type+(isDefaultCI?" · new items land here":"")+"</div>";
       row.appendChild(info);
       const btns=document.createElement("div");
       btns.style.cssText="display:flex;gap:6px;flex-shrink:0;";
@@ -1531,6 +1538,22 @@ function renderSettings(){
         typeSelect.appendChild(opt);
       });
       form.appendChild(typeLbl);form.appendChild(typeSelect);
+
+      // Make Default Check-In Inventory button
+      const isAlreadyDefault=S.defaultCheckinOwner?owner.id===S.defaultCheckinOwner:owner.id==="unclaimed"||owner.type==="pool";
+      const defaultBtn=document.createElement("button");
+      defaultBtn.type="button";
+      defaultBtn.textContent=isAlreadyDefault?"✓ Default Check-In Inventory":"📌 Make Default Check-In Inventory";
+      defaultBtn.style.cssText="width:100%;padding:10px;border-radius:10px;border:1px solid "+(isAlreadyDefault?"#22c55e66":"#6366f133")+";background:"+(isAlreadyDefault?"#22c55e10":"#6366f108")+";color:"+(isAlreadyDefault?"#16a34a":"#6366f1")+";font-weight:600;font-size:13px;cursor:"+(isAlreadyDefault?"default":"pointer")+";font-family:'DM Sans',inherit;margin-bottom:10px;";
+      if(!isAlreadyDefault){
+        defaultBtn.onclick=function(){
+          saveDefaultCheckinOwner(owner.id).then(function(){
+            setState({defaultCheckinOwner:owner.id});
+            showToast("✅ "+owner.name+" set as default check-in inventory");
+          }).catch(function(e){showToast("Failed: "+e.message,"err");});
+        };
+      }
+      form.appendChild(defaultBtn);
 
       const saveBtn=document.createElement("button");
       saveBtn.textContent="Save Changes";
@@ -4159,17 +4182,25 @@ function renderModal(){
     noteSection.appendChild(noteLabel);noteSection.appendChild(noteInput);
     inner.appendChild(noteSection);
 
-    // Assign To
+    // Assign To — dropdown, defaulting to org's chosen default inventory
+    const defaultOwnerId=S.defaultCheckinOwner||(owners.find(o=>o.id.toUpperCase()==="POOL"||o.type==="pool")?.id)||owners[0]?.id||"";
+    let checkinDestId=defaultOwnerId;
+    const checkinValidOwners=owners.filter(o=>o.id!=="USED"&&o.id!=="TRANSIT"&&o.id.toUpperCase()!=="TRANSIT");
     const n4=document.createElement("label");
     n4.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
     n4.textContent="Assign To";
-    const destBox=document.createElement("div");
-    destBox.style.cssText="padding:11px 14px;border-radius:16px;border:1px solid #e2e8f0;background:#f1f5f9;color:#6366f1;font-size:15px;font-weight:600;margin-bottom:6px;";
-    destBox.textContent="🏪 "+(pool?.name||"General Pool");
-    const destNote=document.createElement("p");
-    destNote.style.cssText="color:#64748b;font-size:11px;margin:0 0 20px;";
-    destNote.textContent="All items go to General Pool first.";
-    inner.appendChild(n4);inner.appendChild(destBox);inner.appendChild(destNote);
+    const destSel=document.createElement("select");
+    destSel.style.cssText="width:100%;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:11px 14px;font-size:15px;font-family:'DM Sans',inherit;margin-bottom:20px;box-sizing:border-box;-webkit-appearance:none;";
+    checkinValidOwners.forEach(function(o){
+      const icon=o.id.toUpperCase()==="POOL"||o.type==="pool"?"🏪":o.type==="locker"?"🗄":"👤";
+      const opt=document.createElement("option");
+      opt.value=o.id;
+      opt.textContent=icon+" "+o.name+(o.id===defaultOwnerId?" (default)":"");
+      destSel.appendChild(opt);
+    });
+    destSel.value=defaultOwnerId;
+    destSel.onchange=function(){checkinDestId=this.value;};
+    inner.appendChild(n4);inner.appendChild(destSel);
 
     // Submit button
     const submitBtn=document.createElement("button");
@@ -4177,11 +4208,12 @@ function renderModal(){
     submitBtn.style.cssText="width:100%;padding:16px;border-radius:16px;border:none;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-weight:700;font-size:16px;cursor:pointer;display:block;font-family:'DM Sans',inherit;-webkit-appearance:none;";
     submitBtn.onclick=function(){
       if(!name){showToast("Enter item name","warn");return;}
-      if(!pool){showToast("No pool found","err");return;}
+      if(!checkinDestId){showToast("Select a destination inventory","warn");return;}
+      const destOwner=owners.find(o=>o.id===checkinDestId)||pool;
       setState({loading:true});
       setState({modal:null,loading:false});
-    showToast("✅ "+name+" → "+(pool?.name||"Pool"));
-    submitCheckin(modal.barcode,name,type,expDate,pool.id,itemNote)
+      showToast("✅ "+name+" → "+(destOwner?.name||checkinDestId));
+      submitCheckin(modal.barcode,name,type,expDate,checkinDestId,itemNote)
         .catch(function(e){console.error("Checkin write failed:",e);});
     };
     inner.appendChild(submitBtn);
