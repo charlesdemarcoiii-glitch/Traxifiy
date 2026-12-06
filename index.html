@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612061145 -->
+<!DOCTYPE html><!-- Traxify v202612061200 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -684,6 +684,22 @@ async function submitOrderReceive(orderQR, toOwnerId){
 
 function handleScan(barcode){
   const {scanMode,activeOrder,items,multiCodes,showMultiScan}=S;
+
+  // ── Multi-scan: keep camera alive, update DOM directly (no re-render) ──
+  if(showMultiScan){
+    if(items.find(i=>i.barcode===barcode)){showToast("Already tracked: "+barcode,"warn");return;}
+    if(_multiBuffer.includes(barcode)){showToast("Already scanned","warn");return;}
+    _multiBuffer.push(barcode);
+    if(navigator.vibrate)navigator.vibrate(50);
+    // Update counter and button text in-place — camera keeps running
+    const counter=document.getElementById("multi-counter");
+    if(counter)counter.textContent="📦 "+_multiBuffer.length+" code"+(_multiBuffer.length!==1?"s":"")+" scanned";
+    const doneBtn=document.getElementById("multi-done-btn");
+    if(doneBtn)doneBtn.textContent="Done Scanning ("+_multiBuffer.length+" codes)";
+    showToast("✅ Code "+_multiBuffer.length+" scanned");
+    return;
+  }
+
   stopScanner();
 
   // Order item scan mode — collecting items for a new order
@@ -716,16 +732,7 @@ function handleScan(barcode){
     return;
   }
 
-  // Multi-scan mode — just collect codes
-  if(showMultiScan){
-    if(items.find(i=>i.barcode===barcode)){showToast("Already tracked: "+barcode,"warn");setState({scanning:true});return;}
-    if(multiCodes.includes(barcode)){showToast("Already scanned this code","warn");setState({scanning:true});return;}
-    const newCodes=[...multiCodes,barcode];
-    setState({multiCodes:newCodes,scanning:true});
-    showToast(`📦 Code ${newCodes.length} scanned`);
-    return;
-  }
-
+  
   setState({scanning:false});
 
   if(scanMode==="order"&&!activeOrder){
@@ -795,6 +802,7 @@ function handleScan(barcode){
 
 // ── SCANNER ───────────────────────────────────────────────────────────────────
 let scanStream=null,scanInterval=null,scanActive=false,scanReqId=0;
+let _multiBuffer=[]; // holds codes during multi-scan without triggering re-render
 function startScanner(){
   scanActive=true;
   const myReq=++scanReqId;
@@ -4103,10 +4111,12 @@ function renderApp(){
 function renderScanner(){
   const div=el("div",{style:{position:"fixed",inset:"0",background:"rgba(10,15,28,0.98)",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",zIndex:"800",gap:"14px",padding:"20px 16px"}});
 
-  // Show scanned count if in multi-scan mode
-  if(S.showMultiScan&&S.multiCodes.length>0){
-    const counter=el("div",{style:{background:"#6366f118",border:"1px solid #6366f133",borderRadius:"10px",padding:"10px 20px",textAlign:"center"}});
-    counter.innerHTML=`<span style="color:#6366f1;font-weight:700;font-size:16px">📦 ${S.multiCodes.length} code${S.multiCodes.length>1?"s":""} scanned</span>`;
+  // Show scanned count if in multi-scan mode — initialize buffer from state
+  if(S.showMultiScan){
+    // Sync buffer with any codes already in state (e.g. from sheet scan)
+    if(_multiBuffer.length===0&&S.multiCodes.length>0)_multiBuffer=[...S.multiCodes];
+    const counter=el("div",{id:"multi-counter",style:{background:"#6366f118",border:"1px solid #6366f133",borderRadius:"10px",padding:"10px 20px",textAlign:"center"}});
+    counter.textContent="📦 "+_multiBuffer.length+" code"+(_multiBuffer.length!==1?"s":"")+" scanned";
     div.appendChild(counter);
   }
 
@@ -4139,8 +4149,13 @@ function renderScanner(){
 
   // Done button for multi-scan + Scan Sheet option
   if(S.showMultiScan){
-    const doneBtn=el("button",{class:"btn btn-green",style:{maxWidth:"320px",marginTop:"4px"}},`Done Scanning (${S.multiCodes.length} codes)`);
-    doneBtn.onclick=()=>{stopScanner();setState({scanning:false,showMultiScan:false,showMultiConfirm:true});};
+    const doneBtn=el("button",{id:"multi-done-btn",class:"btn btn-green",style:{maxWidth:"320px",marginTop:"4px"}},"Done Scanning ("+_multiBuffer.length+" codes)");
+    doneBtn.onclick=()=>{
+      stopScanner();
+      const codes=[..._multiBuffer];
+      _multiBuffer=[];
+      setState({multiCodes:codes,scanning:false,showMultiScan:false,showMultiConfirm:true});
+    };
     div.appendChild(doneBtn);
 
     // Scan Sheet button — photo mode, detects all QR codes in one image
@@ -4181,25 +4196,31 @@ function renderScanner(){
         try{
           const jsQR=await loadJsQR();
 
-          // Draw photo to canvas
+          // Draw photo to canvas — use Image element so browser applies EXIF orientation (iOS)
           const img=new Image();
           const url=URL.createObjectURL(file);
           await new Promise(function(res,rej){img.onload=res;img.onerror=rej;img.src=url;});
           URL.revokeObjectURL(url);
 
+          // Scale down large photos (iPhone shoots 12MP+) to max 2400px for performance
+          const MAX=2400;
+          let W=img.naturalWidth,H=img.naturalHeight;
+          if(W>MAX||H>MAX){
+            if(W>H){H=Math.round(H*MAX/W);W=MAX;}
+            else{W=Math.round(W*MAX/H);H=MAX;}
+          }
           const canvas=document.createElement("canvas");
-          canvas.width=img.width;canvas.height=img.height;
+          canvas.width=W;canvas.height=H;
           const ctx=canvas.getContext("2d");
-          ctx.drawImage(img,0,0);
+          ctx.drawImage(img,0,0,W,H);
 
           const found=new Set();
-          const W=img.width,H=img.height;
 
           // 1) Full image scan
-          {const r=jsQR(ctx.getImageData(0,0,W,H).data,W,H,{inversionAttempts:"dontInvert"});if(r)found.add(r.data);}
+          {const r=jsQR(ctx.getImageData(0,0,W,H).data,W,H,{inversionAttempts:"dontInvert"});if(r&&r.data)found.add(r.data);}
 
-          // 2) Grid tile scan — 6×8 grid catches dense sheets of QR codes
-          const cols=6,rows=8;
+          // 2) Dense tile grid — 10 cols × 12 rows handles sheets of 60+ codes
+          const cols=10,rows=12;
           const tw=Math.floor(W/cols),th=Math.floor(H/rows);
           for(let r=0;r<rows;r++){
             for(let c=0;c<cols;c++){
@@ -4208,7 +4229,7 @@ function renderScanner(){
             }
           }
 
-          // 3) Offset grid (shifted half a tile) catches codes that straddle tile boundaries
+          // 3) Offset grid — catches codes that straddle tile boundaries
           for(let r=0;r<rows-1;r++){
             for(let c=0;c<cols-1;c++){
               const code=scanTile(jsQR,ctx,c*tw+Math.floor(tw/2),r*th+Math.floor(th/2),tw,th);
@@ -4216,19 +4237,34 @@ function renderScanner(){
             }
           }
 
+          // 4) 2× zoomed center crop — catches codes in mid-sheet
+          {
+            const cx=Math.floor(W*0.25),cy=Math.floor(H*0.25),cw=Math.floor(W*0.5),ch=Math.floor(H*0.5);
+            const crop=document.createElement("canvas");crop.width=W;crop.height=H;
+            crop.getContext("2d").drawImage(canvas,cx,cy,cw,ch,0,0,W,H);
+            const r=jsQR(crop.getContext("2d").getImageData(0,0,W,H).data,W,H,{inversionAttempts:"dontInvert"});
+            if(r&&r.data)found.add(r.data);
+          }
+
           const allFound=[...found];
+          console.log("Sheet scan found:",allFound.length,"codes",allFound);
           if(allFound.length===0){
             showToast("No QR codes found — try better lighting or hold phone further back","warn");
           } else {
-            const existing=new Set(S.multiCodes);
+            const existing=new Set(_multiBuffer);
             const newCodes=allFound.filter(c=>!existing.has(c));
             const dupes=allFound.length-newCodes.length;
-            setState({multiCodes:[...S.multiCodes,...newCodes]});
-            if(newCodes.length>0) showToast("✅ Found "+newCodes.length+" code"+(newCodes.length!==1?"s":"")+(dupes>0?" · "+dupes+" duplicate"+(dupes!==1?"s":"")+" skipped":""));
+            newCodes.forEach(c=>_multiBuffer.push(c));
+            // Update DOM counter directly — no re-render
+            const counter=document.getElementById("multi-counter");
+            if(counter)counter.textContent="📦 "+_multiBuffer.length+" code"+(_multiBuffer.length!==1?"s":"")+" scanned";
+            const doneBtn2=document.getElementById("multi-done-btn");
+            if(doneBtn2)doneBtn2.textContent="Done Scanning ("+_multiBuffer.length+" codes)";
+            if(newCodes.length>0) showToast("✅ Found "+newCodes.length+" code"+(newCodes.length!==1?"s":"")+(dupes>0?" · "+dupes+" dupe"+(dupes!==1?"s":"")+" skipped":""));
             else showToast("All codes already scanned","warn");
           }
         }catch(err){
-          showToast("Could not read photo: "+err.message,"err");
+          showToast("Could not read photo","err");
           console.error("Sheet scan error:",err);
         }finally{
           sheetBtn.innerHTML="📷 Scan Whole Sheet";
@@ -4243,7 +4279,7 @@ function renderScanner(){
   }
 
   const cancelBtn=el("button",{style:{padding:"12px 32px",borderRadius:"9px",background:"transparent",color:"#64748b",border:"1px solid #e2e8f0",fontSize:"14px",width:"100%",maxWidth:"320px"}},"Cancel");
-  cancelBtn.onclick=()=>{stopScanner();setState({scanning:false,scanMode:null,multiMode:false,showMultiScan:false,multiCodes:[],multiDetails:null});};
+  cancelBtn.onclick=()=>{stopScanner();_multiBuffer=[];setState({scanning:false,scanMode:null,multiMode:false,showMultiScan:false,multiCodes:[],multiDetails:null});};
   div.appendChild(cancelBtn);
   return div;
 }
