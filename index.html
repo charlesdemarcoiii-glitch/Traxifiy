@@ -385,6 +385,8 @@ const S = {
   showInviteModal:false,   // send-invite modal open
   showItemQR:null,         // item whose QR code is being shown
   userOrgIds:[],           // all org IDs this user belongs to (multi-org support)
+  addAccountMode:false,    // true when "Add Account" is tapped — shows sign-in only
+  previousUser:null,       // restored if add-account is cancelled
 };
 
 function setState(u){Object.assign(S,u);render();}
@@ -1078,9 +1080,9 @@ function renderOnboarding(){
             btn.onclick=async function(){
               btn.style.opacity="0.6";btn.style.pointerEvents="none";
               orgList.querySelectorAll("button").forEach(function(b){b.style.pointerEvents="none";});
-              const u={...S.user,role:r.role,ownerId:r.userRecord?r.userRecord.ownerId||"":"",logAccess:r.userRecord?r.userRecord.logAccess||false:false};
-              const existing=S.accounts.find(function(a){return a.username.toLowerCase()===u.username.toLowerCase();});
-              setState({user:u,orgId:r.orgId,orgName:r.orgName,accounts:existing?S.accounts:[...S.accounts,u],showAccountMenu:false});
+              const u={...S.user,role:r.role,ownerId:r.userRecord?r.userRecord.ownerId||"":"",logAccess:r.userRecord?r.userRecord.logAccess||false:false,orgId:r.orgId};
+              const existing=S.accounts.find(function(a){return a.username.toLowerCase()===u.username.toLowerCase()&&a.orgId===r.orgId;});
+              setState({user:u,orgId:r.orgId,orgName:r.orgName,accounts:existing?S.accounts:[...S.accounts,u],addAccountMode:false,previousUser:null,showAccountMenu:false});
               loadData();
             };
             orgList.appendChild(btn);
@@ -2008,7 +2010,7 @@ function render(){
 
 // ── LOGIN ─────────────────────────────────────────────────────────────────────
 function renderLogin(){
-  let mode=null; // null | "signin" | "newuser"
+  let mode=S.addAccountMode?"signin":null; // null | "signin" | "newuser"
   let email="",password="",confirm="",showPass=false;
 
   const wrap=document.createElement("div");
@@ -2065,13 +2067,22 @@ function renderLogin(){
       hdr.style.cssText="display:flex;align-items:center;gap:10px;margin-bottom:24px;";
       const back=document.createElement("button");
       back.style.cssText="background:none;border:none;color:#64748b;font-size:22px;cursor:pointer;padding:0;line-height:1;";
-      back.textContent="←";back.onclick=function(){mode=null;rebuild();};
+      back.textContent="←";back.onclick=function(){
+        if(S.addAccountMode&&S.previousUser){
+          // Cancel add-account — restore the previous user
+          setState({user:S.previousUser,addAccountMode:false,previousUser:null});
+        } else {
+          mode=null;rebuild();
+        }
+      };
       hdr.appendChild(back);
       const t=document.createElement("h2");
       t.style.cssText="color:#0f172a;font-size:18px;font-weight:700;margin:0;";
-      t.textContent="🔑 Sign In";
+      t.textContent=S.addAccountMode?"🔑 Add Account":"🔑 Sign In";
       hdr.appendChild(t);
       card.appendChild(hdr);
+
+      let wantsNewOrg=false;
 
       const box=document.createElement("div");
       box.style.cssText="background:#ffffff;border-radius:16px;padding:24px;border:1px solid #e2e8f0;";
@@ -2114,6 +2125,14 @@ function renderLogin(){
       box.appendChild(signInBtn);
       card.appendChild(box);
 
+      if(!S.addAccountMode){
+        const newOrgLink=document.createElement("button");
+        newOrgLink.style.cssText="width:100%;padding:13px;border-radius:16px;border:1px solid #e2e8f0;background:transparent;color:#6366f1;font-weight:600;font-size:14px;cursor:pointer;margin-top:10px;font-family:'DM Sans',inherit;";
+        newOrgLink.textContent="🏢 Create a new organization";
+        newOrgLink.onclick=function(){wantsNewOrg=true;newOrgLink.textContent="Signing in…";newOrgLink.disabled=true;doSignIn();};
+        card.appendChild(newOrgLink);
+      }
+
       function doSignIn(){
         if(!email||!password){errDiv.innerHTML="<p style='color:#f87171;font-size:13px;text-align:center;margin:6px 0 0'>⚠ Enter email and password</p>";return;}
         signInBtn.textContent="Signing in…";signInBtn.disabled=true;
@@ -2134,7 +2153,21 @@ function renderLogin(){
               setState({user:u,orgId:null,orgName:null,userOrgIds:[],accounts:existing?S.accounts:[...S.accounts,u],showAccountMenu:false});
               return;
             }
-            // 1 or more orgs — always show org picker so user can create/join another
+            if(orgIds.length===1&&!wantsNewOrg){
+              // Single org, normal sign-in — load it directly
+              const orgId=orgIds[0];
+              let userRecord=null,orgInfo=null;
+              try{userRecord=await window.fsGetOne("orgs/"+orgId+"/users",firebaseEmail);}catch(e){}
+              try{orgInfo=await window.fsGetOne("orgs",orgId);}catch(e){}
+              const u=userRecord
+                ?{username:firebaseEmail,email:firebaseEmail,role:userRecord.role||"user",ownerId:userRecord.ownerId||"",logAccess:userRecord.logAccess||false,orgId}
+                :{username:firebaseEmail,email:firebaseEmail,role:"user",ownerId:"",logAccess:false,orgId};
+              const existing=S.accounts.find(a=>a.username.toLowerCase()===u.username.toLowerCase()&&a.orgId===orgId);
+              setState({user:u,orgId,orgName:orgInfo?.name||orgId,userOrgIds:orgIds,accounts:existing?S.accounts:[...S.accounts,u],addAccountMode:false,previousUser:null,showAccountMenu:false});
+              loadData();
+              return;
+            }
+            // Multiple orgs, or user chose to create a new org — show org picker
             const u={username:firebaseEmail,email:firebaseEmail,role:"user",ownerId:""};
             const existing=S.accounts.find(a=>a.username.toLowerCase()===u.username.toLowerCase());
             setState({user:u,orgId:null,orgName:null,userOrgIds:orgIds,accounts:existing?S.accounts:[...S.accounts,u],showAccountMenu:false});
@@ -2524,8 +2557,9 @@ function renderApp(){
   if(S.showAccountMenu){
     const menu=el("div",{style:{position:"absolute",top:"44px",right:"0",background:"#f1f5f9",border:"1px solid #e2e8f0",borderRadius:"12px",padding:"8px",zIndex:"1000",minWidth:"180px",boxShadow:"0 8px 24px rgba(0,0,0,0.5)"}});
     
-    // Signed in accounts
-    S.accounts.forEach(acct=>{
+    // Signed in accounts — only show accounts for the current org
+    const orgAccounts=S.accounts.filter(a=>a.orgId===S.orgId);
+    orgAccounts.forEach(acct=>{
       const isActive=acct.username===user.username;
       const row=el("button",{style:{width:"100%",padding:"10px 12px",borderRadius:"8px",border:"none",background:isActive?"#6366f118":"transparent",color:isActive?"#6366f1":"#f1f5f9",fontWeight:isActive?"700":"400",fontSize:"13px",display:"flex",alignItems:"center",gap:"8px",cursor:"pointer",marginBottom:"2px",textAlign:"left"}});
       row.innerHTML=`<span style="font-size:16px">${acct.role==="admin"?"👑":"👤"}</span><div><div>${acct.username}</div><div style="font-size:10px;color:${isActive?"#6366f1":"#64748b"};text-transform:uppercase">${acct.role}${isActive?" · Active":""}</div></div>`;
@@ -2546,10 +2580,10 @@ function renderApp(){
       menu.appendChild(switchOrgBtn);
     }
 
-    // Add account button
+    // Add account button — goes to sign-in only, remembers current user for cancel
     const addBtn=el("button",{style:{width:"100%",padding:"10px 12px",borderRadius:"8px",border:"none",background:"transparent",color:"#22c55e",fontSize:"13px",fontWeight:"600",display:"flex",alignItems:"center",gap:"8px",cursor:"pointer"}});
     addBtn.innerHTML=`<span>＋</span> Add Account`;
-    addBtn.onclick=()=>setState({user:null,showAccountMenu:false});
+    addBtn.onclick=()=>setState({user:null,addAccountMode:true,previousUser:S.user,showAccountMenu:false});
     menu.appendChild(addBtn);
 
     // Sign out all
