@@ -20,6 +20,7 @@
     document.documentElement.setAttribute('data-theme','light');
     // Helper used throughout app to get the per-user theme localStorage key
     window.themeKey=function(email){ return email?'traxify-theme-'+email:'traxify-theme'; };
+    window.activeInvKey=function(email){ return email?'traxify-active-inv-'+email:'traxify-active-inv'; };
   </script>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;900&display=swap">
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
@@ -387,6 +388,7 @@ const S = {
   userOrgIds:[],           // all org IDs this user belongs to (multi-org support)
   addAccountMode:false,    // true when "Add Account" is tapped — shows sign-in only
   previousUser:null,       // restored if add-account is cancelled
+  activeInventoryId:null,  // which inventory scans/check-ins go to (persisted in localStorage)
 };
 
 function setState(u){Object.assign(S,u);render();}
@@ -424,7 +426,7 @@ async function loadData(){
       owners:owners.map(o=>({id:o._id||o.id,name:o.name,type:o.type})),
       items:items.map(i=>({barcode:i._id||i.barcode,name:i.name,type:i.type,expDate:i.expDate,ownerId:i.ownerId,status:i.status||"active",addedAt:i.addedAt,usedBy:i.usedBy||"",note:i.note||""})),
       log:log.map(l=>({ts:l.ts,action:l.action,barcode:l.barcode,itemName:l.itemName,from:l.from,to:l.to,user:l.user})).sort((a,b)=>new Date(b.ts)-new Date(a.ts)),
-      users:users.map(u=>({username:u._id||u.username,role:u.role,ownerId:u.ownerId||"",viewableOwners:u.viewableOwners||[],logAccess:u.logAccess||false})),
+      users:users.map(u=>({username:u._id||u.username,role:u.role,ownerId:u.ownerId||"",viewableOwners:u.viewableOwners||[],logAccess:u.logAccess||false,inventoryPermissions:u.inventoryPermissions||{}})),
       orders:orders.map(o=>({id:o._id||o.id,name:o.name,count:o.count,createdBy:o.createdBy,createdAt:o.createdAt,status:o.status,items:o.items||""})),
       facilities:(facilities||[]).map(f=>({id:f._id||f.id,name:f.name})),
       customItemNames:(itemNamesData||[]).map(n=>n.name).filter(Boolean),
@@ -694,7 +696,17 @@ function handleScan(barcode){
     const item=items.find(i=>i.barcode===barcode);
     if(!item){showToast("Item not found","err");return;}
     if(item.status==="used"){showToast("Already checked out","warn");return;}
-    if(S.user.role!=="admin"&&item.ownerId!==S.user.ownerId){showToast("You can only check out items in your own inventory","err");return;}
+    if(S.user.role!=="admin"){
+      const _coUserRec=S.users.find(function(u){return u.username===S.user.username;});
+      const _coPerms=(_coUserRec&&_coUserRec.inventoryPermissions)||{};
+      const _coFullIds=[S.user.ownerId].concat((_coUserRec&&_coUserRec.viewableOwners||[]).filter(function(id){return _coPerms[id]!=="view";}));
+      const _coViewIds=(_coUserRec&&_coUserRec.viewableOwners||[]).filter(function(id){return _coPerms[id]==="view";});
+      if(!_coFullIds.includes(item.ownerId)){
+        if(_coViewIds.includes(item.ownerId)){showToast("View-only inventory — cannot check out","err");}
+        else{showToast("Item not in your inventory","err");}
+        return;
+      }
+    }
     setState({modal:{type:"checkout",item}});return;
   }
   if(scanMode==="transfer"){
@@ -711,8 +723,12 @@ function handleScan(barcode){
     if(!item){showToast("Item not found — check in first","err");return;}
     if(item.status==="used"){showToast("Item already used","warn");return;}
     if(item.status==="transit"){showToast("Item is in transit — receive the order instead","warn");return;}
-    if(S.user.role!=="admin"&&item.ownerId===S.user.ownerId){
-      showToast("Item is already in your inventory","warn");return;
+    if(S.user.role!=="admin"){
+      const _trUserRec=S.users.find(function(u){return u.username===S.user.username;});
+      const _trPerms=(_trUserRec&&_trUserRec.inventoryPermissions)||{};
+      const _trViewIds=(_trUserRec&&_trUserRec.viewableOwners||[]).filter(function(id){return _trPerms[id]==="view";});
+      if(_trViewIds.includes(item.ownerId)){showToast("View-only inventory — cannot transfer","err");return;}
+      if(item.ownerId===(S.activeInventoryId||S.user.ownerId)){showToast("Item is already in your active inventory","warn");return;}
     }
     // Check if item is at a facility — show friendly transfer back message
     const isFacilityItem=S.facilities&&S.facilities.find(f=>f.id===item.ownerId);
@@ -1082,7 +1098,8 @@ function renderOnboarding(){
               orgList.querySelectorAll("button").forEach(function(b){b.style.pointerEvents="none";});
               const u={...S.user,role:r.role,ownerId:r.userRecord?r.userRecord.ownerId||"":"",logAccess:r.userRecord?r.userRecord.logAccess||false:false,orgId:r.orgId};
               const existing=S.accounts.find(function(a){return a.username.toLowerCase()===u.username.toLowerCase()&&a.orgId===r.orgId;});
-              setState({user:u,orgId:r.orgId,orgName:r.orgName,accounts:existing?S.accounts:[...S.accounts,u],addAccountMode:false,previousUser:null,showAccountMenu:false});
+              const savedInvId=localStorage.getItem(window.activeInvKey(u.username))||u.ownerId||null;
+              setState({user:u,orgId:r.orgId,orgName:r.orgName,accounts:existing?S.accounts:[...S.accounts,u],addAccountMode:false,previousUser:null,showAccountMenu:false,activeInventoryId:savedInvId});
               loadData();
             };
             orgList.appendChild(btn);
@@ -1737,36 +1754,65 @@ function renderSettings(){
         panel.style.cssText="display:none;padding-bottom:14px;";
 
         if(u.role!=="admin"){
-          // ── Inventory checkboxes (unified ownerId + viewableOwners) ──
+          // ── Inventory access — 3-state toggles (none / view / full) ──
           const accLbl=document.createElement("div");
           accLbl.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;";
           accLbl.textContent="Inventory Access";
           panel.appendChild(accLbl);
 
-          let selectedIds=allAccess.slice();
           let currentLogAccess=u.logAccess===true;
+
+          // Build initial state map for each inventory
+          // "none" | "view" | "full"
+          const invStates={};
+          (S.owners||[]).filter(function(o){return o.id!=="USED"&&o.id.toUpperCase()!=="TRANSIT";}).forEach(function(o){
+            if(o.id===u.ownerId){
+              invStates[o.id]="full"; // primary always full
+            } else if((u.viewableOwners||[]).includes(o.id)){
+              invStates[o.id]=(u.inventoryPermissions||{})[o.id]||"full";
+            } else {
+              invStates[o.id]="none";
+            }
+          });
 
           const cbWrap=document.createElement("div");
           cbWrap.style.cssText="display:flex;flex-direction:column;gap:6px;margin-bottom:12px;";
-          (S.owners||[]).filter(function(o){return o.id!=="USED"&&o.id.toUpperCase()!=="TRANSIT";}).forEach(function(o){
-            const checked=selectedIds.includes(o.id);
-            const oRow=document.createElement("div");
-            oRow.style.cssText="display:flex;align-items:center;gap:10px;padding:9px 12px;background:#f8fafc;border-radius:12px;border:1px solid "+(checked?"#6366f1":"#e2e8f0")+";cursor:pointer;";
-            const cb=document.createElement("input");
-            cb.type="checkbox";cb.checked=checked;
-            cb.style.cssText="width:16px;height:16px;cursor:pointer;accent-color:#6366f1;flex-shrink:0;";
-            const oIcon=o.type==="locker"?"🗄":o.type==="pool"?"🏪":"👤";
-            const oLbl=document.createElement("span");
-            oLbl.style.cssText="color:#0f172a;font-size:13px;font-weight:600;";
-            oLbl.textContent=oIcon+" "+o.name;
-            oRow.appendChild(cb);oRow.appendChild(oLbl);
-            oRow.onclick=function(e){e.stopPropagation();cb.checked=!cb.checked;
-              if(cb.checked){if(!selectedIds.includes(o.id))selectedIds.push(o.id);}
-              else{selectedIds=selectedIds.filter(function(x){return x!==o.id;});}
-              oRow.style.borderColor=cb.checked?"#6366f1":"#e2e8f0";
-            };
-            cbWrap.appendChild(oRow);
-          });
+
+          function renderInvRows(){
+            cbWrap.innerHTML="";
+            (S.owners||[]).filter(function(o){return o.id!=="USED"&&o.id.toUpperCase()!=="TRANSIT";}).forEach(function(o){
+              const state=invStates[o.id]||"none";
+              const isPrimary=o.id===u.ownerId;
+              const oRow=document.createElement("div");
+              oRow.style.cssText="display:flex;align-items:center;gap:10px;padding:9px 12px;background:#f8fafc;border-radius:12px;border:1px solid "+(state!=="none"?"#6366f1":"#e2e8f0")+";";
+              const oIcon=o.type==="locker"?"🗄":o.type==="pool"?"🏪":"👤";
+              const oLbl=document.createElement("span");
+              oLbl.style.cssText="color:#0f172a;font-size:13px;font-weight:600;flex:1;";
+              oLbl.textContent=oIcon+" "+o.name+(isPrimary?" ★":"");
+
+              // 3-state pill buttons
+              const pill=document.createElement("div");
+              pill.style.cssText="display:flex;border-radius:8px;overflow:hidden;border:1px solid #e2e8f0;flex-shrink:0;";
+              [["none","✗","#64748b"],["view","👁","#0891b2"],["full","✓","#6366f1"]].forEach(function(opt){
+                const optBtn=document.createElement("button");
+                optBtn.style.cssText="padding:4px 8px;border:none;font-size:12px;font-weight:700;cursor:"+(isPrimary&&opt[0]!=="full"?"not-allowed":"pointer")+";background:"+(state===opt[0]?(opt[0]==="none"?"#e2e8f0":opt[0]==="view"?"#0891b2":"#6366f1"):"#f8fafc")+";color:"+(state===opt[0]?"#fff":"#94a3b8")+";font-family:'DM Sans',inherit;";
+                optBtn.textContent=opt[1];
+                optBtn.title=opt[0]==="none"?"No access":opt[0]==="view"?"View only":"Full access";
+                if(!isPrimary||opt[0]==="full"){
+                  optBtn.onclick=function(e){e.stopPropagation();
+                    if(isPrimary&&opt[0]!=="full")return; // lock primary to full
+                    invStates[o.id]=opt[0];
+                    renderInvRows();
+                  };
+                }
+                pill.appendChild(optBtn);
+              });
+
+              oRow.appendChild(oLbl);oRow.appendChild(pill);
+              cbWrap.appendChild(oRow);
+            });
+          }
+          renderInvRows();
           panel.appendChild(cbWrap);
 
           // ── Log access toggle ──
@@ -1794,11 +1840,17 @@ function renderSettings(){
           saveBtn.style.cssText="width:100%;padding:10px;border-radius:12px;border:none;background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;font-weight:700;font-size:13px;cursor:pointer;font-family:'DM Sans',inherit;margin-bottom:10px;";
           saveBtn.onclick=function(e){e.stopPropagation();
             saveBtn.textContent="Saving…";saveBtn.disabled=true;
-            const primary=selectedIds[0]||"";
-            const viewable=selectedIds.slice(1);
-            window.fsUpdate(oc("users"),u.username,{ownerId:primary,viewableOwners:viewable,logAccess:currentLogAccess})
+            // ownerId = first full-access inventory (keep existing if still full, else first full)
+            const fullIds=Object.keys(invStates).filter(function(id){return invStates[id]==="full";});
+            const primary=(fullIds.includes(u.ownerId)?u.ownerId:(fullIds[0]||""));
+            // viewableOwners = all inventories with view or full access, excluding primary
+            const viewable=Object.keys(invStates).filter(function(id){return id!==primary&&invStates[id]!=="none";});
+            // inventoryPermissions = {id: "full"|"view"} for each viewable inventory
+            const perms={};
+            viewable.forEach(function(id){perms[id]=invStates[id];});
+            window.fsUpdate(oc("users"),u.username,{ownerId:primary,viewableOwners:viewable,inventoryPermissions:perms,logAccess:currentLogAccess})
               .then(function(){
-                const updated=S.users.map(function(x){return x.username===u.username?{...x,ownerId:primary,viewableOwners:viewable,logAccess:currentLogAccess}:x;});
+                const updated=S.users.map(function(x){return x.username===u.username?{...x,ownerId:primary,viewableOwners:viewable,inventoryPermissions:perms,logAccess:currentLogAccess}:x;});
                 setState({users:updated});
                 showToast("✅ Access updated");
                 saveBtn.textContent="Saved ✓";
@@ -2163,7 +2215,8 @@ function renderLogin(){
                 ?{username:firebaseEmail,email:firebaseEmail,role:userRecord.role||"user",ownerId:userRecord.ownerId||"",logAccess:userRecord.logAccess||false,orgId}
                 :{username:firebaseEmail,email:firebaseEmail,role:"user",ownerId:"",logAccess:false,orgId};
               const existing=S.accounts.find(a=>a.username.toLowerCase()===u.username.toLowerCase()&&a.orgId===orgId);
-              setState({user:u,orgId,orgName:orgInfo?.name||orgId,userOrgIds:orgIds,accounts:existing?S.accounts:[...S.accounts,u],addAccountMode:false,previousUser:null,showAccountMenu:false});
+              const savedActiveInv=localStorage.getItem(window.activeInvKey(firebaseEmail))||u.ownerId||null;
+              setState({user:u,orgId,orgName:orgInfo?.name||orgId,userOrgIds:orgIds,accounts:existing?S.accounts:[...S.accounts,u],addAccountMode:false,previousUser:null,showAccountMenu:false,activeInventoryId:savedActiveInv});
               loadData();
               return;
             }
@@ -2533,7 +2586,16 @@ function renderApp(){
   // Separate active and used items
   const activeItems=items.filter(i=>i.status!=="used");
   const usedItems=items.filter(i=>i.status==="used");
-  const visActiveItems=isAdmin?activeItems:activeItems.filter(i=>i.ownerId===user.ownerId);
+  // Compute full-access inventory IDs for non-admin users
+  const _curUserRec=!isAdmin?S.users.find(function(u){return u.username===user.username;}):null;
+  const _curUserPerms=_curUserRec?(_curUserRec.inventoryPermissions||{}):{};
+  const fullAccessInvIds=isAdmin?[]:[user.ownerId].concat(
+    (_curUserRec?(_curUserRec.viewableOwners||[]):[]).filter(function(id){return _curUserPerms[id]!=="view";})
+  ).filter(Boolean);
+  const viewOnlyInvIds=isAdmin?[]:(_curUserRec?(_curUserRec.viewableOwners||[]):[]).filter(function(id){return _curUserPerms[id]==="view";});
+  // Active inventory: persisted in localStorage, defaults to ownerId
+  const activeInvId=S.activeInventoryId||user.ownerId;
+  const visActiveItems=isAdmin?activeItems:activeItems.filter(i=>i.ownerId===activeInvId);
   const visUsedItems=isAdmin?usedItems:usedItems.filter(i=>i.usedBy===user.username);
   const visOwners=isAdmin?owners.filter(o=>o.id!=="USED"):owners.filter(o=>o.id===user.ownerId);
   const expSoon=visActiveItems.filter(i=>{if(!i.expDate)return false;const d=(new Date(i.expDate)-Date.now())/86400000;return d>=0&&d<=(S.expiryWarnDays||30);});
@@ -2622,6 +2684,50 @@ function renderApp(){
     const endBtn=el("button",{style:{background:"none",border:"none",color:"#6366f1",fontSize:"13px",fontWeight:"600"}},"End");
     endBtn.onclick=()=>setState({activeOrder:null,scanMode:null});
     banner.appendChild(endBtn);wrap.appendChild(banner);
+  }
+
+  // INVENTORY SELECTOR — shown for non-admin users with 2+ full-access inventories
+  if(!isAdmin&&fullAccessInvIds.length>1){
+    const selBand=el("div",{class:"app-band",style:{padding:"6px 16px 0",background:"#f1f5f9"}});
+    const activeOwner=owners.find(function(o){return o.id===activeInvId;});
+    const selBtn=document.createElement("button");
+    selBtn.style.cssText="display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:20px;border:1px solid #6366f133;background:#6366f110;color:#6366f1;font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Sans',inherit;";
+    selBtn.innerHTML="<span>📦</span><span style='max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+(activeOwner?activeOwner.name:"My Inventory")+"</span><span style='font-size:10px'>▾</span>";
+    // Dropdown
+    let invDropOpen=false;
+    const invDrop=document.createElement("div");
+    invDrop.style.cssText="display:none;position:absolute;top:calc(100% + 4px);left:0;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.12);z-index:200;min-width:200px;overflow:hidden;";
+    fullAccessInvIds.forEach(function(invId){
+      const inv=owners.find(function(o){return o.id===invId;});
+      if(!inv) return;
+      const opt=document.createElement("button");
+      opt.style.cssText="width:100%;padding:11px 14px;border:none;background:"+(invId===activeInvId?"#6366f110":"#ffffff")+";color:"+(invId===activeInvId?"#6366f1":"#0f172a")+";font-size:13px;font-weight:"+(invId===activeInvId?"700":"500")+";text-align:left;cursor:pointer;display:flex;align-items:center;gap:8px;font-family:'DM Sans',inherit;";
+      opt.innerHTML=(invId===activeInvId?"<span>✓</span> ":"<span style='opacity:0'>✓</span> ")+(inv.type==="person"?"👤":"🗄")+" "+inv.name;
+      opt.onclick=function(){
+        localStorage.setItem(window.activeInvKey(user.username),invId);
+        invDrop.style.display="none";invDropOpen=false;
+        setState({activeInventoryId:invId});
+      };
+      invDrop.appendChild(opt);
+    });
+    const selWrap=document.createElement("div");
+    selWrap.style.cssText="position:relative;display:inline-block;";
+    selBtn.onclick=function(e){
+      e.stopPropagation();
+      invDropOpen=!invDropOpen;
+      invDrop.style.display=invDropOpen?"block":"none";
+      if(invDropOpen){
+        setTimeout(function(){
+          document.addEventListener("click",function closeInvDrop(){
+            invDrop.style.display="none";invDropOpen=false;
+            document.removeEventListener("click",closeInvDrop);
+          });
+        },0);
+      }
+    };
+    selWrap.appendChild(selBtn);selWrap.appendChild(invDrop);
+    selBand.appendChild(selWrap);
+    wrap.appendChild(selBand);
   }
 
   // ACTION BAR
@@ -2788,9 +2894,9 @@ function renderApp(){
         const summaryTitle=document.createElement("p");
         summaryTitle.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin:0 0 10px;";
         if(!isAdmin){
-          // Regular users always see their own inventory count label
-          const userOwner=owners.find(o=>o.id===user.ownerId);
-          summaryTitle.textContent="Count — "+(userOwner?userOwner.name:user.username);
+          // Show active inventory name in count label
+          const activeOwnerForCount=owners.find(o=>o.id===activeInvId);
+          summaryTitle.textContent="Count — "+(activeOwnerForCount?activeOwnerForCount.name:user.username);
         } else {
           summaryTitle.textContent=selectedOwner?"Count — "+selectedOwner.name:"Count — All Inventories";
         }
@@ -2820,16 +2926,19 @@ function renderApp(){
     }
     if(displayItems.length===0)content.appendChild(el("p",{style:{color:"#334155",textAlign:"center",fontSize:"13px",marginTop:"30px"}},"No active items"));
 
-    // Show viewable inventories for non-admin users (read-only)
+    // Show viewable inventories for non-admin users (all inventories not currently active)
     if(!isAdmin){
       const viewableOwners=S.users.find(u=>u.username===user.username)?.viewableOwners||[];
-      if(viewableOwners.length>0){
+      // Also show full-access inventories that aren't the active one
+      const otherFullIds=fullAccessInvIds.filter(function(id){return id!==activeInvId&&id!==user.ownerId;});
+      const allOtherIds=[...new Set([...otherFullIds,...viewableOwners])].filter(function(id){return id!==activeInvId;});
+      if(allOtherIds.length>0){
         const divider=document.createElement("div");
         divider.style.cssText="margin:20px 0 12px;border-top:1px solid #e2e8f0;padding-top:16px;";
-        divider.innerHTML="<p style='color:#64748b;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin:0 0 12px'>Viewable Inventories</p>";
+        divider.innerHTML="<p style='color:#64748b;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin:0 0 12px'>Other Inventories</p>";
         content.appendChild(divider);
 
-        viewableOwners.forEach(function(ownerId){
+        allOtherIds.forEach(function(ownerId){
           const viewOwner=owners.find(o=>o.id===ownerId);
           if(!viewOwner) return;
 
@@ -2840,7 +2949,9 @@ function renderApp(){
           const ownerTitle=document.createElement("p");
           ownerTitle.style.cssText="color:#64748b;font-size:12px;font-weight:600;margin:0 0 8px;";
           const icon=viewOwner.type==="person"?"👤":"🗄";
-          ownerTitle.textContent=icon+" "+viewOwner.name+" ("+ownerItems.length+" items)";
+          const isViewOnly=viewOnlyInvIds.includes(ownerId);
+          const accessLabel=isViewOnly?" · 👁 View Only":" · ✓ Full Access";
+          ownerTitle.textContent=icon+" "+viewOwner.name+" ("+ownerItems.length+" items)"+accessLabel;
           ownerSection.appendChild(ownerTitle);
 
           if(ownerItems.length===0){
