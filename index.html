@@ -384,6 +384,7 @@ const S = {
   pendingInviteToken:null, // token from ?invite= URL param
   showInviteModal:false,   // send-invite modal open
   showItemQR:null,         // item whose QR code is being shown
+  userOrgIds:[],           // all org IDs this user belongs to (multi-org support)
 };
 
 function setState(u){Object.assign(S,u);render();}
@@ -878,7 +879,10 @@ async function createOrg(orgName, adminEmail){
   const orgId=slug+"-"+Math.random().toString(36).substr(2,4);
   await window.fsSet("orgs",orgId,{name:orgName,createdBy:adminEmail,createdAt:new Date().toISOString()});
   await window.fsSet("orgs/"+orgId+"/users",adminEmail,{role:"admin",ownerId:"",viewableOwners:[]});
-  await window.fsSet("userOrgs",adminEmail,{orgId});
+  // Append to user's org list (backward-compatible with old {orgId} format)
+  const existingUO=await window.fsGetOne("userOrgs",adminEmail)||{};
+  const currentOrgIds=existingUO.orgIds||(existingUO.orgId?[existingUO.orgId]:[]);
+  await window.fsSet("userOrgs",adminEmail,{orgIds:[...new Set([...currentOrgIds,orgId])]});
   // Default inventory pool every new org starts with
   await window.fsSet("orgs/"+orgId+"/owners","unclaimed",{id:"unclaimed",name:"Unclaimed",type:"pool"});
   return {orgId,orgName};
@@ -938,7 +942,10 @@ async function acceptInviteByToken(token,userEmail){
     :(userEmail.split("@")[0]+"-"+Math.random().toString(36).substr(2,4));
   const userData={role:invite.role||"user",logAccess:invite.logAccess||false,ownerId:newOwnerId,viewableOwners:[]};
   await window.fsSet("orgs/"+orgId+"/users",userEmail,userData);
-  await window.fsSet("userOrgs",userEmail,{orgId});
+  // Append to user's org list (backward-compatible with old {orgId} format)
+  const existingUO2=await window.fsGetOne("userOrgs",userEmail)||{};
+  const currentOrgIds2=existingUO2.orgIds||(existingUO2.orgId?[existingUO2.orgId]:[]);
+  await window.fsSet("userOrgs",userEmail,{orgIds:[...new Set([...currentOrgIds2,orgId])]});
   // Create a new owner record if they get their own inventory space
   if(invite.inventoryMode==="new"){
     const ownerName=invite.inventoryName||userEmail.split("@")[0];
@@ -986,7 +993,8 @@ async function sendInviteEmail(toEmail,inviteLink,role,logAccess){
 function renderOnboarding(){
   const {user}=S;
   // If an invite token arrived via URL, go straight to invite acceptance
-  let mode=S.pendingInviteToken?"invite":null; // "create" | "join" | "invite"
+  // If user has multiple orgs and no org selected yet, show org picker
+  let mode=S.pendingInviteToken?"invite":(S.userOrgIds&&S.userOrgIds.length>1&&!S.orgId?"orgPicker":null); // "create" | "join" | "invite" | "orgPicker"
   let orgNameVal="", codeVal="";
 
   const page=document.createElement("div");
@@ -1031,12 +1039,88 @@ function renderOnboarding(){
       outBtn.onclick=function(){if(window.firebaseSignOut)window.firebaseSignOut();setState({user:null,orgId:null,accounts:[],tab:"dashboard"});};
       card.appendChild(outBtn);
 
+    } else if(mode==="orgPicker"){
+      // ── ORG PICKER ──
+      const hdr=document.createElement("div");
+      hdr.style.cssText="text-align:center;margin-bottom:20px;";
+      const t=document.createElement("h2");
+      t.style.cssText="color:#0f172a;font-size:18px;font-weight:700;margin:0 0 6px;";
+      t.textContent="Choose an Organization";
+      const sub=document.createElement("p");
+      sub.style.cssText="color:#64748b;font-size:13px;margin:0;";
+      sub.textContent="You belong to "+S.userOrgIds.length+" organizations. Which one do you want to open?";
+      hdr.appendChild(t);hdr.appendChild(sub);
+      card.appendChild(hdr);
+
+      // Container for org cards (filled async)
+      const orgList=document.createElement("div");
+      orgList.style.cssText="margin-bottom:16px;";
+      orgList.innerHTML="<div style='text-align:center;color:#94a3b8;font-size:13px;padding:16px'>Loading…</div>";
+      card.appendChild(orgList);
+
+      // Load all org details in parallel
+      (async function(){
+        try{
+          const results=await Promise.all(S.userOrgIds.map(async function(oid){
+            let orgInfo=null,userRecord=null;
+            try{orgInfo=await window.fsGetOne("orgs",oid);}catch(e){}
+            try{userRecord=await window.fsGetOne("orgs/"+oid+"/users",user.email);}catch(e){}
+            return {orgId:oid,orgName:orgInfo?orgInfo.name:oid,role:userRecord?userRecord.role||"user":"user",userRecord};
+          }));
+          orgList.innerHTML="";
+          results.forEach(function(r){
+            const btn=document.createElement("button");
+            btn.style.cssText="width:100%;padding:16px;border-radius:16px;border:1px solid #e2e8f0;background:#ffffff;color:#0f172a;font-weight:600;font-size:14px;display:flex;align-items:center;gap:14px;margin-bottom:10px;cursor:pointer;text-align:left;font-family:'DM Sans',inherit;";
+            const icon=r.role==="admin"?"👑":"👤";
+            btn.innerHTML="<span style='font-size:28px'>🏢</span><div style='flex:1'><div style='font-weight:700;font-size:15px;color:#0f172a'>"+r.orgName+"</div><div style='font-size:12px;color:#64748b;margin-top:2px'>"+icon+" "+r.role.charAt(0).toUpperCase()+r.role.slice(1)+"</div></div><span style='color:#94a3b8;font-size:16px'>›</span>";
+            btn.onmouseenter=function(){this.style.borderColor="#6366f1";this.style.background="#6366f108";};
+            btn.onmouseleave=function(){this.style.borderColor="#e2e8f0";this.style.background="#ffffff";};
+            btn.onclick=async function(){
+              btn.style.opacity="0.6";btn.style.pointerEvents="none";
+              orgList.querySelectorAll("button").forEach(function(b){b.style.pointerEvents="none";});
+              const u={...S.user,role:r.role,ownerId:r.userRecord?r.userRecord.ownerId||"":"",logAccess:r.userRecord?r.userRecord.logAccess||false:false};
+              const existing=S.accounts.find(function(a){return a.username.toLowerCase()===u.username.toLowerCase();});
+              setState({user:u,orgId:r.orgId,orgName:r.orgName,accounts:existing?S.accounts:[...S.accounts,u],showAccountMenu:false});
+              loadData();
+            };
+            orgList.appendChild(btn);
+          });
+        }catch(e){
+          orgList.innerHTML="<p style='color:#f87171;font-size:13px;text-align:center'>Error loading organizations</p>";
+        }
+      })();
+
+      // Divider
+      const div=document.createElement("div");
+      div.style.cssText="height:1px;background:#e2e8f0;margin:4px 0 16px;";
+      card.appendChild(div);
+
+      // Join another org button
+      const joinBtn=document.createElement("button");
+      joinBtn.style.cssText="width:100%;padding:13px;border-radius:16px;border:1px solid #e2e8f0;background:transparent;color:#6366f1;font-weight:600;font-size:14px;cursor:pointer;margin-bottom:8px;font-family:'DM Sans',inherit;";
+      joinBtn.textContent="🔗 Join Another Organization";
+      joinBtn.onclick=function(){mode="join";rebuild();};
+      card.appendChild(joinBtn);
+
+      // Create new org button
+      const createBtn=document.createElement("button");
+      createBtn.style.cssText="width:100%;padding:13px;border-radius:16px;border:1px solid #e2e8f0;background:transparent;color:#64748b;font-weight:600;font-size:14px;cursor:pointer;margin-bottom:8px;font-family:'DM Sans',inherit;";
+      createBtn.textContent="🏢 Create New Organization";
+      createBtn.onclick=function(){mode="create";rebuild();};
+      card.appendChild(createBtn);
+
+      const outBtn=document.createElement("button");
+      outBtn.style.cssText="width:100%;padding:12px;border-radius:16px;border:none;background:transparent;color:#94a3b8;font-size:13px;cursor:pointer;font-family:'DM Sans',inherit;";
+      outBtn.textContent="Sign out";
+      outBtn.onclick=function(){if(window.firebaseSignOut)window.firebaseSignOut();setState({user:null,orgId:null,userOrgIds:[],accounts:[],tab:"dashboard"});};
+      card.appendChild(outBtn);
+
     } else if(mode==="create"){
       const hdr=document.createElement("div");
       hdr.style.cssText="display:flex;align-items:center;gap:10px;margin-bottom:20px;";
       const back=document.createElement("button");
       back.style.cssText="background:none;border:none;color:#64748b;font-size:20px;cursor:pointer;padding:0;line-height:1;";
-      back.textContent="←";back.onclick=function(){mode=null;rebuild();};
+      back.textContent="←";back.onclick=function(){mode=S.userOrgIds&&S.userOrgIds.length>1?"orgPicker":null;rebuild();};
       hdr.appendChild(back);
       const t=document.createElement("h2");
       t.style.cssText="color:#0f172a;font-size:18px;font-weight:700;margin:0;";
@@ -1067,7 +1151,8 @@ function renderOnboarding(){
         if(!orgNameVal.trim()){errDiv.innerHTML="<p style='color:#f87171;font-size:13px;text-align:center;margin:0'>Enter your organization name</p>";return;}
         btn.textContent="Creating…";btn.disabled=true;
         createOrg(orgNameVal.trim(), user.email).then(function(result){
-          setState({orgId:result.orgId,orgName:result.orgName,user:{...S.user,role:"admin"}});
+          const newOrgIds=[...new Set([...(S.userOrgIds||[]),result.orgId])];
+          setState({orgId:result.orgId,orgName:result.orgName,user:{...S.user,role:"admin"},userOrgIds:newOrgIds});
           loadData();
           showToast("✅ Organization created!");
         }).catch(function(e){errDiv.innerHTML="<p style='color:#f87171;font-size:13px;text-align:center;margin:0'>"+e.message+"</p>";btn.textContent="Create Organization →";btn.disabled=false;});
@@ -1079,7 +1164,7 @@ function renderOnboarding(){
       hdr.style.cssText="display:flex;align-items:center;gap:10px;margin-bottom:20px;";
       const back=document.createElement("button");
       back.style.cssText="background:none;border:none;color:#64748b;font-size:20px;cursor:pointer;padding:0;line-height:1;";
-      back.textContent="←";back.onclick=function(){mode=null;rebuild();};
+      back.textContent="←";back.onclick=function(){mode=S.userOrgIds&&S.userOrgIds.length>1?"orgPicker":null;rebuild();};
       hdr.appendChild(back);
       const t=document.createElement("h2");
       t.style.cssText="color:#0f172a;font-size:18px;font-weight:700;margin:0;";
@@ -1158,10 +1243,12 @@ function renderOnboarding(){
               .then(function(result){
                 // Clear the token from the URL bar
                 window.history.replaceState({},"",window.location.pathname);
+                const updatedOrgIds=[...new Set([...(S.userOrgIds||[]),result.orgId])];
                 setState({
                   orgId:result.orgId,orgName:result.orgName,
                   user:{...S.user,role:result.userData.role,ownerId:result.userData.ownerId,logAccess:result.userData.logAccess},
-                  pendingInviteToken:null
+                  pendingInviteToken:null,
+                  userOrgIds:updatedOrgIds
                 });
                 loadData();
                 showToast("🎉 Welcome to "+result.orgName+"!");
@@ -2035,27 +2122,35 @@ function renderLogin(){
             await fsWaitForReady();
             let userOrgData=null;
             try{userOrgData=await window.fsGetOne("userOrgs",firebaseEmail);}catch(e){}
-            if(!userOrgData||!userOrgData.orgId){
-              const u={username:firebaseEmail,email:firebaseEmail,role:"user",ownerId:""};
-              const savedTheme=localStorage.getItem(window.themeKey(firebaseEmail));
-              if(savedTheme){document.documentElement.setAttribute("data-theme",savedTheme);}
-              const existing=S.accounts.find(a=>a.username.toLowerCase()===u.username.toLowerCase());
-              setState({user:u,orgId:null,orgName:null,accounts:existing?S.accounts:[...S.accounts,u],showAccountMenu:false});
-              return;
-            }
-            const orgId=userOrgData.orgId;
-            let userRecord=null,orgInfo=null;
-            try{userRecord=await window.fsGetOne("orgs/"+orgId+"/users",firebaseEmail);}catch(e){}
-            try{orgInfo=await window.fsGetOne("orgs",orgId);}catch(e){}
-            const u=userRecord
-              ?{username:firebaseEmail,email:firebaseEmail,role:userRecord.role||"user",ownerId:userRecord.ownerId||"",logAccess:userRecord.logAccess||false}
-              :{username:firebaseEmail,email:firebaseEmail,role:"user",ownerId:"",logAccess:false};
-            // Restore this user's saved theme preference
+            // Support both old {orgId} format and new {orgIds:[...]} format
+            const orgIds=userOrgData?.orgIds||(userOrgData?.orgId?[userOrgData.orgId]:[]);
             const savedTheme=localStorage.getItem(window.themeKey(firebaseEmail));
             if(savedTheme){document.documentElement.setAttribute("data-theme",savedTheme);}
-            const existing=S.accounts.find(a=>a.username.toLowerCase()===u.username.toLowerCase());
-            setState({user:u,orgId,orgName:orgInfo?.name||orgId,accounts:existing?S.accounts:[...S.accounts,u],showAccountMenu:false});
-            loadData();
+            if(orgIds.length===0){
+              // No org yet — go to onboarding
+              const u={username:firebaseEmail,email:firebaseEmail,role:"user",ownerId:""};
+              const existing=S.accounts.find(a=>a.username.toLowerCase()===u.username.toLowerCase());
+              setState({user:u,orgId:null,orgName:null,userOrgIds:[],accounts:existing?S.accounts:[...S.accounts,u],showAccountMenu:false});
+              return;
+            }
+            if(orgIds.length===1){
+              // Single org — load it directly (original behavior)
+              const orgId=orgIds[0];
+              let userRecord=null,orgInfo=null;
+              try{userRecord=await window.fsGetOne("orgs/"+orgId+"/users",firebaseEmail);}catch(e){}
+              try{orgInfo=await window.fsGetOne("orgs",orgId);}catch(e){}
+              const u=userRecord
+                ?{username:firebaseEmail,email:firebaseEmail,role:userRecord.role||"user",ownerId:userRecord.ownerId||"",logAccess:userRecord.logAccess||false}
+                :{username:firebaseEmail,email:firebaseEmail,role:"user",ownerId:"",logAccess:false};
+              const existing=S.accounts.find(a=>a.username.toLowerCase()===u.username.toLowerCase());
+              setState({user:u,orgId,orgName:orgInfo?.name||orgId,userOrgIds:orgIds,accounts:existing?S.accounts:[...S.accounts,u],showAccountMenu:false});
+              loadData();
+            } else {
+              // Multiple orgs — show org picker
+              const u={username:firebaseEmail,email:firebaseEmail,role:"user",ownerId:""};
+              const existing=S.accounts.find(a=>a.username.toLowerCase()===u.username.toLowerCase());
+              setState({user:u,orgId:null,orgName:null,userOrgIds:orgIds,accounts:existing?S.accounts:[...S.accounts,u],showAccountMenu:false});
+            }
           })
           .catch(function(err){
             let msg="Incorrect email or password";
@@ -2455,6 +2550,14 @@ function renderApp(){
 
     // Divider
     menu.appendChild(el("div",{style:{height:"1px",background:"#e2e8f0",margin:"6px 0"}}));
+
+    // Switch org button — only shown if user belongs to multiple orgs
+    if(S.userOrgIds&&S.userOrgIds.length>1){
+      const switchOrgBtn=el("button",{style:{width:"100%",padding:"10px 12px",borderRadius:"8px",border:"none",background:"transparent",color:"#6366f1",fontSize:"13px",fontWeight:"600",display:"flex",alignItems:"center",gap:"8px",cursor:"pointer"}});
+      switchOrgBtn.innerHTML=`<span>🏢</span> Switch Organization`;
+      switchOrgBtn.onclick=()=>setState({orgId:null,orgName:null,showAccountMenu:false,tab:"dashboard"});
+      menu.appendChild(switchOrgBtn);
+    }
 
     // Add account button
     const addBtn=el("button",{style:{width:"100%",padding:"10px 12px",borderRadius:"8px",border:"none",background:"transparent",color:"#22c55e",fontSize:"13px",fontWeight:"600",display:"flex",alignItems:"center",gap:"8px",cursor:"pointer"}});
