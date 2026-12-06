@@ -1847,9 +1847,10 @@ function renderSettings(){
     inner.appendChild(makeAccordion("👥 Team Members",(S.users||[]).length,uCard,false));
 
     // ── PENDING INVITES ACCORDION ──
-    if((S.invites||[]).length>0){
+    const pendingInvitesOnly=(S.invites||[]).filter(function(i){return i.status==="pending"&&new Date(i.expiresAt).getTime()>Date.now();});
+    if(pendingInvitesOnly.length>0){
       const invCard=document.createElement("div");
-      S.invites.forEach(function(inv){
+      pendingInvitesOnly.forEach(function(inv){
         const row=document.createElement("div");
         row.style.cssText="display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f1f5f9;";
         const info=document.createElement("div");
@@ -1868,7 +1869,7 @@ function renderSettings(){
         row.appendChild(info);row.appendChild(revokeBtn);
         invCard.appendChild(row);
       });
-      inner.appendChild(makeAccordion("✉️ Pending Invites",S.invites.length,invCard,false));
+      inner.appendChild(makeAccordion("✉️ Pending Invites",pendingInvitesOnly.length,invCard,false));
     }
   }
 
