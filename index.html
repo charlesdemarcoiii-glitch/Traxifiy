@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612061945 -->
+<!DOCTYPE html><!-- Traxify v202612062000 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -569,34 +569,40 @@ async function submitCheckin(barcode,name,type,expDate,ownerId,note){
 }
 
 async function submitMultiCheckin(){
-  const {multiDetails,multiCodes,user,owners,activeOrder}=S;
-  if(!multiDetails){showToast("No item details — start over","err");return;}
-  if(!multiCodes||multiCodes.length===0){showToast("No codes scanned","err");return;}
+  if(multiCheckinInProgress)return;
+  multiCheckinInProgress=true;
+  const {multiDetails,multiCodes,user,owners}=S;
+  if(!multiDetails){showToast("No item details — start over","err");multiCheckinInProgress=false;return;}
+  // Filter out any blank/invalid barcodes that may have snuck in
+  const validCodes=(multiCodes||[]).filter(b=>b&&b.trim());
+  if(validCodes.length===0){showToast("No codes scanned","err");multiCheckinInProgress=false;return;}
   setState({loading:true,showMultiConfirm:false});
   const pool=owners.find(o=>o.id.toUpperCase()==="POOL"||o.type==="pool")||owners[0];
-  if(!pool){showToast("No pool/storage owner found — add one in Users first","err");setState({loading:false});return;}
+  if(!pool){showToast("No pool/storage owner found — add one in Users first","err");setState({loading:false});multiCheckinInProgress=false;return;}
   const now=new Date().toISOString();
   try{
     // Batch commit for items only (atomic — all items or none)
-    // Logs are written separately fire-and-forget, matching single-scan behaviour,
-    // so a log permission issue never blocks the check-in itself.
+    // Logs written separately fire-and-forget so a log permission issue
+    // never blocks the check-in itself (matches single-scan behaviour).
     const batch=writeBatch(db);
-    for(const barcode of multiCodes){
+    for(const barcode of validCodes){
       const itemRef=doc(db,oc("items"),barcode);
       batch.set(itemRef,{barcode,name:multiDetails.name,type:multiDetails.type,expDate:multiDetails.expDate,ownerId:pool.id,status:"active",addedAt:now,usedBy:"",note:""});
     }
     await batch.commit();
-    // Write logs after items are confirmed written
-    for(const barcode of multiCodes){
+    for(const barcode of validCodes){
       addLog({ts:now,action:"CHECK_IN",barcode,itemName:multiDetails.name,from:"",to:pool.name,user:user.username});
     }
-    showToast(`✅ ${multiCodes.length} items checked in to ${pool.name}`);
+    showToast(`✅ ${validCodes.length} items checked in to ${pool.name}`);
     setState({multiMode:false,multiDetails:null,multiCodes:[],showMultiDetails:false,showMultiScan:false,showMultiConfirm:false,activeOrder:null,scanMode:null});
     await loadData();
   }catch(e){
     console.error("submitMultiCheckin failed:",e);
-    showToast("Write failed: "+e.message,"err");
+    // Show Firebase error code (e.g. "permission-denied") plus message
+    showToast("Write failed ["+(e.code||"unknown")+"]: "+e.message,"err");
     setState({loading:false});
+  }finally{
+    multiCheckinInProgress=false;
   }
 }
 
@@ -664,6 +670,7 @@ async function submitOrderCreate(orderQR, itemBarcodes, orderName){
 }
 
 let orderReceiveInProgress = false;
+let multiCheckinInProgress = false;
 async function submitOrderReceive(orderQR, toOwnerId){
   if(orderReceiveInProgress){return;}
   orderReceiveInProgress = true;
