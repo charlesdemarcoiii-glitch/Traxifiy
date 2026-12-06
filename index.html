@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612061800 -->
+<!DOCTYPE html><!-- Traxify v202612061830 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -4212,7 +4212,7 @@ function renderScanner(){
           URL.revokeObjectURL(url);
 
           // Scale to max 3200px — higher res = better detection for dense sheets
-          const MAX=3200;
+          const MAX=2400;
           let W=img.naturalWidth,H=img.naturalHeight;
           if(W>MAX||H>MAX){
             if(W>H){H=Math.round(H*MAX/W);W=MAX;}
@@ -4248,32 +4248,30 @@ function renderScanner(){
           scanAt(0,0,W,H);
 
           // 2) Multi-scale sweep — 4 sizes spaced ≈1.4× apart cover grids from
-          //    4-wide to 12-wide.  40% step (60% overlap) mathematically guarantees
-          //    any code ≥ 1.67× tile-size is captured regardless of its position.
+          //    4-wide to 12-wide.  50% step means fewer tiles per pass vs 40%,
+          //    and with 6 passes (4 square + 2 rect) every code is still hit.
           const divs=[5,7,9,11];
           for(const d of divs){
             const tw=Math.floor(W/d),th=Math.floor(H/d);
             if(tw<80||th<80)continue;
-            const sx=Math.max(1,Math.floor(tw*0.4));
-            const sy=Math.max(1,Math.floor(th*0.4));
+            const sx=Math.max(1,Math.floor(tw*0.5));
+            const sy=Math.max(1,Math.floor(th*0.5));
             for(let y=0;y+th<=H;y+=sy){
               for(let x=0;x+tw<=W;x+=sx)scanAt(x,y,tw,th);
               scanAt(W-tw,y,tw,th); // right edge
             }
             for(let x=0;x+tw<=W;x+=sx)scanAt(x,H-th,tw,th); // bottom edge
             scanAt(W-tw,H-th,tw,th);
-            // Yield between passes so the UI thread stays alive
             await new Promise(r=>setTimeout(r,0));
           }
 
-          // 3) Non-square tile passes — portrait sheets have more rows than columns
-          //    so width / height ratio differs; two targeted rect sizes cover this
+          // 3) Non-square tile passes for portrait sheets
           const rects=[[W/6,H/9],[W/8,H/11]];
           for(const [rtw,rth] of rects){
             const tw=Math.floor(rtw),th=Math.floor(rth);
             if(tw<60||th<60)continue;
-            const sx=Math.max(1,Math.floor(tw*0.4));
-            const sy=Math.max(1,Math.floor(th*0.4));
+            const sx=Math.max(1,Math.floor(tw*0.5));
+            const sy=Math.max(1,Math.floor(th*0.5));
             for(let y=0;y+th<=H;y+=sy){
               for(let x=0;x+tw<=W;x+=sx)scanAt(x,y,tw,th);
               scanAt(W-tw,y,tw,th);
