@@ -741,17 +741,20 @@ function handleScan(barcode){
 }
 
 // ── SCANNER ───────────────────────────────────────────────────────────────────
-let scanStream=null,scanInterval=null,scanActive=false;
+let scanStream=null,scanInterval=null,scanActive=false,scanReqId=0;
 function startScanner(){
   scanActive=true;
+  const myReq=++scanReqId;
   const video=document.getElementById("scan-video");
   const canvas=document.getElementById("scan-canvas");
   const status=document.getElementById("scan-status");
   if(!video||!canvas)return;
+  // Stop any lingering stream before requesting a new one (handles rapid re-renders)
+  if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null;}
   navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1280},height:{ideal:720}}})
     .then(stream=>{
-      // If stopScanner() was called before this promise resolved, kill the stream immediately
-      if(!scanActive){
+      // If stopScanner() was called, or a newer startScanner() fired, kill this stale stream
+      if(!scanActive||myReq!==scanReqId){
         stream.getTracks().forEach(t=>t.stop());
         return;
       }
