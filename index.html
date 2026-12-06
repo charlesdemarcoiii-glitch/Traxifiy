@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202608201639 -->
+<!DOCTYPE html><!-- Traxify v202612060900 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -390,6 +390,7 @@ const S = {
   addAccountMode:false,    // true when "Add Account" is tapped — shows sign-in only
   previousUser:null,       // restored if add-account is cancelled
   activeInventoryId:null,  // which inventory scans/check-ins go to (persisted in localStorage)
+  showProfileSetup:false,  // true on first login — prompts user to complete their profile
 };
 
 function setState(u){Object.assign(S,u);render();}
@@ -427,7 +428,7 @@ async function loadData(){
       owners:owners.map(o=>({id:o._id||o.id,name:o.name,type:o.type})),
       items:items.map(i=>({barcode:i._id||i.barcode,name:i.name,type:i.type,expDate:i.expDate,ownerId:i.ownerId,status:i.status||"active",addedAt:i.addedAt,usedBy:i.usedBy||"",note:i.note||""})),
       log:log.map(l=>({ts:l.ts,action:l.action,barcode:l.barcode,itemName:l.itemName,from:l.from,to:l.to,user:l.user})).sort((a,b)=>new Date(b.ts)-new Date(a.ts)),
-      users:users.map(u=>({username:u._id||u.username,role:u.role,ownerId:u.ownerId||"",viewableOwners:u.viewableOwners||[],logAccess:u.logAccess||false,inventoryPermissions:u.inventoryPermissions||{},canCheckin:u.canCheckin||false,canOrder:u.canOrder||false})),
+      users:users.map(u=>({username:u._id||u.username,role:u.role,ownerId:u.ownerId||"",viewableOwners:u.viewableOwners||[],logAccess:u.logAccess||false,inventoryPermissions:u.inventoryPermissions||{},canCheckin:u.canCheckin||false,canOrder:u.canOrder||false,firstName:u.firstName||"",lastName:u.lastName||"",phone:u.phone||"",jobTitle:u.jobTitle||"",profilePhoto:u.profilePhoto||""})),
       orders:orders.map(o=>({id:o._id||o.id,name:o.name,count:o.count,createdBy:o.createdBy,createdAt:o.createdAt,status:o.status,items:o.items||""})),
       facilities:(facilities||[]).map(f=>({id:f._id||f.id,name:f.name})),
       customItemNames:(itemNamesData||[]).map(n=>n.name).filter(Boolean),
@@ -437,6 +438,11 @@ async function loadData(){
       invites:(invitesData||[]).map(i=>({...i,token:i._id||i.token})),
       loading:false
     });
+    // First-login profile prompt: show if the current user has no firstName saved yet
+    const _curProfileRec=users.find(u=>(u._id||u.username)===S.user?.username);
+    if(S.user&&S.orgId&&!(_curProfileRec&&_curProfileRec.firstName)){
+      setState({showProfileSetup:true});
+    }
   }catch(e){console.error("Load failed:",e);showToast("Could not load data","err");setState({loading:false});}
 }
 
@@ -1318,6 +1324,134 @@ async function saveDefaultCheckinOwner(ownerId){
 }
 
 // ── SETTINGS PANEL ────────────────────────────────────────────────────────────
+// ── DISPLAY NAME HELPER ───────────────────────────────────────────────────────
+function displayName(usernameOrRec){
+  let rec=null;
+  if(typeof usernameOrRec==="object"&&usernameOrRec!==null){rec=usernameOrRec;}
+  else{rec=S.users.find(function(u){return u.username===usernameOrRec;});}
+  if(rec&&(rec.firstName||rec.lastName)){return [rec.firstName,rec.lastName].filter(Boolean).join(" ");}
+  return (rec&&(rec.username||rec.email))||usernameOrRec||"";
+}
+
+// ── PROFILE SETUP SCREEN ──────────────────────────────────────────────────────
+function renderProfileSetup(){
+  const page=document.createElement("div");
+  page.style.cssText="position:fixed;inset:0;z-index:2000;background:#f0f2f5;display:flex;align-items:center;justify-content:center;padding:24px 16px;overflow-y:auto;";
+
+  const card=document.createElement("div");
+  card.style.cssText="width:100%;max-width:420px;background:#fff;border-radius:24px;border:1px solid #e2e8f0;padding:32px 28px;box-shadow:0 4px 32px rgba(0,0,0,.1);";
+  page.appendChild(card);
+
+  // Header
+  const hdr=document.createElement("div");
+  hdr.style.cssText="text-align:center;margin-bottom:28px;";
+  hdr.innerHTML="<div style='font-size:40px;margin-bottom:10px'>👤</div>"
+    +"<h2 style='color:#0f172a;font-size:22px;font-weight:800;margin:0 0 6px'>Complete Your Profile</h2>"
+    +"<p style='color:#64748b;font-size:13px;margin:0;line-height:1.5'>Just a few details so your team knows who you are.</p>";
+  card.appendChild(hdr);
+
+  // Profile photo picker
+  let photoDataUrl="";
+  const photoWrap=document.createElement("div");
+  photoWrap.style.cssText="display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:22px;";
+  const photoCircle=document.createElement("div");
+  photoCircle.style.cssText="width:88px;height:88px;border-radius:50%;background:#6366f118;border:2px dashed #6366f1;display:flex;align-items:center;justify-content:center;font-size:36px;cursor:pointer;overflow:hidden;position:relative;";
+  photoCircle.innerHTML="<span id='photo-placeholder'>📷</span>";
+  const photoInput=document.createElement("input");
+  photoInput.type="file";photoInput.accept="image/*";photoInput.style.cssText="display:none;";
+  photoInput.onchange=function(){
+    const file=this.files&&this.files[0];
+    if(!file)return;
+    const reader=new FileReader();
+    reader.onload=function(e){
+      photoDataUrl=e.target.result;
+      photoCircle.innerHTML="";
+      const img=document.createElement("img");
+      img.src=photoDataUrl;
+      img.style.cssText="width:100%;height:100%;object-fit:cover;border-radius:50%;";
+      photoCircle.appendChild(img);
+    };
+    reader.readAsDataURL(file);
+  };
+  photoCircle.onclick=function(){photoInput.click();};
+  const photoHint=document.createElement("p");
+  photoHint.style.cssText="color:#64748b;font-size:11px;margin:0;";
+  photoHint.textContent="Tap to add a profile photo (optional)";
+  photoWrap.appendChild(photoCircle);
+  photoWrap.appendChild(photoInput);
+  photoWrap.appendChild(photoHint);
+  card.appendChild(photoWrap);
+
+  // Field factory
+  function mkField(label,placeholder,type,required){
+    const wrap=document.createElement("div");
+    wrap.style.cssText="margin-bottom:14px;";
+    const lbl=document.createElement("label");
+    lbl.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:5px;";
+    lbl.textContent=label+(required?" *":"");
+    const inp=document.createElement("input");
+    inp.type=type||"text";inp.placeholder=placeholder;
+    inp.style.cssText="width:100%;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:12px 14px;font-size:15px;font-family:'DM Sans',inherit;box-sizing:border-box;outline:none;";
+    inp.addEventListener("focus",function(){this.style.outline="2px solid #6366f1";this.style.outlineOffset="2px";});
+    inp.addEventListener("blur",function(){this.style.outline="none";});
+    wrap.appendChild(lbl);wrap.appendChild(inp);
+    return {wrap,inp};
+  }
+
+  const fFirst=mkField("First Name","First name","text",true);
+  const fLast=mkField("Last Name","Last name","text",true);
+  const fJob=mkField("Job Title","e.g. Sales Rep, Nurse, Manager","text",false);
+  const fPhone=mkField("Phone Number","e.g. +1 (555) 000-0000","tel",false);
+  card.appendChild(fFirst.wrap);card.appendChild(fLast.wrap);card.appendChild(fJob.wrap);card.appendChild(fPhone.wrap);
+
+  // Error div
+  const errDiv=document.createElement("div");
+  errDiv.style.cssText="min-height:20px;margin-bottom:8px;";
+  card.appendChild(errDiv);
+
+  // Save button
+  const saveBtn=document.createElement("button");
+  saveBtn.className="btn btn-primary";
+  saveBtn.textContent="Save Profile →";
+  saveBtn.style.marginTop="4px";
+  card.appendChild(saveBtn);
+
+  // Skip link
+  const skipLink=document.createElement("button");
+  skipLink.style.cssText="display:block;margin:12px auto 0;background:none;border:none;color:#94a3b8;font-size:13px;cursor:pointer;font-family:'DM Sans',inherit;";
+  skipLink.textContent="Skip for now";
+  skipLink.onclick=function(){setState({showProfileSetup:false});};
+  card.appendChild(skipLink);
+
+  saveBtn.onclick=async function(){
+    const firstName=fFirst.inp.value.trim();
+    const lastName=fLast.inp.value.trim();
+    if(!firstName||!lastName){
+      errDiv.innerHTML="<p style='color:#f87171;font-size:13px;text-align:center;margin:0'>⚠ First and last name are required</p>";
+      return;
+    }
+    saveBtn.textContent="Saving…";saveBtn.disabled=true;
+    const profileData={firstName,lastName,jobTitle:fJob.inp.value.trim(),phone:fPhone.inp.value.trim()};
+    if(photoDataUrl){
+      // Store compressed base64; truncate if over ~1 MB to stay within Firestore limits
+      profileData.profilePhoto=photoDataUrl.length>900000?photoDataUrl.substring(0,900000):photoDataUrl;
+    }
+    try{
+      await window.fsUpdate(oc("users"),S.user.username,profileData);
+      // Update local state
+      const updatedUsers=S.users.map(u=>u.username===S.user.username?{...u,...profileData}:u);
+      setState({users:updatedUsers,showProfileSetup:false});
+      showToast("✅ Profile saved!");
+    }catch(e){
+      console.error("Profile save failed:",e);
+      errDiv.innerHTML="<p style='color:#f87171;font-size:13px;text-align:center;margin:0'>⚠ Save failed — "+e.message+"</p>";
+      saveBtn.textContent="Save Profile →";saveBtn.disabled=false;
+    }
+  };
+
+  return page;
+}
+
 function renderSettings(){
   // Lock background scroll
   document.body.style.overflow="hidden";
@@ -1413,6 +1547,101 @@ function renderSettings(){
     applyTheme(next);
   };
   themeRow.appendChild(themeLeft);themeRow.appendChild(toggleWrap);inner.appendChild(themeRow);
+
+  // ── MY PROFILE ACCORDION ──
+  {
+    const profileBody=document.createElement("div");
+    profileBody.style.cssText="padding:16px;";
+
+    // Current user record from loaded users
+    const myRec=S.users.find(function(u){return u.username===(S.user&&S.user.username);})||{};
+    let pPhotoUrl=myRec.profilePhoto||"";
+
+    // Photo row
+    const photoRow=document.createElement("div");
+    photoRow.style.cssText="display:flex;align-items:center;gap:14px;margin-bottom:16px;";
+    const photoCircleS=document.createElement("div");
+    photoCircleS.style.cssText="width:64px;height:64px;border-radius:50%;background:#6366f118;border:2px dashed #6366f1;display:flex;align-items:center;justify-content:center;font-size:28px;cursor:pointer;overflow:hidden;flex-shrink:0;";
+    if(pPhotoUrl){
+      const pImg=document.createElement("img");
+      pImg.src=pPhotoUrl;pImg.style.cssText="width:100%;height:100%;object-fit:cover;border-radius:50%;";
+      photoCircleS.innerHTML="";photoCircleS.appendChild(pImg);
+    }else{photoCircleS.textContent="📷";}
+    const photoInputS=document.createElement("input");
+    photoInputS.type="file";photoInputS.accept="image/*";photoInputS.style.cssText="display:none;";
+    photoInputS.onchange=function(){
+      const file=this.files&&this.files[0];
+      if(!file)return;
+      const reader=new FileReader();
+      reader.onload=function(e){
+        pPhotoUrl=e.target.result;
+        photoCircleS.innerHTML="";
+        const img2=document.createElement("img");
+        img2.src=pPhotoUrl;img2.style.cssText="width:100%;height:100%;object-fit:cover;border-radius:50%;";
+        photoCircleS.appendChild(img2);
+      };
+      reader.readAsDataURL(file);
+    };
+    photoCircleS.onclick=function(){photoInputS.click();};
+    const photoMeta=document.createElement("div");
+    photoMeta.innerHTML="<div style='font-weight:700;font-size:14px;color:#0f172a'>"+(myRec.firstName||myRec.lastName?[myRec.firstName,myRec.lastName].filter(Boolean).join(" "):(S.user&&S.user.username)||"")+"</div>"
+      +"<div style='color:#6366f1;font-size:11px;font-weight:600;text-transform:uppercase;margin-top:2px'>"+(S.user&&S.user.role||"")+"</div>"
+      +"<div style='color:#64748b;font-size:12px;margin-top:4px;cursor:pointer' onclick='this.parentNode.parentNode.querySelector(\"input[type=file]\").click()'>Tap photo to change</div>";
+    photoRow.appendChild(photoCircleS);photoRow.appendChild(photoInputS);photoRow.appendChild(photoMeta);
+    profileBody.appendChild(photoRow);
+
+    // Profile fields
+    function mkPField(labelText,currentVal,placeholder,inputType){
+      const fwrap=document.createElement("div");
+      fwrap.style.cssText="margin-bottom:12px;";
+      const flbl=document.createElement("label");
+      flbl.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:5px;";
+      flbl.textContent=labelText;
+      const finp=document.createElement("input");
+      finp.type=inputType||"text";finp.placeholder=placeholder;finp.value=currentVal||"";
+      finp.style.cssText="width:100%;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:14px;color:#0f172a;padding:11px 14px;font-size:14px;font-family:'DM Sans',inherit;box-sizing:border-box;outline:none;";
+      fwrap.appendChild(flbl);fwrap.appendChild(finp);
+      return {fwrap,finp};
+    }
+    const pfFirst=mkPField("First Name",myRec.firstName,"First name");
+    const pfLast=mkPField("Last Name",myRec.lastName,"Last name");
+    const pfJob=mkPField("Job Title",myRec.jobTitle,"e.g. Sales Rep, Nurse, Manager");
+    const pfPhone=mkPField("Phone",myRec.phone,"e.g. +1 (555) 000-0000","tel");
+    profileBody.appendChild(pfFirst.fwrap);profileBody.appendChild(pfLast.fwrap);
+    profileBody.appendChild(pfJob.fwrap);profileBody.appendChild(pfPhone.fwrap);
+
+    // Error + save button
+    const pErrDiv=document.createElement("div");pErrDiv.style.cssText="min-height:18px;margin-bottom:6px;";
+    const pSaveBtn=document.createElement("button");
+    pSaveBtn.style.cssText="width:100%;padding:12px;border-radius:14px;border:none;background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;font-weight:700;font-size:14px;cursor:pointer;font-family:'DM Sans',inherit;";
+    pSaveBtn.textContent="Save Profile";
+    profileBody.appendChild(pErrDiv);profileBody.appendChild(pSaveBtn);
+
+    pSaveBtn.onclick=async function(){
+      const firstName=pfFirst.finp.value.trim();
+      const lastName=pfLast.finp.value.trim();
+      if(!firstName||!lastName){
+        pErrDiv.innerHTML="<p style='color:#f87171;font-size:12px;text-align:center;margin:0'>⚠ First and last name are required</p>";
+        return;
+      }
+      pSaveBtn.textContent="Saving…";pSaveBtn.disabled=true;
+      const profileData={firstName,lastName,jobTitle:pfJob.finp.value.trim(),phone:pfPhone.finp.value.trim()};
+      if(pPhotoUrl){profileData.profilePhoto=pPhotoUrl.length>900000?pPhotoUrl.substring(0,900000):pPhotoUrl;}
+      try{
+        await window.fsUpdate(oc("users"),S.user.username,profileData);
+        const updatedUsers=S.users.map(u=>u.username===S.user.username?{...u,...profileData}:u);
+        setState({users:updatedUsers});
+        showToast("✅ Profile updated!");
+        pSaveBtn.textContent="Saved ✓";
+        setTimeout(function(){pSaveBtn.textContent="Save Profile";pSaveBtn.disabled=false;},2000);
+      }catch(e){
+        pErrDiv.innerHTML="<p style='color:#f87171;font-size:12px;text-align:center;margin:0'>⚠ "+e.message+"</p>";
+        pSaveBtn.textContent="Save Profile";pSaveBtn.disabled=false;
+      }
+    };
+
+    inner.appendChild(makeAccordion("👤 My Profile",null,profileBody,false));
+  }
 
   // ── ORGANIZATION CARD ──
   const inviteCard=document.createElement("div");
@@ -1748,8 +1977,10 @@ function renderSettings(){
       const rowHdr=document.createElement("div");
       rowHdr.style.cssText="display:flex;align-items:center;justify-content:space-between;padding:11px 0;cursor:"+(isSelf?"default":"pointer")+";";
       const hLeft=document.createElement("div");
-      hLeft.innerHTML="<div style='color:#0f172a;font-size:13px;font-weight:700;word-break:break-all'>"+u.username
+      const _uDN=displayName(u.username);
+      hLeft.innerHTML="<div style='color:#0f172a;font-size:13px;font-weight:700;word-break:break-all'>"+_uDN
         +(isSelf?" <span style='color:#6366f1;font-size:10px;font-weight:600;background:#6366f111;border:1px solid #6366f122;border-radius:4px;padding:1px 5px'>You</span>":"")+"</div>"
+        +(_uDN!==u.username?"<div style='color:#94a3b8;font-size:10px;margin-top:1px'>"+u.username+"</div>":"")
         +"<div style='color:#64748b;font-size:11px;text-transform:capitalize;margin-top:2px'>"+u.role
         +(allAccess.length>0?" · "+allAccess.length+" inventor"+(allAccess.length===1?"y":"ies"):"")+"</div>";
       rowHdr.appendChild(hLeft);
@@ -1828,7 +2059,9 @@ function renderSettings(){
       if(u.canOrder)permsChips.push("🗃 Orders");
       if(u.logAccess)permsChips.push("📋 Log");
       const allInvAccess=[...new Set([u.ownerId,...(u.viewableOwners||[])].filter(Boolean))];
-      pH.innerHTML="<div style='color:#0f172a;font-size:13px;font-weight:700;word-break:break-all'>"+u.username+"</div>"
+      const _pDN=displayName(u.username);
+      pH.innerHTML="<div style='color:#0f172a;font-size:13px;font-weight:700;word-break:break-all'>"+_pDN+"</div>"
+        +(_pDN!==u.username?"<div style='color:#94a3b8;font-size:10px;margin-top:1px'>"+u.username+"</div>":"")
         +"<div style='color:#64748b;font-size:11px;margin-top:2px'>"+(allInvAccess.length)+" inventor"+(allInvAccess.length===1?"y":"ies")
         +(permsChips.length>0?" · "+permsChips.join(", "):"")+"</div>";
       const pChev=document.createElement("span");
@@ -2094,6 +2327,7 @@ function render(){
     app.appendChild(renderOnboarding());recolorDark();return;
   }
   app.appendChild(renderApp());
+  if(S.showProfileSetup)app.appendChild(renderProfileSetup());
   if(S.scanning){app.appendChild(renderScanner());setTimeout(startScanner,100);}
   if(S.showScanPrompt)app.appendChild(renderScanPrompt());
   if(S.showMultiDetails)app.appendChild(renderMultiDetails());
@@ -2660,7 +2894,8 @@ function renderApp(){
   
   // Account switcher button
   const acctBtn=el("button",{style:{background:"#f1f5f9",border:"1px solid #e2e8f0",borderRadius:"8px",padding:"6px 10px",cursor:"pointer",display:"flex",alignItems:"center",gap:"6px"}});
-  acctBtn.innerHTML=`<div style="text-align:right"><div style="color:#0f172a;font-size:13px;font-weight:700">${user.username}</div><div style="color:${isAdmin?"#6366f1":"#06b6d4"};font-size:10px;text-transform:uppercase;font-weight:600">${user.role}</div></div><span style="color:#64748b;font-size:10px">▾</span>`;
+  const _headerName=displayName(user.username);
+  acctBtn.innerHTML=`<div style="text-align:right"><div style="color:#0f172a;font-size:13px;font-weight:700">${_headerName}</div><div style="color:${isAdmin?"#6366f1":"#06b6d4"};font-size:10px;text-transform:uppercase;font-weight:600">${user.role}</div></div><span style="color:#64748b;font-size:10px">▾</span>`;
   acctBtn.onclick=()=>setState({showAccountMenu:!S.showAccountMenu});
   hRight.appendChild(acctBtn);
 
@@ -2673,7 +2908,8 @@ function renderApp(){
     orgAccounts.forEach(acct=>{
       const isActive=acct.username===user.username;
       const row=el("button",{style:{width:"100%",padding:"10px 12px",borderRadius:"8px",border:"none",background:isActive?"#6366f118":"transparent",color:isActive?"#6366f1":"#f1f5f9",fontWeight:isActive?"700":"400",fontSize:"13px",display:"flex",alignItems:"center",gap:"8px",cursor:"pointer",marginBottom:"2px",textAlign:"left"}});
-      row.innerHTML=`<span style="font-size:16px">${acct.role==="admin"?"👑":"👤"}</span><div><div>${acct.username}</div><div style="font-size:10px;color:${isActive?"#6366f1":"#64748b"};text-transform:uppercase">${acct.role}${isActive?" · Active":""}</div></div>`;
+      const _acctDN=displayName(acct.username);
+      row.innerHTML=`<span style="font-size:16px">${acct.role==="admin"?"👑":"👤"}</span><div><div>${_acctDN}</div><div style="font-size:10px;color:${isActive?"#6366f1":"#64748b"};text-transform:uppercase">${acct.role}${isActive?" · Active":""}</div></div>`;
       if(!isActive){
         row.onclick=()=>{setState({user:acct,tab:"dashboard",showAccountMenu:false});};
       }
@@ -3233,7 +3469,8 @@ function renderApp(){
       hdr.style.cssText="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;";
       const userInfo=document.createElement("div");
       const userOwner=owners.find(o=>o.id===u.ownerId);
-      userInfo.innerHTML="<div style='color:#0f172a;font-weight:700;font-size:14px'>"+(userOwner?userOwner.name:u.username)+"</div>"
+      const _dDN=displayName(u.username);
+      userInfo.innerHTML="<div style='color:#0f172a;font-weight:700;font-size:14px'>"+_dDN+"</div>"
         +"<div style='color:#64748b;font-size:11px'>"+u.username+"</div>"
         +"<div style='color:#64748b;font-size:11px;text-transform:uppercase;margin-top:2px'>"+u.role
         +(u.logAccess?" · 📋 log access":"")+"</div>";
@@ -4444,7 +4681,8 @@ function renderModal(){
       const userOwner=S.owners.find(o=>o.id===u.ownerId);
       const btn=document.createElement("button");
       btn.style.cssText="width:100%;padding:14px 16px;border-radius:16px;border:1px solid #e2e8f0;background:#f1f5f9;color:#0f172a;font-weight:600;font-size:14px;cursor:pointer;font-family:'DM Sans',inherit;margin-bottom:8px;text-align:left;display:flex;align-items:center;gap:10px;";
-      btn.innerHTML="<span style='font-size:18px'>👤</span><div><div>"+(userOwner?userOwner.name:u.username)+"</div><div style='color:#64748b;font-size:11px'>"+u.username+"</div></div>";
+      const _coDN=displayName(u.username);
+      btn.innerHTML="<span style='font-size:18px'>👤</span><div><div>"+(_coDN!==u.username?_coDN:(userOwner?userOwner.name:u.username))+"</div><div style='color:#64748b;font-size:11px'>"+u.username+"</div></div>";
       btn.onclick=function(){
         setState({modal:null});
         submitAdminCheckout(item, u.username);
