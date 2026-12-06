@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612061015 -->
+<!DOCTYPE html><!-- Traxify v202612061020 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -2391,55 +2391,15 @@ function renderSettings(){
     const exportBody=document.createElement("div");
     exportBody.style.cssText="padding:14px 16px;";
 
-    // Format selector
-    const fmtLabel=document.createElement("div");
-    fmtLabel.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;";
-    fmtLabel.textContent="Format";
-    exportBody.appendChild(fmtLabel);
-
-    let selectedFmt="xlsx";
-    const fmtPicker=document.createElement("div");
-    fmtPicker.style.cssText="display:flex;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;margin-bottom:16px;";
-    const fmtOptions=[
-      {id:"xlsx",label:"📊 Excel (.xlsx)",sub:"2 tabs: Inventory + Log"},
-      {id:"csv-inv",label:"📋 CSV — Inventory",sub:"Inventory only"},
-      {id:"csv-log",label:"📋 CSV — Activity Log",sub:"Log only"}
-    ];
-    const fmtBtns={};
-    function setFmt(id){
-      selectedFmt=id;
-      Object.keys(fmtBtns).forEach(function(k){
-        fmtBtns[k].style.background=k===id?"#6366f1":"#f8fafc";
-        fmtBtns[k].style.color=k===id?"#fff":"#64748b";
-        fmtBtns[k].style.fontWeight=k===id?"700":"500";
-      });
-    }
-
-    // Vertical stack of format buttons
-    fmtPicker.style.cssText="display:flex;flex-direction:column;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;margin-bottom:16px;";
-    fmtOptions.forEach(function(opt,i){
-      const fb=document.createElement("button");
-      fb.style.cssText="padding:11px 14px;border:none;font-size:13px;font-weight:500;cursor:pointer;font-family:'DM Sans',inherit;text-align:left;border-bottom:"+(i<fmtOptions.length-1?"1px solid #e2e8f0":"none")+";background:#f8fafc;color:#64748b;display:flex;flex-direction:column;gap:1px;";
-      fb.innerHTML="<span style='font-weight:600'>"+opt.label+"</span><span style='font-size:11px;color:#94a3b8'>"+opt.sub+"</span>";
-      fb.onclick=function(){setFmt(opt.id);};
-      fmtBtns[opt.id]=fb;
-      fmtPicker.appendChild(fb);
-    });
-    setFmt("xlsx");
-    exportBody.appendChild(fmtPicker);
-
-    // Main share/download button
-    const shareBtn=document.createElement("button");
-    shareBtn.style.cssText="width:100%;padding:14px;border-radius:14px;border:none;background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;font-weight:700;font-size:15px;cursor:pointer;font-family:'DM Sans',inherit;display:flex;align-items:center;justify-content:center;gap:8px;";
-    // Show "Share" on mobile (share sheet), "Download" on desktop
-    const isMobile=/iPhone|iPad|Android/i.test(navigator.userAgent);
-    shareBtn.innerHTML=(isMobile?"<span>📤</span> Share / Open In…":"<span>📥</span> Download");
-    shareBtn.onclick=function(){runExport(selectedFmt,shareBtn);};
-    exportBody.appendChild(shareBtn);
+    const exBtn=document.createElement("button");
+    exBtn.style.cssText="width:100%;padding:14px;border-radius:14px;border:none;background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;font-weight:700;font-size:15px;cursor:pointer;font-family:'DM Sans',inherit;display:flex;align-items:center;justify-content:center;gap:8px;";
+    exBtn.innerHTML="<span style='font-size:18px'>📊</span> Export Data";
+    exBtn.onclick=function(){runExport("xlsx",exBtn);};
+    exportBody.appendChild(exBtn);
 
     const exMeta=document.createElement("p");
-    exMeta.style.cssText="color:#94a3b8;font-size:11px;margin:10px 0 0;text-align:center;line-height:1.4;";
-    exMeta.innerHTML=(isMobile?"Opens your share sheet — send to Google Sheets, Excel, Numbers, Files &amp; more":"Downloads to your device · all formats open in Google Sheets");
+    exMeta.style.cssText="color:#94a3b8;font-size:11px;margin:10px 0 0;text-align:center;line-height:1.5;";
+    exMeta.textContent="Exports a spreadsheet with two tabs — Inventory & Activity Log. Opens in Excel, Google Sheets, Numbers and more.";
     exportBody.appendChild(exMeta);
 
     inner.appendChild(makeAccordion("📥 Export Data",null,exportBody,false));
