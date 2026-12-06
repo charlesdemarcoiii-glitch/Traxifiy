@@ -4223,9 +4223,14 @@ function renderModal(){
     nameP.style.cssText="color:#0f172a;font-weight:700;font-size:16px;margin-bottom:4px;";
     nameP.textContent=modal.item.name;
     const bcP=document.createElement("p");
-    bcP.style.cssText="color:#64748b;font-size:12px;font-family:monospace;margin-bottom:24px;";
+    bcP.style.cssText="color:#64748b;font-size:12px;font-family:monospace;margin-bottom:12px;";
     bcP.textContent=modal.item.barcode;
-    inner.appendChild(bodyP);inner.appendChild(nameP);inner.appendChild(bcP);
+    // Inventory source chip
+    const invOwner=owners.find(function(o){return o.id===modal.item.ownerId;});
+    const invChip=document.createElement("div");
+    invChip.style.cssText="display:inline-flex;align-items:center;gap:5px;background:#6366f110;border:1px solid #6366f133;border-radius:20px;padding:4px 12px;font-size:12px;color:#6366f1;font-weight:600;margin-bottom:24px;";
+    invChip.innerHTML="<span>📦</span><span>"+(invOwner?invOwner.name:modal.item.ownerId)+"</span>";
+    inner.appendChild(bodyP);inner.appendChild(nameP);inner.appendChild(bcP);inner.appendChild(invChip);
 
     const confirmBtn=document.createElement("button");
     const isCapital=modal.item.type==="Capital Equipment";
