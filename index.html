@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612061100 -->
+<!DOCTYPE html><!-- Traxify v202612061115 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -560,11 +560,15 @@ async function submitMultiCheckin(){
   const pool=owners.find(o=>o.id.toUpperCase()==="POOL"||o.type==="pool")||owners[0];
   const now=new Date().toISOString();
   try{
-    // Write all items and logs to Firestore
+    // Single batch commit — all items and logs in one round trip
+    const batch=writeBatch(db);
     for(const barcode of multiCodes){
-      await addItem({barcode,name:multiDetails.name,type:multiDetails.type,expDate:multiDetails.expDate,ownerId:pool.id,status:"active",addedAt:now,usedBy:""});
-      await addLog({ts:now,action:"CHECK_IN",barcode,itemName:multiDetails.name,from:"",to:pool.name,user:user.username});
+      const itemRef=doc(db,oc("items"),barcode);
+      batch.set(itemRef,{barcode,name:multiDetails.name,type:multiDetails.type,expDate:multiDetails.expDate,ownerId:pool.id,status:"active",addedAt:now,usedBy:""});
+      const logRef=doc(collection(db,oc("log")));
+      batch.set(logRef,{ts:now,action:"CHECK_IN",barcode,itemName:multiDetails.name,from:"",to:pool.name,user:user.username});
     }
+    await batch.commit();
     showToast(`✅ ${multiCodes.length} items checked in to ${pool.name}`);
     setState({multiMode:false,multiDetails:null,multiCodes:[],showMultiDetails:false,showMultiScan:false,showMultiConfirm:false,activeOrder:null,scanMode:null});
     await loadData();
@@ -617,15 +621,20 @@ async function submitOrderCreate(orderQR, itemBarcodes, orderName){
   });
   showToast("📦 Order created! "+itemBarcodes.length+" items in transit");
 
-  // Write to Firestore in background
+  // Single batch commit — order + all items + all logs in one round trip
   try{
-    await addOrder(newOrder);
+    const batch=writeBatch(db);
+    const orderRef=doc(db,oc("orders"),newOrder.id);
+    batch.set(orderRef,newOrder);
     for(const barcode of itemBarcodes){
-      await updateItem(barcode,{ownerId:"TRANSIT",status:"transit"});
-      await addLog({ts:now,action:"ORDER_OUT",barcode,itemName:"",from:poolName,to:"TRANSIT",user});
+      const itemRef=doc(db,oc("items"),barcode);
+      batch.update(itemRef,{ownerId:"TRANSIT",status:"transit"});
+      const logRef=doc(collection(db,oc("log")));
+      batch.set(logRef,{ts:now,action:"ORDER_OUT",barcode,itemName:"",from:poolName,to:"TRANSIT",user});
     }
+    await batch.commit();
   }catch(e){
-    console.error("Order create background write failed:",e);
+    console.error("Order create batch write failed:",e);
   }
 }
 
