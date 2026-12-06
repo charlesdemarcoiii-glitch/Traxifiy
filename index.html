@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612061020 -->
+<!DOCTYPE html><!-- Traxify v202612061100 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -28,7 +28,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-    import { getFirestore, collection, doc, getDocs, getDoc, setDoc, addDoc, updateDoc, query, where } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { getFirestore, enableIndexedDbPersistence, writeBatch, collection, doc, getDocs, getDoc, setDoc, addDoc, updateDoc, query, where } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
     import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
 
    const firebaseConfig = {
@@ -44,6 +44,15 @@
     const auth = getAuth(firebaseApp);
     const db = getFirestore(firebaseApp);
     const storage = getStorage(firebaseApp);
+
+    // Enable offline persistence — queues writes when no connection, syncs on reconnect
+    enableIndexedDbPersistence(db).catch(err => {
+      if(err.code==="failed-precondition"){
+        console.warn("Traxify: Offline persistence skipped — multiple tabs open");
+      } else if(err.code==="unimplemented"){
+        console.warn("Traxify: Browser does not support offline persistence");
+      }
+    });
 
     // Expose Auth to global scope
     window.firebaseAuth = auth;
@@ -631,17 +640,28 @@ async function submitOrderReceive(orderQR, toOwnerId){
   try{
     const orderRow=S.orders.find(o=>o.id===orderQR);
     if(!orderRow){showToast("Order not found","err");setState({loading:false});orderReceiveInProgress=false;return;}
+    if(orderRow.status==="received"){showToast("⚠️ Order already received","warn");setState({loading:false});orderReceiveInProgress=false;return;}
     const barcodes=(orderRow.items||"").split(",").filter(b=>b.trim());
     if(barcodes.length===0){showToast("No items found in order","err");setState({loading:false});orderReceiveInProgress=false;return;}
 
-    // Update each item's owner in Firestore
+    // Atomic batch write — all items + order status update in one operation
+    // Either everything succeeds or nothing does; queued offline and synced on reconnect
+    const batch=writeBatch(db);
+
     for(const barcode of barcodes){
-      await updateItem(barcode,{ownerId:toOwnerId,status:"active"});
-      await addLog({ts:now,action:"ORDER_IN",barcode,itemName:"",from:"TRANSIT",to:toName,user});
+      // Update item
+      const itemRef=doc(db,oc("items"),barcode);
+      batch.update(itemRef,{ownerId:toOwnerId,status:"active"});
+      // Add log entry
+      const logRef=doc(collection(db,oc("log")));
+      batch.set(logRef,{ts:now,action:"ORDER_IN",barcode,itemName:"",from:"TRANSIT",to:toName,user});
     }
 
-    // Update order status to received
-    await updateOrder(orderQR,{status:"received"});
+    // Mark order received — prevents re-scan
+    const orderRef=doc(db,oc("orders"),orderQR);
+    batch.update(orderRef,{status:"received",receivedAt:now,receivedBy:user,receivedInto:toOwnerId});
+
+    await batch.commit();
 
     showToast("✅ "+barcodes.length+" items received into "+toName);
     await loadData();
@@ -735,7 +755,10 @@ function handleScan(barcode){
     // Check if this is an order QR code first
     const order=S.orders.find(o=>o.id===barcode);
     if(order){
-      if(order.status==="received"){showToast("Order already received","warn");return;}
+      if(order.status==="received"){
+        showToast("📦 Order already received — cannot scan again","warn");
+        return;
+      }
       const barcodes=(order.items||"").split(",").filter(b=>b.trim());
       if(barcodes.length===0){showToast("Order has no items","warn");return;}
       setState({modal:{type:"receive_order",order,barcodes,toOwnerId:S.user.role==="admin"?"":S.user.ownerId}});
