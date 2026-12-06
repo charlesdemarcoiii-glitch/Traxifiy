@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612061130 -->
+<!DOCTYPE html><!-- Traxify v202612061145 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -4144,11 +4144,34 @@ function renderScanner(){
     div.appendChild(doneBtn);
 
     // Scan Sheet button — photo mode, detects all QR codes in one image
-    if("BarcodeDetector" in window || true){
+    {
       const sheetBtn=el("button",{style:{width:"100%",maxWidth:"320px",padding:"11px 16px",borderRadius:"12px",border:"1px solid #6366f155",background:"#6366f118",color:"#818cf8",fontWeight:"600",fontSize:"13px",display:"flex",alignItems:"center",justifyContent:"center",gap:"8px",cursor:"pointer",fontFamily:"'DM Sans',inherit"}});
       sheetBtn.innerHTML="📷 Scan Whole Sheet";
 
-      // Hidden file input — triggers camera in photo mode on iOS
+      // Lazy-load jsQR for reliable multi-QR detection from a static image
+      async function loadJsQR(){
+        if(window.jsQR)return window.jsQR;
+        await new Promise(function(resolve,reject){
+          const s=document.createElement("script");
+          s.src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js";
+          s.onload=resolve;s.onerror=reject;
+          document.head.appendChild(s);
+        });
+        return window.jsQR;
+      }
+
+      // Scan an ImageData tile with jsQR — returns code string or null
+      function scanTile(jsQR,ctx,sx,sy,sw,sh){
+        const tileCanvas=document.createElement("canvas");
+        tileCanvas.width=sw;tileCanvas.height=sh;
+        const tc=tileCanvas.getContext("2d");
+        tc.drawImage(ctx.canvas,sx,sy,sw,sh,0,0,sw,sh);
+        const id=tc.getImageData(0,0,sw,sh);
+        const r=jsQR(id.data,id.width,id.height,{inversionAttempts:"dontInvert"});
+        return r?r.data:null;
+      }
+
+      // Hidden file input — triggers native camera in photo mode on iOS
       const photoInput=el("input",{type:"file",accept:"image/*",capture:"environment",style:{display:"none"}});
       photoInput.onchange=async function(){
         const file=photoInput.files&&photoInput.files[0];
@@ -4156,31 +4179,57 @@ function renderScanner(){
         sheetBtn.innerHTML="⏳ Detecting codes…";
         sheetBtn.disabled=true;
         try{
-          const bitmap=await createImageBitmap(file);
-          let found=[];
-          if("BarcodeDetector" in window){
-            const detector=new BarcodeDetector({formats:["qr_code"]});
-            const results=await detector.detect(bitmap);
-            found=results.map(r=>r.rawValue).filter(Boolean);
-          } else {
-            showToast("Sheet scanning not supported on this browser","warn");
-            sheetBtn.innerHTML="📷 Scan Whole Sheet";
-            sheetBtn.disabled=false;
-            return;
+          const jsQR=await loadJsQR();
+
+          // Draw photo to canvas
+          const img=new Image();
+          const url=URL.createObjectURL(file);
+          await new Promise(function(res,rej){img.onload=res;img.onerror=rej;img.src=url;});
+          URL.revokeObjectURL(url);
+
+          const canvas=document.createElement("canvas");
+          canvas.width=img.width;canvas.height=img.height;
+          const ctx=canvas.getContext("2d");
+          ctx.drawImage(img,0,0);
+
+          const found=new Set();
+          const W=img.width,H=img.height;
+
+          // 1) Full image scan
+          {const r=jsQR(ctx.getImageData(0,0,W,H).data,W,H,{inversionAttempts:"dontInvert"});if(r)found.add(r.data);}
+
+          // 2) Grid tile scan — 6×8 grid catches dense sheets of QR codes
+          const cols=6,rows=8;
+          const tw=Math.floor(W/cols),th=Math.floor(H/rows);
+          for(let r=0;r<rows;r++){
+            for(let c=0;c<cols;c++){
+              const code=scanTile(jsQR,ctx,c*tw,r*th,tw,th);
+              if(code)found.add(code);
+            }
           }
-          if(found.length===0){
-            showToast("No QR codes found — try better lighting or hold camera closer","warn");
+
+          // 3) Offset grid (shifted half a tile) catches codes that straddle tile boundaries
+          for(let r=0;r<rows-1;r++){
+            for(let c=0;c<cols-1;c++){
+              const code=scanTile(jsQR,ctx,c*tw+Math.floor(tw/2),r*th+Math.floor(th/2),tw,th);
+              if(code)found.add(code);
+            }
+          }
+
+          const allFound=[...found];
+          if(allFound.length===0){
+            showToast("No QR codes found — try better lighting or hold phone further back","warn");
           } else {
             const existing=new Set(S.multiCodes);
-            const newCodes=found.filter(c=>!existing.has(c));
-            const dupes=found.length-newCodes.length;
-            const merged=[...S.multiCodes,...newCodes];
-            setState({multiCodes:merged});
-            if(newCodes.length>0) showToast("✅ Found "+newCodes.length+" new code"+(newCodes.length!==1?"s":"")+(dupes>0?" ("+dupes+" duplicate"+(dupes!==1?"s":"")+" skipped)":""));
-            else showToast("All "+found.length+" codes already scanned","warn");
+            const newCodes=allFound.filter(c=>!existing.has(c));
+            const dupes=allFound.length-newCodes.length;
+            setState({multiCodes:[...S.multiCodes,...newCodes]});
+            if(newCodes.length>0) showToast("✅ Found "+newCodes.length+" code"+(newCodes.length!==1?"s":"")+(dupes>0?" · "+dupes+" duplicate"+(dupes!==1?"s":"")+" skipped":""));
+            else showToast("All codes already scanned","warn");
           }
         }catch(err){
-          showToast("Could not read image: "+err.message,"err");
+          showToast("Could not read photo: "+err.message,"err");
+          console.error("Sheet scan error:",err);
         }finally{
           sheetBtn.innerHTML="📷 Scan Whole Sheet";
           sheetBtn.disabled=false;
