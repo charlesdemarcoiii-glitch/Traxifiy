@@ -480,27 +480,9 @@ async function submitAdminCheckout(item, onBehalfOf){
     .catch(e=>{console.error("Admin checkout failed:",e);showToast("Failed: "+e.message,"err");});
 }
 
-async function submitUndoCheckout(item){
+async function submitUndoCheckout(item, toOwnerId){
   const now=new Date().toISOString();
-
-  // Find the last CHECK_OUT log entry for this item to get previous location
-  const itemLog=S.log.filter(l=>l.barcode===item.barcode).slice(); // already sorted newest first
-  const checkoutEntry=itemLog.find(l=>l.action==="CHECK_OUT");
-
-  // Match owner by name (case-insensitive, trimmed) or by ID
-  let returnOwner=null;
-  if(checkoutEntry && checkoutEntry.from){
-    const fromVal=checkoutEntry.from.trim().toLowerCase();
-    returnOwner=S.owners.find(o=>
-      o.name.trim().toLowerCase()===fromVal ||
-      o.id.trim().toLowerCase()===fromVal
-    );
-  }
-  // Fallback to Pool if we can't determine previous location
-  if(!returnOwner) returnOwner=S.owners.find(o=>o.id.toUpperCase()==="POOL")||S.owners[0];
-  
-  console.log("Undo checkout - from log:", checkoutEntry?.from, "matched owner:", returnOwner?.name);
-
+  const returnOwner=S.owners.find(o=>o.id===toOwnerId)||S.owners.find(o=>o.id.toUpperCase()==="POOL")||S.owners[0];
   // Optimistic UI
   const updatedItems=S.items.map(i=>i.barcode===item.barcode?{...i,status:"active",ownerId:returnOwner.id,usedBy:""}:i);
   setState({items:updatedItems});
@@ -4699,26 +4681,42 @@ function renderModal(){
       +"<div style='color:#64748b;font-size:12px'>Used by: "+(item.usedBy||"—")+"</div>";
     inner2.appendChild(infoCard);
 
-    // Find previous location from log
+    // Find previous location from log to use as default
     const itemLog2=S.log.filter(l=>l.barcode===item.barcode);
     const checkoutEntry2=itemLog2.find(l=>l.action==="CHECK_OUT");
-    let prevLocation="Unclaimed Inventory";
+    let defaultOwnerId="";
     if(checkoutEntry2&&checkoutEntry2.from){
       const fromVal2=checkoutEntry2.from.trim().toLowerCase();
       const matchedOwner=S.owners.find(o=>o.name.trim().toLowerCase()===fromVal2||o.id.trim().toLowerCase()===fromVal2);
-      prevLocation=matchedOwner?matchedOwner.name:checkoutEntry2.from;
+      if(matchedOwner) defaultOwnerId=matchedOwner.id;
     }
+    const validUndoOwners=S.owners.filter(o=>o.id!=="USED"&&o.id!=="TRANSIT");
+    if(!defaultOwnerId) defaultOwnerId=validUndoOwners.find(o=>o.id.toUpperCase()==="POOL")?.id||validUndoOwners[0]?.id||"";
+    let undoDestId=defaultOwnerId;
 
-    // Question
-    const question=document.createElement("p");
-    question.style.cssText="color:#64748b;font-size:14px;text-align:center;margin-bottom:20px;";
-    question.textContent="This will move the item back to: "+prevLocation;
-    inner2.appendChild(question);
+    // Destination label + dropdown
+    const destLabel=document.createElement("div");
+    destLabel.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;";
+    destLabel.textContent="Return To";
+    inner2.appendChild(destLabel);
+
+    const undoSel=document.createElement("select");
+    undoSel.style.cssText="width:100%;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:14px;font-size:15px;margin-bottom:20px;font-family:'DM Sans',inherit;box-sizing:border-box;-webkit-appearance:none;";
+    validUndoOwners.forEach(function(o){
+      const icon=o.id.toUpperCase()==="POOL"?"🏪":o.type==="locker"?"🗄":"👤";
+      const opt=document.createElement("option");
+      opt.value=o.id;
+      opt.textContent=icon+" "+o.name+(o.id===defaultOwnerId?" (previous)":"");
+      undoSel.appendChild(opt);
+    });
+    undoSel.value=defaultOwnerId;
+    undoSel.onchange=function(){undoDestId=this.value;};
+    inner2.appendChild(undoSel);
 
     const confirmBtn=document.createElement("button");
     confirmBtn.textContent="✓ Yes, Un-Check Out";
     confirmBtn.style.cssText="width:100%;padding:16px;border-radius:16px;border:none;background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;font-weight:700;font-size:16px;cursor:pointer;display:block;font-family:'DM Sans',inherit;margin-bottom:10px;";
-    confirmBtn.onclick=function(){setState({modal:null});submitUndoCheckout(item);};
+    confirmBtn.onclick=function(){setState({modal:null});submitUndoCheckout(item,undoDestId);};
     inner2.appendChild(confirmBtn);
 
     const cancelBtn=document.createElement("button");
