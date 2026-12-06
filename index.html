@@ -426,7 +426,7 @@ async function loadData(){
       owners:owners.map(o=>({id:o._id||o.id,name:o.name,type:o.type})),
       items:items.map(i=>({barcode:i._id||i.barcode,name:i.name,type:i.type,expDate:i.expDate,ownerId:i.ownerId,status:i.status||"active",addedAt:i.addedAt,usedBy:i.usedBy||"",note:i.note||""})),
       log:log.map(l=>({ts:l.ts,action:l.action,barcode:l.barcode,itemName:l.itemName,from:l.from,to:l.to,user:l.user})).sort((a,b)=>new Date(b.ts)-new Date(a.ts)),
-      users:users.map(u=>({username:u._id||u.username,role:u.role,ownerId:u.ownerId||"",viewableOwners:u.viewableOwners||[],logAccess:u.logAccess||false,inventoryPermissions:u.inventoryPermissions||{}})),
+      users:users.map(u=>({username:u._id||u.username,role:u.role,ownerId:u.ownerId||"",viewableOwners:u.viewableOwners||[],logAccess:u.logAccess||false,inventoryPermissions:u.inventoryPermissions||{},canCheckin:u.canCheckin||false,canOrder:u.canOrder||false})),
       orders:orders.map(o=>({id:o._id||o.id,name:o.name,count:o.count,createdBy:o.createdBy,createdAt:o.createdAt,status:o.status,items:o.items||""})),
       facilities:(facilities||[]).map(f=>({id:f._id||f.id,name:f.name})),
       customItemNames:(itemNamesData||[]).map(n=>n.name).filter(Boolean),
@@ -1753,113 +1753,6 @@ function renderSettings(){
         const panel=document.createElement("div");
         panel.style.cssText="display:none;padding-bottom:14px;";
 
-        if(u.role!=="admin"){
-          // ── Inventory access — 3-state toggles (none / view / full) ──
-          const accLbl=document.createElement("div");
-          accLbl.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;";
-          accLbl.textContent="Inventory Access";
-          panel.appendChild(accLbl);
-
-          let currentLogAccess=u.logAccess===true;
-
-          // Build initial state map for each inventory
-          // "none" | "view" | "full"
-          const invStates={};
-          (S.owners||[]).filter(function(o){return o.id!=="USED"&&o.id.toUpperCase()!=="TRANSIT";}).forEach(function(o){
-            if(o.id===u.ownerId){
-              invStates[o.id]="full"; // primary always full
-            } else if((u.viewableOwners||[]).includes(o.id)){
-              invStates[o.id]=(u.inventoryPermissions||{})[o.id]||"full";
-            } else {
-              invStates[o.id]="none";
-            }
-          });
-
-          const cbWrap=document.createElement("div");
-          cbWrap.style.cssText="display:flex;flex-direction:column;gap:6px;margin-bottom:12px;";
-
-          function renderInvRows(){
-            cbWrap.innerHTML="";
-            (S.owners||[]).filter(function(o){return o.id!=="USED"&&o.id.toUpperCase()!=="TRANSIT";}).forEach(function(o){
-              const state=invStates[o.id]||"none";
-              const isPrimary=o.id===u.ownerId;
-              const oRow=document.createElement("div");
-              oRow.style.cssText="display:flex;align-items:center;gap:10px;padding:9px 12px;background:#f8fafc;border-radius:12px;border:1px solid "+(state!=="none"?"#6366f1":"#e2e8f0")+";";
-              const oIcon=o.type==="locker"?"🗄":o.type==="pool"?"🏪":"👤";
-              const oLbl=document.createElement("span");
-              oLbl.style.cssText="color:#0f172a;font-size:13px;font-weight:600;flex:1;";
-              oLbl.textContent=oIcon+" "+o.name+(isPrimary?" ★":"");
-
-              // 3-state pill buttons
-              const pill=document.createElement("div");
-              pill.style.cssText="display:flex;border-radius:8px;overflow:hidden;border:1px solid #e2e8f0;flex-shrink:0;";
-              [["none","✗","#64748b"],["view","👁","#0891b2"],["full","✓","#6366f1"]].forEach(function(opt){
-                const optBtn=document.createElement("button");
-                optBtn.style.cssText="padding:4px 8px;border:none;font-size:12px;font-weight:700;cursor:"+(isPrimary&&opt[0]!=="full"?"not-allowed":"pointer")+";background:"+(state===opt[0]?(opt[0]==="none"?"#e2e8f0":opt[0]==="view"?"#0891b2":"#6366f1"):"#f8fafc")+";color:"+(state===opt[0]?"#fff":"#94a3b8")+";font-family:'DM Sans',inherit;";
-                optBtn.textContent=opt[1];
-                optBtn.title=opt[0]==="none"?"No access":opt[0]==="view"?"View only":"Full access";
-                if(!isPrimary||opt[0]==="full"){
-                  optBtn.onclick=function(e){e.stopPropagation();
-                    if(isPrimary&&opt[0]!=="full")return; // lock primary to full
-                    invStates[o.id]=opt[0];
-                    renderInvRows();
-                  };
-                }
-                pill.appendChild(optBtn);
-              });
-
-              oRow.appendChild(oLbl);oRow.appendChild(pill);
-              cbWrap.appendChild(oRow);
-            });
-          }
-          renderInvRows();
-          panel.appendChild(cbWrap);
-
-          // ── Log access toggle ──
-          const logRow=document.createElement("div");
-          logRow.style.cssText="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#f8fafc;border-radius:12px;border:1px solid #e2e8f0;margin-bottom:12px;cursor:pointer;";
-          const logLbl=document.createElement("div");
-          logLbl.innerHTML="<div style='font-size:13px;font-weight:600;color:#0f172a'>📋 Log & History Access</div>"
-            +"<div style='font-size:11px;color:#64748b;margin-top:1px'>Can view full audit log</div>";
-          const logTrack=document.createElement("div");
-          logTrack.style.cssText="width:44px;height:24px;border-radius:12px;position:relative;flex-shrink:0;transition:background .2s;background:"+(currentLogAccess?"#6366f1":"#e2e8f0")+";";
-          const logKnob=document.createElement("div");
-          logKnob.style.cssText="position:absolute;top:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .2s;left:"+(currentLogAccess?"22px":"2px")+";";
-          logTrack.appendChild(logKnob);
-          logRow.appendChild(logLbl);logRow.appendChild(logTrack);
-          logRow.onclick=function(e){e.stopPropagation();
-            currentLogAccess=!currentLogAccess;
-            logTrack.style.background=currentLogAccess?"#6366f1":"#e2e8f0";
-            logKnob.style.left=currentLogAccess?"22px":"2px";
-          };
-          panel.appendChild(logRow);
-
-          // ── Save Access button ──
-          const saveBtn=document.createElement("button");
-          saveBtn.textContent="Save Access";
-          saveBtn.style.cssText="width:100%;padding:10px;border-radius:12px;border:none;background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;font-weight:700;font-size:13px;cursor:pointer;font-family:'DM Sans',inherit;margin-bottom:10px;";
-          saveBtn.onclick=function(e){e.stopPropagation();
-            saveBtn.textContent="Saving…";saveBtn.disabled=true;
-            // ownerId = first full-access inventory (keep existing if still full, else first full)
-            const fullIds=Object.keys(invStates).filter(function(id){return invStates[id]==="full";});
-            const primary=(fullIds.includes(u.ownerId)?u.ownerId:(fullIds[0]||""));
-            // viewableOwners = all inventories with view or full access, excluding primary
-            const viewable=Object.keys(invStates).filter(function(id){return id!==primary&&invStates[id]!=="none";});
-            // inventoryPermissions = {id: "full"|"view"} for each viewable inventory
-            const perms={};
-            viewable.forEach(function(id){perms[id]=invStates[id];});
-            window.fsUpdate(oc("users"),u.username,{ownerId:primary,viewableOwners:viewable,inventoryPermissions:perms,logAccess:currentLogAccess})
-              .then(function(){
-                const updated=S.users.map(function(x){return x.username===u.username?{...x,ownerId:primary,viewableOwners:viewable,inventoryPermissions:perms,logAccess:currentLogAccess}:x;});
-                setState({users:updated});
-                showToast("✅ Access updated");
-                saveBtn.textContent="Saved ✓";
-                setTimeout(function(){saveBtn.textContent="Save Access";saveBtn.disabled=false;},2000);
-              }).catch(function(err){showToast("Error: "+err.message,"err");saveBtn.textContent="Save Access";saveBtn.disabled=false;});
-          };
-          panel.appendChild(saveBtn);
-        }
-
         // ── Password reset + Remove ──
         const actRow=document.createElement("div");
         actRow.style.cssText="display:flex;gap:8px;"+(u.role!=="admin"?"border-top:1px solid #f1f5f9;padding-top:10px;":"");
@@ -1899,6 +1792,150 @@ function renderSettings(){
     });
 
     inner.appendChild(makeAccordion("👥 Team Members",(S.users||[]).length,uCard,false));
+
+    // ── USER PERMISSIONS ACCORDION ───────────────────────────────────────────────
+    const permCard=document.createElement("div");
+    const permUserList=(S.users||[]).filter(function(u){return u.role!=="admin";});
+    if(permUserList.length===0){
+      const emp=document.createElement("p");
+      emp.style.cssText="color:#94a3b8;font-size:13px;margin:0;";
+      emp.textContent="No non-admin members yet.";
+      permCard.appendChild(emp);
+    }
+    permUserList.forEach(function(u){
+      const pWrap=document.createElement("div");
+      pWrap.style.cssText="border-bottom:1px solid #f1f5f9;";
+
+      // Header row
+      const pHdr=document.createElement("div");
+      pHdr.style.cssText="display:flex;align-items:center;justify-content:space-between;padding:11px 0;cursor:pointer;";
+      const pH=document.createElement("div");
+      // Build permission summary chips
+      const permsChips=[];
+      if(u.canCheckin)permsChips.push("📥 Check In");
+      if(u.canOrder)permsChips.push("🗃 Orders");
+      if(u.logAccess)permsChips.push("📋 Log");
+      const allInvAccess=[...new Set([u.ownerId,...(u.viewableOwners||[])].filter(Boolean))];
+      pH.innerHTML="<div style='color:#0f172a;font-size:13px;font-weight:700;word-break:break-all'>"+u.username+"</div>"
+        +"<div style='color:#64748b;font-size:11px;margin-top:2px'>"+(allInvAccess.length)+" inventor"+(allInvAccess.length===1?"y":"ies")
+        +(permsChips.length>0?" · "+permsChips.join(", "):"")+"</div>";
+      const pChev=document.createElement("span");
+      pChev.style.cssText="color:#94a3b8;font-size:11px;display:inline-block;transition:transform .15s;flex-shrink:0;margin-left:8px;";
+      pChev.textContent="▼";
+      pHdr.appendChild(pH);pHdr.appendChild(pChev);
+
+      // Expandable panel
+      let pExpanded=false;
+      const pPanel=document.createElement("div");
+      pPanel.style.cssText="display:none;padding-bottom:14px;";
+
+      // ── Inventory access toggles ──
+      const invLbl=document.createElement("div");
+      invLbl.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;";
+      invLbl.textContent="Inventory Access";
+      pPanel.appendChild(invLbl);
+
+      let pLogAccess=u.logAccess===true;
+      let pCanCheckin=u.canCheckin===true;
+      let pCanOrder=u.canOrder===true;
+
+      const pInvStates={};
+      (S.owners||[]).filter(function(o){return o.id!=="USED"&&o.id.toUpperCase()!=="TRANSIT";}).forEach(function(o){
+        if(o.id===u.ownerId){pInvStates[o.id]="full";}
+        else if((u.viewableOwners||[]).includes(o.id)){pInvStates[o.id]=(u.inventoryPermissions||{})[o.id]||"full";}
+        else{pInvStates[o.id]="none";}
+      });
+
+      const pCbWrap=document.createElement("div");
+      pCbWrap.style.cssText="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;";
+
+      function renderPInvRows(){
+        pCbWrap.innerHTML="";
+        (S.owners||[]).filter(function(o){return o.id!=="USED"&&o.id.toUpperCase()!=="TRANSIT";}).forEach(function(o){
+          const state=pInvStates[o.id]||"none";
+          const isPrimary=o.id===u.ownerId;
+          const oRow=document.createElement("div");
+          oRow.style.cssText="display:flex;align-items:center;gap:10px;padding:9px 12px;background:#f8fafc;border-radius:12px;border:1px solid "+(state!=="none"?"#6366f1":"#e2e8f0")+";";
+          const oIcon=o.type==="locker"?"🗄":o.type==="pool"?"🏪":"👤";
+          const oLbl=document.createElement("span");
+          oLbl.style.cssText="color:#0f172a;font-size:13px;font-weight:600;flex:1;";
+          oLbl.textContent=oIcon+" "+o.name+(isPrimary?" ★":"");
+          const pill=document.createElement("div");
+          pill.style.cssText="display:flex;border-radius:8px;overflow:hidden;border:1px solid #e2e8f0;flex-shrink:0;";
+          [["none","✗","#64748b"],["view","👁","#0891b2"],["full","✓","#6366f1"]].forEach(function(opt){
+            const optBtn=document.createElement("button");
+            optBtn.style.cssText="padding:4px 8px;border:none;font-size:12px;font-weight:700;cursor:"+(isPrimary&&opt[0]!=="full"?"not-allowed":"pointer")+";background:"+(state===opt[0]?(opt[0]==="none"?"#e2e8f0":opt[0]==="view"?"#0891b2":"#6366f1"):"#f8fafc")+";color:"+(state===opt[0]?"#fff":"#94a3b8")+";font-family:'DM Sans',inherit;";
+            optBtn.textContent=opt[1];
+            optBtn.title=opt[0]==="none"?"No access":opt[0]==="view"?"View only":"Full access";
+            if(!isPrimary||opt[0]==="full"){
+              optBtn.onclick=function(e){e.stopPropagation();
+                if(isPrimary&&opt[0]!=="full")return;
+                pInvStates[o.id]=opt[0];renderPInvRows();
+              };
+            }
+            pill.appendChild(optBtn);
+          });
+          oRow.appendChild(oLbl);oRow.appendChild(pill);
+          pCbWrap.appendChild(oRow);
+        });
+      }
+      renderPInvRows();
+      pPanel.appendChild(pCbWrap);
+
+      // ── Feature toggles ──
+      function makeToggleRow(label,sub,icon,getVal,setVal){
+        const row=document.createElement("div");
+        row.style.cssText="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#f8fafc;border-radius:12px;border:1px solid #e2e8f0;margin-bottom:8px;cursor:pointer;";
+        const lbl=document.createElement("div");
+        lbl.innerHTML="<div style='font-size:13px;font-weight:600;color:#0f172a'>"+icon+" "+label+"</div>"
+          +"<div style='font-size:11px;color:#64748b;margin-top:1px'>"+sub+"</div>";
+        const track=document.createElement("div");
+        track.style.cssText="width:44px;height:24px;border-radius:12px;position:relative;flex-shrink:0;transition:background .2s;background:"+(getVal()?"#6366f1":"#e2e8f0")+";";
+        const knob=document.createElement("div");
+        knob.style.cssText="position:absolute;top:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .2s;left:"+(getVal()?"22px":"2px")+";";
+        track.appendChild(knob);
+        row.appendChild(lbl);row.appendChild(track);
+        row.onclick=function(e){e.stopPropagation();
+          setVal(!getVal());
+          track.style.background=getVal()?"#6366f1":"#e2e8f0";
+          knob.style.left=getVal()?"22px":"2px";
+        };
+        return row;
+      }
+      pPanel.appendChild(makeToggleRow("Check In","Can receive and check in equipment","📥",function(){return pCanCheckin;},function(v){pCanCheckin=v;}));
+      pPanel.appendChild(makeToggleRow("Orders","Can create and manage orders","🗃",function(){return pCanOrder;},function(v){pCanOrder=v;}));
+      pPanel.appendChild(makeToggleRow("Log & History","Can view full audit log","📋",function(){return pLogAccess;},function(v){pLogAccess=v;}));
+
+      // ── Save button ──
+      const pSaveBtn=document.createElement("button");
+      pSaveBtn.textContent="Save Permissions";
+      pSaveBtn.style.cssText="width:100%;padding:10px;border-radius:12px;border:none;background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;font-weight:700;font-size:13px;cursor:pointer;font-family:'DM Sans',inherit;margin-top:4px;";
+      pSaveBtn.onclick=function(e){e.stopPropagation();
+        pSaveBtn.textContent="Saving…";pSaveBtn.disabled=true;
+        const fullIds=Object.keys(pInvStates).filter(function(id){return pInvStates[id]==="full";});
+        const primary=fullIds.includes(u.ownerId)?u.ownerId:(fullIds[0]||"");
+        const viewable=Object.keys(pInvStates).filter(function(id){return id!==primary&&pInvStates[id]!=="none";});
+        const perms={};viewable.forEach(function(id){perms[id]=pInvStates[id];});
+        window.fsUpdate(oc("users"),u.username,{ownerId:primary,viewableOwners:viewable,inventoryPermissions:perms,logAccess:pLogAccess,canCheckin:pCanCheckin,canOrder:pCanOrder})
+          .then(function(){
+            const updated=S.users.map(function(x){return x.username===u.username?{...x,ownerId:primary,viewableOwners:viewable,inventoryPermissions:perms,logAccess:pLogAccess,canCheckin:pCanCheckin,canOrder:pCanOrder}:x;});
+            setState({users:updated});
+            showToast("✅ Permissions updated");
+            pSaveBtn.textContent="Saved ✓";
+            setTimeout(function(){pSaveBtn.textContent="Save Permissions";pSaveBtn.disabled=false;},2000);
+          }).catch(function(err){showToast("Error: "+err.message,"err");pSaveBtn.textContent="Save Permissions";pSaveBtn.disabled=false;});
+      };
+      pPanel.appendChild(pSaveBtn);
+
+      pHdr.onclick=function(){
+        pExpanded=!pExpanded;
+        pPanel.style.display=pExpanded?"block":"none";
+        pChev.style.transform=pExpanded?"rotate(180deg)":"rotate(0deg)";
+      };
+      pWrap.appendChild(pHdr);pWrap.appendChild(pPanel);
+      permCard.appendChild(pWrap);
+    });
+    inner.appendChild(makeAccordion("🔐 User Permissions",permUserList.length,permCard,false));
 
     // ── PENDING INVITES ACCORDION ──
     const pendingInvitesOnly=(S.invites||[]).filter(function(i){return i.status==="pending"&&new Date(i.expiresAt).getTime()>Date.now();});
@@ -2732,7 +2769,9 @@ function renderApp(){
 
   // ACTION BAR
   const actions=el("div",{class:"app-band",style:{display:"flex",gap:"8px",padding:"12px 16px",background:"#f1f5f9",borderBottom:"1px solid #e2e8f0"}});
-  if(isAdmin){
+  const canCheckinUser=isAdmin||(user&&(_curUserRec&&_curUserRec.canCheckin===true));
+  const canOrderUser=isAdmin||(user&&(_curUserRec&&_curUserRec.canOrder===true));
+  if(canCheckinUser){
     const btn=el("button",{class:"action-btn",style:{background:"#22c55e30",border:"1px solid #22c55e66",color:"#16a34a"}});
     btn.innerHTML=`<span style="font-size:20px">📥</span><span>Check In</span>`;
     btn.onclick=()=>setState({scanMode:"checkin",showScanPrompt:true});
@@ -2744,7 +2783,7 @@ function renderApp(){
     btn.onclick=()=>setState({scanMode:mode,scanning:true,scanHint:"Point camera at QR code"});
     actions.appendChild(btn);
   });
-  if(isAdmin){
+  if(canOrderUser){
     const btn=el("button",{class:"action-btn",style:{background:"#a855f730",border:"1px solid #a855f766",color:"#9333ea"}});
     btn.innerHTML=`<span style="font-size:20px">🗃</span><span>Order</span>`;
     btn.onclick=()=>setState({orderItems:[],showOrderItemScan:true,showOrderQRScan:false,showOrderSummary:false,pendingOrderQR:null,scanning:true,scanHint:"Scan items to add to order"});
