@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612060910 -->
+<!DOCTYPE html><!-- Traxify v202612060920 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -29,6 +29,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
     import { getFirestore, collection, doc, getDocs, getDoc, setDoc, addDoc, updateDoc, query, where } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
 
    const firebaseConfig = {
   apiKey: "AIzaSyBIB1f69foJb4Svw15T4yv8KV4uzjC66_M",
@@ -42,6 +43,7 @@
     const firebaseApp = initializeApp(firebaseConfig);
     const auth = getAuth(firebaseApp);
     const db = getFirestore(firebaseApp);
+    const storage = getStorage(firebaseApp);
 
     // Expose Auth to global scope
     window.firebaseAuth = auth;
@@ -85,6 +87,37 @@
     };
     window.firebaseSendPasswordReset = async (email) => {
       await sendPasswordResetEmail(auth, email);
+    };
+
+    // ── PROFILE PHOTO STORAGE ─────────────────────────────────────────────────
+    // Compress an image File/Blob to JPEG, max 400×400, before uploading
+    window.compressImage = (file, maxDim=400, quality=0.82) => new Promise(resolve => {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        let w = img.width, h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+          else       { w = Math.round(w * maxDim / h); h = maxDim; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        canvas.toBlob(blob => resolve(blob), 'image/jpeg', quality);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+      img.src = url;
+    });
+
+    // Upload a profile photo file to Firebase Storage, return the download URL
+    window.uploadProfilePhoto = async (file, orgId, email) => {
+      const compressed = await window.compressImage(file);
+      const safeName = email.replace(/[^a-zA-Z0-9]/g, '_');
+      const path = `profile-photos/${orgId}/${safeName}.jpg`;
+      const sRef = storageRef(storage, path);
+      await uploadBytes(sRef, compressed, { contentType: 'image/jpeg' });
+      return await getDownloadURL(sRef);
     };
   </script>
   <style>
@@ -1350,27 +1383,25 @@ function renderProfileSetup(){
   card.appendChild(hdr);
 
   // Profile photo picker
-  let photoDataUrl="";
+  let photoFile=null; // the actual File object to upload
   const photoWrap=document.createElement("div");
   photoWrap.style.cssText="display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:22px;";
   const photoCircle=document.createElement("div");
   photoCircle.style.cssText="width:88px;height:88px;border-radius:50%;background:#6366f118;border:2px dashed #6366f1;display:flex;align-items:center;justify-content:center;font-size:36px;cursor:pointer;overflow:hidden;position:relative;";
-  photoCircle.innerHTML="<span id='photo-placeholder'>📷</span>";
+  photoCircle.innerHTML="<span>📷</span>";
   const photoInput=document.createElement("input");
   photoInput.type="file";photoInput.accept="image/*";photoInput.style.cssText="display:none;";
   photoInput.onchange=function(){
     const file=this.files&&this.files[0];
     if(!file)return;
-    const reader=new FileReader();
-    reader.onload=function(e){
-      photoDataUrl=e.target.result;
-      photoCircle.innerHTML="";
-      const img=document.createElement("img");
-      img.src=photoDataUrl;
-      img.style.cssText="width:100%;height:100%;object-fit:cover;border-radius:50%;";
-      photoCircle.appendChild(img);
-    };
-    reader.readAsDataURL(file);
+    photoFile=file;
+    // Show local preview immediately (object URL — no base64 storage)
+    const previewUrl=URL.createObjectURL(file);
+    photoCircle.innerHTML="";
+    const img=document.createElement("img");
+    img.src=previewUrl;
+    img.style.cssText="width:100%;height:100%;object-fit:cover;border-radius:50%;";
+    photoCircle.appendChild(img);
   };
   photoCircle.onclick=function(){photoInput.click();};
   const photoHint=document.createElement("p");
@@ -1438,11 +1469,17 @@ function renderProfileSetup(){
     }
     saveBtn.textContent="Saving…";saveBtn.disabled=true;
     const profileData={firstName,lastName,jobTitle:fJob.inp.value.trim(),phone:fPhone.inp.value.trim()};
-    if(photoDataUrl){
-      // Store compressed base64; truncate if over ~1 MB to stay within Firestore limits
-      profileData.profilePhoto=photoDataUrl.length>900000?photoDataUrl.substring(0,900000):photoDataUrl;
-    }
     try{
+      // Upload photo to Firebase Storage if one was selected
+      if(photoFile){
+        saveBtn.textContent="Uploading photo…";
+        try{
+          profileData.profilePhoto=await window.uploadProfilePhoto(photoFile,S.orgId,S.user.username);
+        }catch(photoErr){
+          console.warn("Photo upload failed, saving profile without photo:",photoErr);
+          showToast("Profile saved — photo upload failed","warn");
+        }
+      }
       await window.fsUpdate(oc("users"),S.user.username,{...profileData,profileSetupSkipped:false});
       const updatedUsers=S.users.map(u=>u.username===S.user.username?{...u,...profileData,profileSetupSkipped:false}:u);
       setState({users:updatedUsers,showProfileSetup:false});
@@ -1560,16 +1597,16 @@ function renderSettings(){
 
     // Current user record from loaded users
     const myRec=S.users.find(function(u){return u.username===(S.user&&S.user.username);})||{};
-    let pPhotoUrl=myRec.profilePhoto||"";
+    let pPhotoFile=null; // File object to upload on save
 
     // Photo row
     const photoRow=document.createElement("div");
     photoRow.style.cssText="display:flex;align-items:center;gap:14px;margin-bottom:16px;";
     const photoCircleS=document.createElement("div");
     photoCircleS.style.cssText="width:64px;height:64px;border-radius:50%;background:#6366f118;border:2px dashed #6366f1;display:flex;align-items:center;justify-content:center;font-size:28px;cursor:pointer;overflow:hidden;flex-shrink:0;";
-    if(pPhotoUrl){
+    if(myRec.profilePhoto){
       const pImg=document.createElement("img");
-      pImg.src=pPhotoUrl;pImg.style.cssText="width:100%;height:100%;object-fit:cover;border-radius:50%;";
+      pImg.src=myRec.profilePhoto;pImg.style.cssText="width:100%;height:100%;object-fit:cover;border-radius:50%;";
       photoCircleS.innerHTML="";photoCircleS.appendChild(pImg);
     }else{photoCircleS.textContent="📷";}
     const photoInputS=document.createElement("input");
@@ -1577,15 +1614,12 @@ function renderSettings(){
     photoInputS.onchange=function(){
       const file=this.files&&this.files[0];
       if(!file)return;
-      const reader=new FileReader();
-      reader.onload=function(e){
-        pPhotoUrl=e.target.result;
-        photoCircleS.innerHTML="";
-        const img2=document.createElement("img");
-        img2.src=pPhotoUrl;img2.style.cssText="width:100%;height:100%;object-fit:cover;border-radius:50%;";
-        photoCircleS.appendChild(img2);
-      };
-      reader.readAsDataURL(file);
+      pPhotoFile=file;
+      const previewUrl=URL.createObjectURL(file);
+      photoCircleS.innerHTML="";
+      const img2=document.createElement("img");
+      img2.src=previewUrl;img2.style.cssText="width:100%;height:100%;object-fit:cover;border-radius:50%;";
+      photoCircleS.appendChild(img2);
     };
     photoCircleS.onclick=function(){photoInputS.click();};
     const photoMeta=document.createElement("div");
@@ -1631,8 +1665,16 @@ function renderSettings(){
       }
       pSaveBtn.textContent="Saving…";pSaveBtn.disabled=true;
       const profileData={firstName,lastName,jobTitle:pfJob.finp.value.trim(),phone:pfPhone.finp.value.trim()};
-      if(pPhotoUrl){profileData.profilePhoto=pPhotoUrl.length>900000?pPhotoUrl.substring(0,900000):pPhotoUrl;}
       try{
+        if(pPhotoFile){
+          pSaveBtn.textContent="Uploading photo…";
+          try{
+            profileData.profilePhoto=await window.uploadProfilePhoto(pPhotoFile,S.orgId,S.user.username);
+          }catch(photoErr){
+            console.warn("Photo upload failed:",photoErr);
+            showToast("Profile saved — photo upload failed","warn");
+          }
+        }
         await window.fsUpdate(oc("users"),S.user.username,profileData);
         const updatedUsers=S.users.map(u=>u.username===S.user.username?{...u,...profileData}:u);
         setState({users:updatedUsers});
