@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612062000 -->
+<!DOCTYPE html><!-- Traxify v202612062015 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -581,18 +581,15 @@ async function submitMultiCheckin(){
   if(!pool){showToast("No pool/storage owner found — add one in Users first","err");setState({loading:false});multiCheckinInProgress=false;return;}
   const now=new Date().toISOString();
   try{
-    // Batch commit for items only (atomic — all items or none)
-    // Logs written separately fire-and-forget so a log permission issue
-    // never blocks the check-in itself (matches single-scan behaviour).
-    const batch=writeBatch(db);
-    for(const barcode of validCodes){
-      const itemRef=doc(db,oc("items"),barcode);
-      batch.set(itemRef,{barcode,name:multiDetails.name,type:multiDetails.type,expDate:multiDetails.expDate,ownerId:pool.id,status:"active",addedAt:now,usedBy:"",note:""});
-    }
-    await batch.commit();
-    for(const barcode of validCodes){
-      addLog({ts:now,action:"CHECK_IN",barcode,itemName:multiDetails.name,from:"",to:pool.name,user:user.username});
-    }
+    // Use the same addItem() path that single scan uses — parallel writes
+    // so all items land at once without needing a batch transaction.
+    await Promise.all(validCodes.map(barcode=>
+      addItem({barcode,name:multiDetails.name,type:multiDetails.type,expDate:multiDetails.expDate,ownerId:pool.id,status:"active",addedAt:now,usedBy:"",note:""})
+    ));
+    // Logs fire-and-forget after items confirm, same as single scan
+    validCodes.forEach(barcode=>
+      addLog({ts:now,action:"CHECK_IN",barcode,itemName:multiDetails.name,from:"",to:pool.name,user:user.username})
+    );
     showToast(`✅ ${validCodes.length} items checked in to ${pool.name}`);
     setState({multiMode:false,multiDetails:null,multiCodes:[],showMultiDetails:false,showMultiScan:false,showMultiConfirm:false,activeOrder:null,scanMode:null});
     await loadData();
