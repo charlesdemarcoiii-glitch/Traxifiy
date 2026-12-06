@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612061115 -->
+<!DOCTYPE html><!-- Traxify v202612061130 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -4137,11 +4137,60 @@ function renderScanner(){
     div.appendChild(doneBtn);
   }
 
-  // Done button for multi-scan
+  // Done button for multi-scan + Scan Sheet option
   if(S.showMultiScan){
     const doneBtn=el("button",{class:"btn btn-green",style:{maxWidth:"320px",marginTop:"4px"}},`Done Scanning (${S.multiCodes.length} codes)`);
     doneBtn.onclick=()=>{stopScanner();setState({scanning:false,showMultiScan:false,showMultiConfirm:true});};
     div.appendChild(doneBtn);
+
+    // Scan Sheet button — photo mode, detects all QR codes in one image
+    if("BarcodeDetector" in window || true){
+      const sheetBtn=el("button",{style:{width:"100%",maxWidth:"320px",padding:"11px 16px",borderRadius:"12px",border:"1px solid #6366f155",background:"#6366f118",color:"#818cf8",fontWeight:"600",fontSize:"13px",display:"flex",alignItems:"center",justifyContent:"center",gap:"8px",cursor:"pointer",fontFamily:"'DM Sans',inherit"}});
+      sheetBtn.innerHTML="📷 Scan Whole Sheet";
+
+      // Hidden file input — triggers camera in photo mode on iOS
+      const photoInput=el("input",{type:"file",accept:"image/*",capture:"environment",style:{display:"none"}});
+      photoInput.onchange=async function(){
+        const file=photoInput.files&&photoInput.files[0];
+        if(!file)return;
+        sheetBtn.innerHTML="⏳ Detecting codes…";
+        sheetBtn.disabled=true;
+        try{
+          const bitmap=await createImageBitmap(file);
+          let found=[];
+          if("BarcodeDetector" in window){
+            const detector=new BarcodeDetector({formats:["qr_code"]});
+            const results=await detector.detect(bitmap);
+            found=results.map(r=>r.rawValue).filter(Boolean);
+          } else {
+            showToast("Sheet scanning not supported on this browser","warn");
+            sheetBtn.innerHTML="📷 Scan Whole Sheet";
+            sheetBtn.disabled=false;
+            return;
+          }
+          if(found.length===0){
+            showToast("No QR codes found — try better lighting or hold camera closer","warn");
+          } else {
+            const existing=new Set(S.multiCodes);
+            const newCodes=found.filter(c=>!existing.has(c));
+            const dupes=found.length-newCodes.length;
+            const merged=[...S.multiCodes,...newCodes];
+            setState({multiCodes:merged});
+            if(newCodes.length>0) showToast("✅ Found "+newCodes.length+" new code"+(newCodes.length!==1?"s":"")+(dupes>0?" ("+dupes+" duplicate"+(dupes!==1?"s":"")+" skipped)":""));
+            else showToast("All "+found.length+" codes already scanned","warn");
+          }
+        }catch(err){
+          showToast("Could not read image: "+err.message,"err");
+        }finally{
+          sheetBtn.innerHTML="📷 Scan Whole Sheet";
+          sheetBtn.disabled=false;
+          photoInput.value="";
+        }
+      };
+      sheetBtn.onclick=function(){photoInput.click();};
+      div.appendChild(sheetBtn);
+      div.appendChild(photoInput);
+    }
   }
 
   const cancelBtn=el("button",{style:{padding:"12px 32px",borderRadius:"9px",background:"transparent",color:"#64748b",border:"1px solid #e2e8f0",fontSize:"14px",width:"100%",maxWidth:"320px"}},"Cancel");
