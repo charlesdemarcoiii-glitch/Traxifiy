@@ -994,7 +994,7 @@ function renderOnboarding(){
   const {user}=S;
   // If an invite token arrived via URL, go straight to invite acceptance
   // If user has multiple orgs and no org selected yet, show org picker
-  let mode=S.pendingInviteToken?"invite":(S.userOrgIds&&S.userOrgIds.length>1&&!S.orgId?"orgPicker":null); // "create" | "join" | "invite" | "orgPicker"
+  let mode=S.pendingInviteToken?"invite":(S.userOrgIds&&S.userOrgIds.length>=1&&!S.orgId?"orgPicker":null); // "create" | "join" | "invite" | "orgPicker"
   let orgNameVal="", codeVal="";
 
   const page=document.createElement("div");
@@ -1048,7 +1048,7 @@ function renderOnboarding(){
       t.textContent="Choose an Organization";
       const sub=document.createElement("p");
       sub.style.cssText="color:#64748b;font-size:13px;margin:0;";
-      sub.textContent="You belong to "+S.userOrgIds.length+" organizations. Which one do you want to open?";
+      sub.textContent=S.userOrgIds.length>1?"You belong to "+S.userOrgIds.length+" organizations. Which one do you want to open?":"Your organization is listed below. You can also create or join another.";
       hdr.appendChild(t);hdr.appendChild(sub);
       card.appendChild(hdr);
 
@@ -2552,10 +2552,10 @@ function renderApp(){
     // Divider
     menu.appendChild(el("div",{style:{height:"1px",background:"#e2e8f0",margin:"6px 0"}}));
 
-    // Switch org button — only shown if user belongs to multiple orgs
-    if(S.userOrgIds&&S.userOrgIds.length>1){
+    // Organizations button — shown for anyone in an org
+    if(S.orgId){
       const switchOrgBtn=el("button",{style:{width:"100%",padding:"10px 12px",borderRadius:"8px",border:"none",background:"transparent",color:"#6366f1",fontSize:"13px",fontWeight:"600",display:"flex",alignItems:"center",gap:"8px",cursor:"pointer"}});
-      switchOrgBtn.innerHTML=`<span>🏢</span> Switch Organization`;
+      switchOrgBtn.innerHTML=`<span>🏢</span> `+(S.userOrgIds&&S.userOrgIds.length>1?"Switch Organization":"My Organizations");
       switchOrgBtn.onclick=()=>setState({orgId:null,orgName:null,showAccountMenu:false,tab:"dashboard"});
       menu.appendChild(switchOrgBtn);
     }
