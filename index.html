@@ -482,7 +482,7 @@ async function submitAdminCheckout(item, onBehalfOf){
 
 async function submitUndoCheckout(item, toOwnerId){
   const now=new Date().toISOString();
-  const returnOwner=S.owners.find(o=>o.id===toOwnerId)||S.owners.find(o=>o.id.toUpperCase()==="POOL")||S.owners[0];
+  const returnOwner=S.owners.find(o=>o.id===toOwnerId)||S.owners.find(o=>o.id.toUpperCase()==="POOL"||o.type==="pool")||S.owners[0];
   // Optimistic UI
   const updatedItems=S.items.map(i=>i.barcode===item.barcode?{...i,status:"active",ownerId:returnOwner.id,usedBy:""}:i);
   setState({items:updatedItems});
@@ -508,7 +508,7 @@ async function submitCheckin(barcode,name,type,expDate,ownerId,note){
 async function submitMultiCheckin(){
   const {multiDetails,multiCodes,user,owners,activeOrder}=S;
   setState({loading:true,showMultiConfirm:false});
-  const pool=owners.find(o=>o.id.toUpperCase()==="POOL")||owners[0];
+  const pool=owners.find(o=>o.id.toUpperCase()==="POOL"||o.type==="pool")||owners[0];
   const now=new Date().toISOString();
   try{
     // Write all items and logs to Firestore
@@ -552,7 +552,7 @@ async function submitTransfer(item,toOwnerId){
 async function submitOrderCreate(orderQR, itemBarcodes, orderName){
   const now=new Date().toISOString();
   const user=S.user.username;
-  const poolName=S.owners.find(o=>o.id.toUpperCase()==="POOL")?.name||"Pool";
+  const poolName=S.owners.find(o=>o.id.toUpperCase()==="POOL"||o.type==="pool")?.name||"Pool";
 
   // Optimistic UI — update local state immediately
   const newOrder={id:orderQR,name:orderName||orderQR,count:itemBarcodes.length,createdBy:user,createdAt:now,status:"transit",items:itemBarcodes.join(",")};
@@ -3841,7 +3841,7 @@ function renderMultiConfirm(){
   });
   inner.appendChild(codeList);
 
-  const pool=S.owners.find(o=>o.id.toUpperCase()==="POOL")||S.owners[0];
+  const pool=S.owners.find(o=>o.id.toUpperCase()==="POOL"||o.type==="pool")||S.owners[0];
   inner.appendChild(el("p",{style:{color:"#475569",fontSize:"12px",margin:"0 0 16px",textAlign:"center"}},`All items → 🏪 ${pool?.name||"General Pool"}`));
 
   const confirmBtn=el("button",{class:"btn btn-green",style:{marginBottom:"10px"}},`✅ Confirm — Check In ${multiCodes.length} Item${multiCodes.length!==1?"s":""}`);
@@ -4079,7 +4079,7 @@ function renderModal(){
   inner.onclick=function(e){e.stopPropagation();};
 
   if(modal.type==="checkin"){
-    const pool=owners.find(o=>o.id.toUpperCase()==="POOL")||owners[0];
+    const pool=owners.find(o=>o.id.toUpperCase()==="POOL"||o.type==="pool")||owners[0];
 
     const hdr=document.createElement("div");
     hdr.style.cssText="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;";
@@ -4691,7 +4691,7 @@ function renderModal(){
       if(matchedOwner) defaultOwnerId=matchedOwner.id;
     }
     const validUndoOwners=S.owners.filter(o=>o.id!=="USED"&&o.id!=="TRANSIT");
-    if(!defaultOwnerId) defaultOwnerId=validUndoOwners.find(o=>o.id.toUpperCase()==="POOL")?.id||validUndoOwners[0]?.id||"";
+    if(!defaultOwnerId) defaultOwnerId=validUndoOwners.find(o=>o.id.toUpperCase()==="POOL"||o.type==="pool")?.id||validUndoOwners[0]?.id||"";
     let undoDestId=defaultOwnerId;
 
     // Destination label + dropdown
