@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612061200 -->
+<!DOCTYPE html><!-- Traxify v202612061215 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -436,10 +436,24 @@ const S = {
 };
 
 function setState(u){Object.assign(S,u);render();}
+let _toastTimer=null;
 function showToast(msg,type="ok"){
-  if(S.toastTimer)clearTimeout(S.toastTimer);
-  const t=setTimeout(()=>setState({toast:null,toastTimer:null}),3500);
-  setState({toast:{msg,type},toastTimer:t});
+  // Update DOM directly — never goes through setState/render, so camera is never interrupted
+  let el=document.getElementById("__toast");
+  if(!el){
+    el=document.createElement("div");
+    el.id="__toast";
+    el.className="toast";
+    el.style.cssText="position:fixed;bottom:32px;left:50%;transform:translateX(-50%);padding:13px 24px;border-radius:16px;font-weight:600;font-size:14px;z-index:9999;max-width:88vw;text-align:center;box-shadow:0 4px 24px rgba(0,0,0,.5);white-space:nowrap;transition:opacity .2s;";
+    document.body.appendChild(el);
+  }
+  const bg=type==="err"?"#7f1d1d":type==="warn"?"#78350f":"#14532d";
+  el.style.background=bg;
+  el.style.opacity="1";
+  el.style.display="block";
+  el.textContent=msg;
+  if(_toastTimer)clearTimeout(_toastTimer);
+  _toastTimer=setTimeout(()=>{if(el)el.style.opacity="0";},3200);
 }
 
 // ── DATA ──────────────────────────────────────────────────────────────────────
@@ -803,6 +817,7 @@ function handleScan(barcode){
 // ── SCANNER ───────────────────────────────────────────────────────────────────
 let scanStream=null,scanInterval=null,scanActive=false,scanReqId=0;
 let _multiBuffer=[]; // holds codes during multi-scan without triggering re-render
+let _lastScanned="",_lastScannedAt=0; // debounce — ignore same code within 1.5s
 function startScanner(){
   scanActive=true;
   const myReq=++scanReqId;
@@ -832,7 +847,12 @@ function startScanner(){
           ctx.drawImage(video,x,y,size,size,0,0,size,size);
           const img=ctx.getImageData(0,0,size,size);
           const code=window.jsQR(img.data,img.width,img.height,{inversionAttempts:"dontInvert"});
-          if(code&&code.data)handleScan(code.data);
+          if(code&&code.data){
+            const now=Date.now();
+            if(code.data===_lastScanned&&now-_lastScannedAt<1500)return;
+            _lastScanned=code.data;_lastScannedAt=now;
+            handleScan(code.data);
+          }
         },150);
       }else{if(status)status.textContent="Type code manually below";}
     })
@@ -4219,31 +4239,24 @@ function renderScanner(){
           // 1) Full image scan
           {const r=jsQR(ctx.getImageData(0,0,W,H).data,W,H,{inversionAttempts:"dontInvert"});if(r&&r.data)found.add(r.data);}
 
-          // 2) Dense tile grid — 10 cols × 12 rows handles sheets of 60+ codes
-          const cols=10,rows=12;
-          const tw=Math.floor(W/cols),th=Math.floor(H/rows);
-          for(let r=0;r<rows;r++){
-            for(let c=0;c<cols;c++){
-              const code=scanTile(jsQR,ctx,c*tw,r*th,tw,th);
+          // 2) Sliding window scan — steps across the image one tile at a time with 50% overlap
+          // This guarantees every QR code appears fully within at least one tile
+          const tileW=Math.floor(W/7),tileH=Math.floor(H/7);
+          const stepX=Math.floor(tileW/2),stepY=Math.floor(tileH/2);
+          for(let y=0;y+tileH<=H;y+=stepY){
+            for(let x=0;x+tileW<=W;x+=stepX){
+              const code=scanTile(jsQR,ctx,x,y,tileW,tileH);
               if(code)found.add(code);
             }
           }
 
-          // 3) Offset grid — catches codes that straddle tile boundaries
-          for(let r=0;r<rows-1;r++){
-            for(let c=0;c<cols-1;c++){
-              const code=scanTile(jsQR,ctx,c*tw+Math.floor(tw/2),r*th+Math.floor(th/2),tw,th);
+          // 3) Larger tile pass — catches codes that are small relative to tile size
+          const bigW=Math.floor(W/5),bigH=Math.floor(H/5);
+          for(let y=0;y+bigH<=H;y+=Math.floor(bigH/2)){
+            for(let x=0;x+bigW<=W;x+=Math.floor(bigW/2)){
+              const code=scanTile(jsQR,ctx,x,y,bigW,bigH);
               if(code)found.add(code);
             }
-          }
-
-          // 4) 2× zoomed center crop — catches codes in mid-sheet
-          {
-            const cx=Math.floor(W*0.25),cy=Math.floor(H*0.25),cw=Math.floor(W*0.5),ch=Math.floor(H*0.5);
-            const crop=document.createElement("canvas");crop.width=W;crop.height=H;
-            crop.getContext("2d").drawImage(canvas,cx,cy,cw,ch,0,0,W,H);
-            const r=jsQR(crop.getContext("2d").getImageData(0,0,W,H).data,W,H,{inversionAttempts:"dontInvert"});
-            if(r&&r.data)found.add(r.data);
           }
 
           const allFound=[...found];
