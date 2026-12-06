@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612060920 -->
+<!DOCTYPE html><!-- Traxify v202612060930 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -1356,6 +1356,66 @@ async function saveDefaultCheckinOwner(ownerId){
 }
 
 // ── SETTINGS PANEL ────────────────────────────────────────────────────────────
+// ── CSV EXPORT ────────────────────────────────────────────────────────────────
+function exportCSV(filename, rows){
+  const csv=rows.map(function(row){
+    return row.map(function(cell){
+      const s=String(cell==null?"":cell);
+      return (s.includes(",")||s.includes('"')||s.includes("\n"))? '"'+s.replace(/"/g,'""')+'"' : s;
+    }).join(",");
+  }).join("\n");
+  const blob=new Blob(["﻿"+csv],{type:"text/csv;charset=utf-8;"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;a.download=filename;
+  document.body.appendChild(a);a.click();
+  document.body.removeChild(a);URL.revokeObjectURL(url);
+}
+
+function exportInventoryCSV(){
+  const isAdmin=S.user&&S.user.role==="admin";
+  const userRec=!isAdmin?S.users.find(function(u){return u.username===S.user.username;}):null;
+  const userPerms=userRec?(userRec.inventoryPermissions||{}):{};
+  const accessIds=isAdmin?null:[S.user.ownerId].concat((userRec?userRec.viewableOwners||[]:[]).filter(function(id){return userPerms[id]!=="view";})).filter(Boolean);
+  const items=isAdmin?S.items:S.items.filter(function(i){return accessIds.includes(i.ownerId);});
+  const date=new Date().toISOString().split("T")[0];
+  const headers=["Name","Barcode","Type","Status","Inventory","Checked Out To","Expiration Date","Date Added","Notes"];
+  const rows=[headers].concat(items.map(function(item){
+    const owner=S.owners.find(function(o){return o.id===item.ownerId;});
+    return [
+      item.name||"",
+      item.barcode||"",
+      item.type||"",
+      item.status||"",
+      owner?owner.name:item.ownerId||"",
+      item.usedBy||"",
+      item.expDate||"",
+      item.addedAt?new Date(item.addedAt).toLocaleDateString():"",
+      item.note||""
+    ];
+  }));
+  exportCSV("traxify-inventory-"+date+".csv",rows);
+  showToast("📥 Inventory exported ("+items.length+" items)");
+}
+
+function exportLogCSV(){
+  const date=new Date().toISOString().split("T")[0];
+  const headers=["Timestamp","Action","Item Name","Barcode","From","To","User"];
+  const rows=[headers].concat(S.log.map(function(l){
+    return [
+      l.ts?new Date(l.ts).toLocaleString():"",
+      l.action||"",
+      l.itemName||"",
+      l.barcode||"",
+      l.from||"",
+      l.to||"",
+      l.user||""
+    ];
+  }));
+  exportCSV("traxify-log-"+date+".csv",rows);
+  showToast("📥 Activity log exported ("+S.log.length+" entries)");
+}
+
 // ── DISPLAY NAME HELPER ───────────────────────────────────────────────────────
 function displayName(usernameOrRec){
   let rec=null;
@@ -2295,6 +2355,40 @@ function renderSettings(){
     exRow.appendChild(exInp);exRow.appendChild(exLabel);exRow.appendChild(exSaveBtn);
     exCard.appendChild(exRow);
     inner.appendChild(makeAccordion("⏰ Expiration Warning",null,exCard,false));
+  }
+
+  // ── EXPORT DATA ──
+  {
+    const exportBody=document.createElement("div");
+    exportBody.style.cssText="padding:14px 16px;display:flex;flex-direction:column;gap:10px;";
+
+    const expNote=document.createElement("p");
+    expNote.style.cssText="color:#64748b;font-size:12px;margin:0 0 4px;line-height:1.5;";
+    expNote.textContent="Downloads open in Excel, Google Sheets, or Numbers.";
+    exportBody.appendChild(expNote);
+
+    function mkExportBtn(icon,label,sub,onclick){
+      const btn=document.createElement("button");
+      btn.style.cssText="width:100%;padding:13px 16px;border-radius:14px;border:1px solid #e2e8f0;background:#f8fafc;color:#0f172a;font-weight:600;font-size:13px;cursor:pointer;font-family:'DM Sans',inherit;text-align:left;display:flex;align-items:center;gap:12px;";
+      btn.innerHTML="<span style='font-size:22px'>"+icon+"</span>"
+        +"<div><div style='color:#0f172a;font-weight:700;font-size:13px'>"+label+"</div>"
+        +"<div style='color:#64748b;font-size:11px;margin-top:1px'>"+sub+"</div></div>"
+        +"<span style='margin-left:auto;color:#6366f1;font-size:12px;font-weight:700'>↓</span>";
+      btn.onclick=onclick;
+      return btn;
+    }
+
+    exportBody.appendChild(mkExportBtn("📦","Export Inventory",
+      S.user&&S.user.role==="admin"?"All items across all inventories":"Items in your accessible inventories",
+      function(){exportInventoryCSV();}));
+
+    if(S.user&&(S.user.role==="admin"||(S.users.find(function(u){return u.username===S.user.username;})||{}).logAccess)){
+      exportBody.appendChild(mkExportBtn("📋","Export Activity Log",
+        "Full history of check-ins, check-outs & transfers",
+        function(){exportLogCSV();}));
+    }
+
+    inner.appendChild(makeAccordion("📥 Export Data",null,exportBody,false));
   }
 
   drawer.appendChild(inner);
