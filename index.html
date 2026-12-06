@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612061215 -->
+<!DOCTYPE html><!-- Traxify v202612061730 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -4195,17 +4195,6 @@ function renderScanner(){
         return window.jsQR;
       }
 
-      // Scan an ImageData tile with jsQR — returns code string or null
-      function scanTile(jsQR,ctx,sx,sy,sw,sh){
-        const tileCanvas=document.createElement("canvas");
-        tileCanvas.width=sw;tileCanvas.height=sh;
-        const tc=tileCanvas.getContext("2d");
-        tc.drawImage(ctx.canvas,sx,sy,sw,sh,0,0,sw,sh);
-        const id=tc.getImageData(0,0,sw,sh);
-        const r=jsQR(id.data,id.width,id.height,{inversionAttempts:"dontInvert"});
-        return r?r.data:null;
-      }
-
       // Hidden file input — triggers native camera in photo mode on iOS
       const photoInput=el("input",{type:"file",accept:"image/*",capture:"environment",style:{display:"none"}});
       photoInput.onchange=async function(){
@@ -4222,8 +4211,8 @@ function renderScanner(){
           await new Promise(function(res,rej){img.onload=res;img.onerror=rej;img.src=url;});
           URL.revokeObjectURL(url);
 
-          // Scale down large photos (iPhone shoots 12MP+) to max 2400px for performance
-          const MAX=2400;
+          // Scale to max 3200px — higher res = better detection for dense sheets
+          const MAX=3200;
           let W=img.naturalWidth,H=img.naturalHeight;
           if(W>MAX||H>MAX){
             if(W>H){H=Math.round(H*MAX/W);W=MAX;}
@@ -4236,27 +4225,62 @@ function renderScanner(){
 
           const found=new Set();
 
-          // 1) Full image scan
-          {const r=jsQR(ctx.getImageData(0,0,W,H).data,W,H,{inversionAttempts:"dontInvert"});if(r&&r.data)found.add(r.data);}
-
-          // 2) Sliding window scan — steps across the image one tile at a time with 50% overlap
-          // This guarantees every QR code appears fully within at least one tile
-          const tileW=Math.floor(W/7),tileH=Math.floor(H/7);
-          const stepX=Math.floor(tileW/2),stepY=Math.floor(tileH/2);
-          for(let y=0;y+tileH<=H;y+=stepY){
-            for(let x=0;x+tileW<=W;x+=stepX){
-              const code=scanTile(jsQR,ctx,x,y,tileW,tileH);
-              if(code)found.add(code);
-            }
+          // Reusable tile canvas — avoids creating hundreds of canvas elements
+          const tc=document.createElement("canvas");
+          const tcx=tc.getContext("2d");
+          function scanAt(sx,sy,sw,sh){
+            if(sw<40||sh<40)return;
+            tc.width=sw;tc.height=sh;
+            tcx.drawImage(canvas,sx,sy,sw,sh,0,0,sw,sh);
+            const id=tcx.getImageData(0,0,sw,sh);
+            // attemptBoth handles dark-on-light AND light-on-dark QR codes
+            const r=jsQR(id.data,sw,sh,{inversionAttempts:"attemptBoth"});
+            if(r&&r.data)found.add(r.data);
           }
 
-          // 3) Larger tile pass — catches codes that are small relative to tile size
-          const bigW=Math.floor(W/5),bigH=Math.floor(H/5);
-          for(let y=0;y+bigH<=H;y+=Math.floor(bigH/2)){
-            for(let x=0;x+bigW<=W;x+=Math.floor(bigW/2)){
-              const code=scanTile(jsQR,ctx,x,y,bigW,bigH);
-              if(code)found.add(code);
+          // 1) Full image — catches isolated codes or large codes
+          scanAt(0,0,W,H);
+
+          // 2) Multi-scale sliding window with 40% step (60% overlap)
+          // We sweep 8 tile sizes to handle unknown grid density (4×4 up to 12×12 sheets)
+          // 60% overlap guarantees every QR code appears well-centered in at least one tile
+          const divs=[4,5,6,7,8,9,10,12];
+          for(const d of divs){
+            const tw=Math.floor(W/d),th=Math.floor(H/d);
+            if(tw<80||th<80)continue;
+            const sx=Math.max(1,Math.floor(tw*0.4));
+            const sy=Math.max(1,Math.floor(th*0.4));
+            for(let y=0;y+th<=H;y+=sy){
+              for(let x=0;x+tw<=W;x+=sx){
+                scanAt(x,y,tw,th);
+              }
+              // Always include the right edge so no codes are clipped
+              scanAt(W-tw,y,tw,th);
             }
+            // Always include the bottom row
+            for(let x=0;x+tw<=W;x+=sx){
+              scanAt(x,H-th,tw,th);
+            }
+            scanAt(W-tw,H-th,tw,th);
+            // Yield every pass so the browser stays responsive
+            await new Promise(r=>setTimeout(r,0));
+          }
+
+          // 3) Non-square tiles — portrait sheets often have more rows than columns
+          // Try wider-than-tall tiles (1.5× width) for horizontal code strips
+          const rects=[[W/5,H/8],[W/6,H/9],[W/7,H/10],[W/8,H/11],[W/4,H/7],[W/9,H/12]];
+          for(const [tw,th] of rects){
+            const itw=Math.floor(tw),ith=Math.floor(th);
+            if(itw<80||ith<80)continue;
+            const sx=Math.max(1,Math.floor(itw*0.4));
+            const sy=Math.max(1,Math.floor(ith*0.4));
+            for(let y=0;y+ith<=H;y+=sy){
+              for(let x=0;x+itw<=W;x+=sx){
+                scanAt(x,y,itw,ith);
+              }
+              scanAt(W-itw,y,itw,ith);
+            }
+            await new Promise(r=>setTimeout(r,0));
           }
 
           const allFound=[...found];
