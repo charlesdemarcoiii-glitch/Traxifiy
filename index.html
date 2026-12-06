@@ -882,7 +882,12 @@ async function createOrg(orgName, adminEmail){
   const slug=orgName.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").substring(0,24);
   const orgId=slug+"-"+Math.random().toString(36).substr(2,4);
   await window.fsSet("orgs",orgId,{name:orgName,createdBy:adminEmail,createdAt:new Date().toISOString()});
-  await window.fsSet("orgs/"+orgId+"/users",adminEmail,{role:"admin",ownerId:"",viewableOwners:[]});
+  // Create a personal inventory for the admin
+  const adminSlug=adminEmail.split("@")[0].replace(/[^a-z0-9]+/g,"-").substring(0,20);
+  const adminOwnerId=adminSlug+"-admin";
+  const adminDisplayName=adminEmail.split("@")[0].replace(/[^a-z0-9]+/g," ").replace(/\b\w/g,c=>c.toUpperCase());
+  await window.fsSet("orgs/"+orgId+"/owners",adminOwnerId,{id:adminOwnerId,name:adminDisplayName,type:"person"});
+  await window.fsSet("orgs/"+orgId+"/users",adminEmail,{role:"admin",ownerId:adminOwnerId,viewableOwners:[]});
   // Append to user's org list (backward-compatible with old {orgId} format)
   const existingUO=await window.fsGetOne("userOrgs",adminEmail)||{};
   const currentOrgIds=existingUO.orgIds||(existingUO.orgId?[existingUO.orgId]:[]);
@@ -1802,7 +1807,7 @@ function renderSettings(){
 
     // ── USER PERMISSIONS ACCORDION ───────────────────────────────────────────────
     const permCard=document.createElement("div");
-    const permUserList=(S.users||[]).filter(function(u){return u.role!=="admin";});
+    const permUserList=(S.users||[]);
     if(permUserList.length===0){
       const emp=document.createElement("p");
       emp.style.cssText="color:#94a3b8;font-size:13px;margin:0;";
