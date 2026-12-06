@@ -728,7 +728,6 @@ function handleScan(barcode){
       const _trPerms=(_trUserRec&&_trUserRec.inventoryPermissions)||{};
       const _trViewIds=(_trUserRec&&_trUserRec.viewableOwners||[]).filter(function(id){return _trPerms[id]==="view";});
       if(_trViewIds.includes(item.ownerId)){showToast("View-only inventory — cannot transfer","err");return;}
-      if(item.ownerId===(S.activeInventoryId||S.user.ownerId)){showToast("Item is already in your active inventory","warn");return;}
     }
     // Check if item is at a facility — show friendly transfer back message
     const isFacilityItem=S.facilities&&S.facilities.find(f=>f.id===item.ownerId);
@@ -2633,9 +2632,9 @@ function renderApp(){
     (_curUserRec?(_curUserRec.viewableOwners||[]):[]).filter(function(id){return _curUserPerms[id]!=="view";})
   ).filter(Boolean);
   const viewOnlyInvIds=isAdmin?[]:(_curUserRec?(_curUserRec.viewableOwners||[]):[]).filter(function(id){return _curUserPerms[id]==="view";});
-  // Active inventory: persisted in localStorage, defaults to ownerId
-  const activeInvId=S.activeInventoryId||user.ownerId;
-  const visActiveItems=isAdmin?activeItems:activeItems.filter(i=>i.ownerId===activeInvId);
+  // Show items from all inventories the user has any access to
+  const allAccessIds=[...fullAccessInvIds,...viewOnlyInvIds];
+  const visActiveItems=isAdmin?activeItems:activeItems.filter(i=>allAccessIds.includes(i.ownerId)||i.ownerId===user.ownerId);
   const visUsedItems=isAdmin?usedItems:usedItems.filter(i=>i.usedBy===user.username);
   const visOwners=isAdmin?owners.filter(o=>o.id!=="USED"):owners.filter(o=>o.id===user.ownerId);
   const expSoon=visActiveItems.filter(i=>{if(!i.expDate)return false;const d=(new Date(i.expDate)-Date.now())/86400000;return d>=0&&d<=(S.expiryWarnDays||30);});
@@ -2727,49 +2726,6 @@ function renderApp(){
   }
 
   // INVENTORY SELECTOR — shown for non-admin users with 2+ full-access inventories
-  if(!isAdmin&&fullAccessInvIds.length>1){
-    const selBand=el("div",{class:"app-band",style:{padding:"6px 16px 0",background:"#f1f5f9"}});
-    const activeOwner=owners.find(function(o){return o.id===activeInvId;});
-    const selBtn=document.createElement("button");
-    selBtn.style.cssText="display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:20px;border:1px solid #6366f133;background:#6366f110;color:#6366f1;font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Sans',inherit;";
-    selBtn.innerHTML="<span>📦</span><span style='max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+(activeOwner?activeOwner.name:"My Inventory")+"</span><span style='font-size:10px'>▾</span>";
-    // Dropdown
-    let invDropOpen=false;
-    const invDrop=document.createElement("div");
-    invDrop.style.cssText="display:none;position:absolute;top:calc(100% + 4px);left:0;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.12);z-index:200;min-width:200px;overflow:hidden;";
-    fullAccessInvIds.forEach(function(invId){
-      const inv=owners.find(function(o){return o.id===invId;});
-      if(!inv) return;
-      const opt=document.createElement("button");
-      opt.style.cssText="width:100%;padding:11px 14px;border:none;background:"+(invId===activeInvId?"#6366f110":"#ffffff")+";color:"+(invId===activeInvId?"#6366f1":"#0f172a")+";font-size:13px;font-weight:"+(invId===activeInvId?"700":"500")+";text-align:left;cursor:pointer;display:flex;align-items:center;gap:8px;font-family:'DM Sans',inherit;";
-      opt.innerHTML=(invId===activeInvId?"<span>✓</span> ":"<span style='opacity:0'>✓</span> ")+(inv.type==="person"?"👤":"🗄")+" "+inv.name;
-      opt.onclick=function(){
-        localStorage.setItem(window.activeInvKey(user.username),invId);
-        invDrop.style.display="none";invDropOpen=false;
-        setState({activeInventoryId:invId});
-      };
-      invDrop.appendChild(opt);
-    });
-    const selWrap=document.createElement("div");
-    selWrap.style.cssText="position:relative;display:inline-block;";
-    selBtn.onclick=function(e){
-      e.stopPropagation();
-      invDropOpen=!invDropOpen;
-      invDrop.style.display=invDropOpen?"block":"none";
-      if(invDropOpen){
-        setTimeout(function(){
-          document.addEventListener("click",function closeInvDrop(){
-            invDrop.style.display="none";invDropOpen=false;
-            document.removeEventListener("click",closeInvDrop);
-          });
-        },0);
-      }
-    };
-    selWrap.appendChild(selBtn);selWrap.appendChild(invDrop);
-    selBand.appendChild(selWrap);
-    wrap.appendChild(selBand);
-  }
-
   // ACTION BAR
   const actions=el("div",{class:"app-band",style:{display:"flex",gap:"8px",padding:"12px 16px",background:"#f1f5f9",borderBottom:"1px solid #e2e8f0"}});
   const canCheckinUser=isAdmin||(user&&(_curUserRec&&_curUserRec.canCheckin===true));
@@ -2936,9 +2892,7 @@ function renderApp(){
         const summaryTitle=document.createElement("p");
         summaryTitle.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin:0 0 10px;";
         if(!isAdmin){
-          // Show active inventory name in count label
-          const activeOwnerForCount=owners.find(o=>o.id===activeInvId);
-          summaryTitle.textContent="Count — "+(activeOwnerForCount?activeOwnerForCount.name:user.username);
+          summaryTitle.textContent=fullAccessInvIds.length>1?"Count — All My Inventories":"Count — "+(owners.find(o=>o.id===user.ownerId)?.name||user.username);
         } else {
           summaryTitle.textContent=selectedOwner?"Count — "+selectedOwner.name:"Count — All Inventories";
         }
@@ -2971,9 +2925,9 @@ function renderApp(){
     // Show viewable inventories for non-admin users (all inventories not currently active)
     if(!isAdmin){
       const viewableOwners=S.users.find(u=>u.username===user.username)?.viewableOwners||[];
-      // Also show full-access inventories that aren't the active one
-      const otherFullIds=fullAccessInvIds.filter(function(id){return id!==activeInvId&&id!==user.ownerId;});
-      const allOtherIds=[...new Set([...otherFullIds,...viewableOwners])].filter(function(id){return id!==activeInvId;});
+      // Show all inventories beyond the user's primary (full-access extras + view-only)
+      const otherFullIds=fullAccessInvIds.filter(function(id){return id!==user.ownerId;});
+      const allOtherIds=[...new Set([...otherFullIds,...viewableOwners])];
       if(allOtherIds.length>0){
         const divider=document.createElement("div");
         divider.style.cssText="margin:20px 0 12px;border-top:1px solid #e2e8f0;padding-top:16px;";
@@ -4056,8 +4010,17 @@ function renderTransferPage(modal,owners,user){
   toLabel.textContent="Transfer To";
   inner.appendChild(toLabel);
 
+  // Compute user's full-access inventories for multi-inventory dropdown
+  const _xUserRec=!isAdmin?S.users.find(function(u){return u.username===user.username;}):null;
+  const _xPerms=_xUserRec?(_xUserRec.inventoryPermissions||{}):{};
+  const userFullAccessIds=isAdmin?[]:[user.ownerId].concat(
+    (_xUserRec?(_xUserRec.viewableOwners||[]):[]).filter(function(id){return _xPerms[id]!=="view";})
+  ).filter(Boolean);
+
   const validOwners=owners.filter(o=>o.id!==item.ownerId&&o.id!=="USED");
-  let destOwnerId=isAdmin?(validOwners[0]?.id||""):user.ownerId;
+  // For non-admin: destination choices are their full-access inventories (excluding item's current owner)
+  const userDestInvs=userFullAccessIds.map(function(id){return owners.find(function(o){return o.id===id;});}).filter(Boolean).filter(function(o){return o.id!==item.ownerId;});
+  let destOwnerId=isAdmin?(validOwners[0]?.id||""):(userDestInvs[0]?.id||user.ownerId);
 
   if(isAdmin){
     const sel=document.createElement("select");
@@ -4069,6 +4032,20 @@ function renderTransferPage(modal,owners,user){
       sel.appendChild(opt);
     });
     if(sel.options.length>0){sel.value=destOwnerId;}
+    sel.onchange=function(){destOwnerId=this.value;};
+    inner.appendChild(sel);
+  } else if(userDestInvs.length>1){
+    // Non-admin with multiple full-access inventories — show dropdown
+    const sel=document.createElement("select");
+    sel.style.cssText="width:100%;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:14px;font-size:15px;margin-bottom:24px;font-family:'DM Sans',inherit;box-sizing:border-box;-webkit-appearance:none;";
+    userDestInvs.forEach(function(o){
+      const icon=o.type==="locker"?"🗄":"👤";
+      const opt=document.createElement("option");
+      opt.value=o.id;opt.textContent=icon+" "+o.name;
+      if(o.id===user.ownerId)opt.textContent+=" (Primary)";
+      sel.appendChild(opt);
+    });
+    sel.value=destOwnerId;
     sel.onchange=function(){destOwnerId=this.value;};
     inner.appendChild(sel);
   } else {
