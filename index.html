@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612061730 -->
+<!DOCTYPE html><!-- Traxify v202612061800 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -4225,60 +4225,58 @@ function renderScanner(){
 
           const found=new Set();
 
-          // Reusable tile canvas — avoids creating hundreds of canvas elements
-          const tc=document.createElement("canvas");
-          const tcx=tc.getContext("2d");
+          // ── KEY OPTIMISATION ──────────────────────────────────────────────────
+          // Read the ENTIRE image pixels once (one GPU→CPU transfer).
+          // For every tile we then copy rows directly in CPU memory — no canvas
+          // drawImage / getImageData per tile, which is the dominant bottleneck.
+          const fullData=ctx.getImageData(0,0,W,H).data; // Uint8ClampedArray, RGBA
+
           function scanAt(sx,sy,sw,sh){
-            if(sw<40||sh<40)return;
-            tc.width=sw;tc.height=sh;
-            tcx.drawImage(canvas,sx,sy,sw,sh,0,0,sw,sh);
-            const id=tcx.getImageData(0,0,sw,sh);
-            // attemptBoth handles dark-on-light AND light-on-dark QR codes
-            const r=jsQR(id.data,sw,sh,{inversionAttempts:"attemptBoth"});
+            if(sw<60||sh<60)return;
+            // Extract tile rows from the full-image buffer
+            const tile=new Uint8ClampedArray(sw*sh*4);
+            for(let row=0;row<sh;row++){
+              const src=((sy+row)*W+sx)*4;
+              tile.set(fullData.subarray(src,src+sw*4),row*sw*4);
+            }
+            // attemptBoth handles dark-on-light AND light-on-dark codes
+            const r=jsQR(tile,sw,sh,{inversionAttempts:"attemptBoth"});
             if(r&&r.data)found.add(r.data);
           }
 
-          // 1) Full image — catches isolated codes or large codes
+          // 1) Full image — catches a single large/isolated code
           scanAt(0,0,W,H);
 
-          // 2) Multi-scale sliding window with 40% step (60% overlap)
-          // We sweep 8 tile sizes to handle unknown grid density (4×4 up to 12×12 sheets)
-          // 60% overlap guarantees every QR code appears well-centered in at least one tile
-          const divs=[4,5,6,7,8,9,10,12];
+          // 2) Multi-scale sweep — 4 sizes spaced ≈1.4× apart cover grids from
+          //    4-wide to 12-wide.  40% step (60% overlap) mathematically guarantees
+          //    any code ≥ 1.67× tile-size is captured regardless of its position.
+          const divs=[5,7,9,11];
           for(const d of divs){
             const tw=Math.floor(W/d),th=Math.floor(H/d);
             if(tw<80||th<80)continue;
             const sx=Math.max(1,Math.floor(tw*0.4));
             const sy=Math.max(1,Math.floor(th*0.4));
             for(let y=0;y+th<=H;y+=sy){
-              for(let x=0;x+tw<=W;x+=sx){
-                scanAt(x,y,tw,th);
-              }
-              // Always include the right edge so no codes are clipped
-              scanAt(W-tw,y,tw,th);
+              for(let x=0;x+tw<=W;x+=sx)scanAt(x,y,tw,th);
+              scanAt(W-tw,y,tw,th); // right edge
             }
-            // Always include the bottom row
-            for(let x=0;x+tw<=W;x+=sx){
-              scanAt(x,H-th,tw,th);
-            }
+            for(let x=0;x+tw<=W;x+=sx)scanAt(x,H-th,tw,th); // bottom edge
             scanAt(W-tw,H-th,tw,th);
-            // Yield every pass so the browser stays responsive
+            // Yield between passes so the UI thread stays alive
             await new Promise(r=>setTimeout(r,0));
           }
 
-          // 3) Non-square tiles — portrait sheets often have more rows than columns
-          // Try wider-than-tall tiles (1.5× width) for horizontal code strips
-          const rects=[[W/5,H/8],[W/6,H/9],[W/7,H/10],[W/8,H/11],[W/4,H/7],[W/9,H/12]];
-          for(const [tw,th] of rects){
-            const itw=Math.floor(tw),ith=Math.floor(th);
-            if(itw<80||ith<80)continue;
-            const sx=Math.max(1,Math.floor(itw*0.4));
-            const sy=Math.max(1,Math.floor(ith*0.4));
-            for(let y=0;y+ith<=H;y+=sy){
-              for(let x=0;x+itw<=W;x+=sx){
-                scanAt(x,y,itw,ith);
-              }
-              scanAt(W-itw,y,itw,ith);
+          // 3) Non-square tile passes — portrait sheets have more rows than columns
+          //    so width / height ratio differs; two targeted rect sizes cover this
+          const rects=[[W/6,H/9],[W/8,H/11]];
+          for(const [rtw,rth] of rects){
+            const tw=Math.floor(rtw),th=Math.floor(rth);
+            if(tw<60||th<60)continue;
+            const sx=Math.max(1,Math.floor(tw*0.4));
+            const sy=Math.max(1,Math.floor(th*0.4));
+            for(let y=0;y+th<=H;y+=sy){
+              for(let x=0;x+tw<=W;x+=sx)scanAt(x,y,tw,th);
+              scanAt(W-tw,y,tw,th);
             }
             await new Promise(r=>setTimeout(r,0));
           }
