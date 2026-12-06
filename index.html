@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612061900 -->
+<!DOCTYPE html><!-- Traxify v202612061945 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -570,23 +570,34 @@ async function submitCheckin(barcode,name,type,expDate,ownerId,note){
 
 async function submitMultiCheckin(){
   const {multiDetails,multiCodes,user,owners,activeOrder}=S;
+  if(!multiDetails){showToast("No item details — start over","err");return;}
+  if(!multiCodes||multiCodes.length===0){showToast("No codes scanned","err");return;}
   setState({loading:true,showMultiConfirm:false});
   const pool=owners.find(o=>o.id.toUpperCase()==="POOL"||o.type==="pool")||owners[0];
+  if(!pool){showToast("No pool/storage owner found — add one in Users first","err");setState({loading:false});return;}
   const now=new Date().toISOString();
   try{
-    // Single batch commit — all items and logs in one round trip
+    // Batch commit for items only (atomic — all items or none)
+    // Logs are written separately fire-and-forget, matching single-scan behaviour,
+    // so a log permission issue never blocks the check-in itself.
     const batch=writeBatch(db);
     for(const barcode of multiCodes){
       const itemRef=doc(db,oc("items"),barcode);
-      batch.set(itemRef,{barcode,name:multiDetails.name,type:multiDetails.type,expDate:multiDetails.expDate,ownerId:pool.id,status:"active",addedAt:now,usedBy:""});
-      const logRef=doc(collection(db,oc("log")));
-      batch.set(logRef,{ts:now,action:"CHECK_IN",barcode,itemName:multiDetails.name,from:"",to:pool.name,user:user.username});
+      batch.set(itemRef,{barcode,name:multiDetails.name,type:multiDetails.type,expDate:multiDetails.expDate,ownerId:pool.id,status:"active",addedAt:now,usedBy:"",note:""});
     }
     await batch.commit();
+    // Write logs after items are confirmed written
+    for(const barcode of multiCodes){
+      addLog({ts:now,action:"CHECK_IN",barcode,itemName:multiDetails.name,from:"",to:pool.name,user:user.username});
+    }
     showToast(`✅ ${multiCodes.length} items checked in to ${pool.name}`);
     setState({multiMode:false,multiDetails:null,multiCodes:[],showMultiDetails:false,showMultiScan:false,showMultiConfirm:false,activeOrder:null,scanMode:null});
     await loadData();
-  }catch(e){showToast("Write failed — check permissions","err");setState({loading:false});}
+  }catch(e){
+    console.error("submitMultiCheckin failed:",e);
+    showToast("Write failed: "+e.message,"err");
+    setState({loading:false});
+  }
 }
 
 async function submitCheckout(item){
