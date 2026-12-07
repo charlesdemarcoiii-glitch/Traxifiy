@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612062015 -->
+<!DOCTYPE html><!-- Traxify v202612062030 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -4304,17 +4304,23 @@ function renderScanner(){
           if(allFound.length===0){
             showToast("No QR codes found — try better lighting or hold phone further back","warn");
           } else {
-            const existing=new Set(_multiBuffer);
-            const newCodes=allFound.filter(c=>!existing.has(c));
-            const dupes=allFound.length-newCodes.length;
+            const inBuffer=new Set(_multiBuffer);
+            const inInventory=new Set((S.items||[]).map(i=>i.barcode));
+            // Same three-way split as camera scan: new / already in this session / already in inventory
+            const newCodes=allFound.filter(c=>!inBuffer.has(c)&&!inInventory.has(c));
+            const sessionDupes=allFound.filter(c=>inBuffer.has(c)).length;
+            const inventoryDupes=allFound.filter(c=>!inBuffer.has(c)&&inInventory.has(c)).length;
             newCodes.forEach(c=>_multiBuffer.push(c));
             // Update DOM counter directly — no re-render
             const counter=document.getElementById("multi-counter");
             if(counter)counter.textContent="📦 "+_multiBuffer.length+" code"+(_multiBuffer.length!==1?"s":"")+" scanned";
             const doneBtn2=document.getElementById("multi-done-btn");
             if(doneBtn2)doneBtn2.textContent="Done Scanning ("+_multiBuffer.length+" codes)";
-            if(newCodes.length>0) showToast("✅ Found "+newCodes.length+" code"+(newCodes.length!==1?"s":"")+(dupes>0?" · "+dupes+" dupe"+(dupes!==1?"s":"")+" skipped":""));
-            else showToast("All codes already scanned","warn");
+            const skipParts=[];
+            if(sessionDupes>0)skipParts.push(sessionDupes+" already scanned");
+            if(inventoryDupes>0)skipParts.push(inventoryDupes+" already in inventory");
+            if(newCodes.length>0) showToast("✅ "+newCodes.length+" new"+(skipParts.length?" · "+skipParts.join(", ")+" skipped":""));
+            else showToast("No new codes — "+(skipParts.join(", ")),"warn");
           }
         }catch(err){
           showToast("Could not read photo","err");
