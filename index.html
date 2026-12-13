@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612131610 -->
+<!DOCTYPE html><!-- Traxify v202612131640 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -4612,7 +4612,7 @@ function renderOrderGen(){
   const titleRow=el("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"20px"}});
   titleRow.innerHTML=`<h2 style="color:#0f172a;font-size:18px;font-weight:700;margin:0">Create Order QR</h2>`;
   const closeBtn=el("button",{style:{background:"none",border:"none",color:"#475569",fontSize:"24px",cursor:"pointer"}},"✕");
-  closeBtn.onclick=()=>{setState({showOrderGen:false,tab:"orders"});loadData();};
+  closeBtn.onclick=()=>{setState({showOrderGen:false,tab:"orders"});};
   titleRow.appendChild(closeBtn);inner.appendChild(titleRow);
   let orderName="",assignTo="",orderVisibility="all";
   const nameLabel=el("label",{class:"label"},"Order Name");
@@ -4699,6 +4699,13 @@ function renderOrderGen(){
       await addOrderVis(orderId, visValue);
       // Optimistic local state update so order appears immediately
       setState({orders:[...S.orders,newOrderObj]});
+      // Verify the write actually landed on Firestore server after a short delay
+      setTimeout(async()=>{
+        try{
+          const check=await window.fsGetOne(oc("orders"),orderId);
+          if(!check){showToast("⚠️ Order may not have saved — tap 🔄 to verify","warn");}
+        }catch(e){}
+      },4000);
       qrDiv.style.display="block";
       qrDiv.innerHTML=`<p style="color:#4ade80;font-weight:700;margin:0 0 4px">✅ Order Created!</p><p style="color:#64748b;font-size:13px;margin:0 0 16px">${orderName}</p><div id="oqr" style="display:inline-block;background:#fff;padding:12px;border-radius:16px;margin-bottom:12px"></div><p style="color:#64748b;font-size:11px;font-family:monospace;margin:0 0 16px">${orderId}</p>`;
       if(window.QRCode)new window.QRCode(document.getElementById("oqr"),{text:orderId,width:160,height:160});
@@ -5882,7 +5889,7 @@ if('serviceWorker' in navigator){
 render();
 fsWaitForReady().then(()=>{ loadData(); });
 // Background sync every 60 seconds
-setInterval(()=>{ if(S.user&&!S.loading) loadData(); }, 60000);
+setInterval(()=>{ if(S.user&&!S.loading) loadData(); }, 300000);
 
 // Service worker disabled
 
