@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612062030 -->
+<!DOCTYPE html><!-- Traxify v202612131200 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -3645,9 +3645,25 @@ function renderApp(){
         } else {
           facItems.forEach(function(item){
             const row=document.createElement("div");
-            row.style.cssText="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #e2e8f0;";
-            row.innerHTML="<span style='color:#0f172a;font-size:13px'>"+item.name+"</span>"
+            row.style.cssText="padding:6px 0;border-bottom:1px solid #e2e8f0;";
+            const rowTop=document.createElement("div");
+            rowTop.style.cssText="display:flex;justify-content:space-between;";
+            rowTop.innerHTML="<span style='color:#0f172a;font-size:13px'>"+item.name+"</span>"
               +"<span style='color:#64748b;font-size:11px;font-family:monospace'>"+item.barcode+"</span>";
+            row.appendChild(rowTop);
+            if(item.note){
+              const noteDiv=document.createElement("div");
+              noteDiv.style.cssText="margin-top:5px;padding:6px 8px;background:#f1f5f9;border-radius:8px;border-left:3px solid #6366f1;color:#64748b;font-size:12px;line-height:1.6;";
+              noteDiv.innerHTML="📝 "+renderNoteHTML(item.note);
+              row.appendChild(noteDiv);
+            }
+            if(isAdmin){
+              const editNoteBtn=document.createElement("button");
+              editNoteBtn.textContent=item.note?"✏️ Edit Note":"+ Add Note";
+              editNoteBtn.style.cssText="margin-top:5px;padding:4px 9px;border-radius:8px;border:1px solid #e2e8f0;background:#f1f5f9;color:#64748b;font-size:11px;font-weight:600;cursor:pointer;font-family:'DM Sans',inherit;";
+              editNoteBtn.onclick=function(e){e.stopPropagation();setState({modal:{type:"edit_note",item:item}});};
+              row.appendChild(editNoteBtn);
+            }
             facCard.appendChild(row);
           });
         }
@@ -4797,7 +4813,10 @@ function renderModal(){
     noteLabel.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;margin-top:4px;";
     noteLabel.textContent="Notes (Optional)";
     const noteInput=document.createElement("textarea");
-    noteInput.placeholder="Each line = one bullet point automatically";
+    noteInput.placeholder="Each line = one bullet point automatically
+Ex:
+1 Trephine
+2 Forceps";
     noteInput.rows=3;
     noteInput.style.cssText="width:100%;box-sizing:border-box;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:11px 14px;font-size:14px;font-family:'DM Sans',inherit;resize:vertical;margin-bottom:12px;";
     noteInput.oninput=function(){itemNote=this.value;};
@@ -5160,7 +5179,10 @@ function renderModal(){
     const noteInput=document.createElement("textarea");
     noteInput.value=noteText;
     noteInput.rows=4;
-    noteInput.placeholder="Each line = one bullet point automatically";
+    noteInput.placeholder="Each line = one bullet point automatically
+Ex:
+1 Trephine
+2 Forceps";
     noteInput.style.cssText="width:100%;box-sizing:border-box;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:11px 14px;font-size:14px;font-family:'DM Sans',inherit;resize:vertical;margin-bottom:16px;";
     noteInput.oninput=function(){noteText=this.value;};
     inner2.appendChild(noteLabel);inner2.appendChild(noteInput);
