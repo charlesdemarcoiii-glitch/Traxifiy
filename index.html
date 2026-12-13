@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612131700 -->
+<!DOCTYPE html><!-- Traxify v202612131730 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -28,7 +28,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-    import { getFirestore, enableIndexedDbPersistence, writeBatch, collection, doc, getDocs, getDoc, getDocFromServer, setDoc, addDoc, updateDoc, query, where } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { getFirestore, enableIndexedDbPersistence, writeBatch, collection, doc, getDocs, getDoc, getDocFromServer, getDocsFromServer, setDoc, addDoc, updateDoc, query, where } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
     import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
 
    const firebaseConfig = {
@@ -356,7 +356,11 @@ async function getUsers(){
 
 async function getOrders(){
   await fsWaitForReady();
-  return await window.fsGetAll(oc("orders"));
+  // Force server read — bypasses IndexedDB cache so newly created orders always appear on refresh
+  const snap = await getDocsFromServer(collection(db, oc("orders")));
+  const results = [];
+  snap.forEach(d => results.push({ _id: d.id, ...d.data() }));
+  return results;
 }
 
 async function getLog(){
@@ -500,7 +504,7 @@ async function loadData(){
     if(itemsR.status==="rejected")console.error("Items load failed:",itemsR.reason);
     if(logR.status==="rejected")console.error("Log load failed:",logR.reason);
     if(usersR.status==="rejected")console.error("Users load failed:",usersR.reason);
-    if(ordersR.status==="rejected")console.error("Orders load failed:",ordersR.reason);
+    if(ordersR.status==="rejected"){console.error("Orders load failed:",ordersR.reason);showToast("⚠️ Orders failed to load: "+(ordersR.reason?.code||ordersR.reason?.message||"unknown"),"err");}
 
     setState({
       owners:owners.map(o=>({id:o._id||o.id,name:o.name,type:o.type})),
