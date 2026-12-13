@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612131935 -->
+<!DOCTYPE html><!-- Traxify v202612132030 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -45,14 +45,13 @@
     const db = getFirestore(firebaseApp);
     const storage = getStorage(firebaseApp);
 
-    // Enable offline persistence — queues writes when no connection, syncs on reconnect
-    enableIndexedDbPersistence(db).catch(err => {
-      if(err.code==="failed-precondition"){
-        console.warn("Traxify: Offline persistence skipped — multiple tabs open");
-      } else if(err.code==="unimplemented"){
-        console.warn("Traxify: Browser does not support offline persistence");
-      }
-    });
+    // NOTE: Offline persistence intentionally disabled.
+    // enableIndexedDbPersistence caused setDoc to resolve from local IndexedDB
+    // before the server confirmed the write. When the server rejected a write
+    // (e.g. security rules), the rejection was silent and only surfaced when
+    // the app reloaded — orders appeared saved but vanished on cold boot.
+    // Without persistence, setDoc waits for real server confirmation, so write
+    // failures are caught immediately in the try/catch and shown to the user.
 
     // Expose Auth to global scope
     window.firebaseAuth = auth;
@@ -413,8 +412,9 @@ async function addOrderVis(orderId, visValue){
   catch(e){ console.warn("orderVis write failed (check Firestore rules for orderVis collection):",e); }
 }
 async function updateOrderVis(orderId, visValue){
-  try{ await window.fsSet(oc("orderVis"), orderId, {id:orderId,visibility:visValue}); }
-  catch(e){ console.warn("orderVis update failed:",e); }
+  // Update visibility directly in the orders document (not the separate orderVis collection
+  // which required admin role and was unreliable for non-admins)
+  await window.fsUpdate(oc("orders"), orderId, {visibility:visValue});
 }
 async function getOrderVis(){
   try{ return await window.fsGetAll(oc("orderVis")); }catch(e){ return []; }
@@ -4755,9 +4755,10 @@ function renderOrderGen(){
     const newOrderObj={id:orderId,name:orderName,count:0,createdBy:S.user.username,createdAt:now,status:"open",items:"",visibility:visValue};
     try{
       await addOrder(newOrderObj);
-      await addOrderVis(orderId, visValue);
-      // Optimistic local state update so order appears immediately
-      setState({orders:[...S.orders,newOrderObj]});
+      // addOrderVis removed — visibility now lives in the orders document itself.
+      // No optimistic setState needed — without offline persistence, addOrder only
+      // resolves after the server confirms the write, so the onSnapshot subscription
+      // will fire and update state correctly.
       // Verify the write actually landed on Firestore server (bypass cache)
       setTimeout(async()=>{
         try{
