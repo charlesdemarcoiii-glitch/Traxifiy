@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612131730 -->
+<!DOCTYPE html><!-- Traxify v202612131750 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -356,11 +356,17 @@ async function getUsers(){
 
 async function getOrders(){
   await fsWaitForReady();
-  // Force server read — bypasses IndexedDB cache so newly created orders always appear on refresh
-  const snap = await getDocsFromServer(collection(db, oc("orders")));
-  const results = [];
-  snap.forEach(d => results.push({ _id: d.id, ...d.data() }));
-  return results;
+  try{
+    // Try live server first so newly created orders always appear on refresh
+    const snap = await getDocsFromServer(collection(db, oc("orders")));
+    const results = [];
+    snap.forEach(d => results.push({ _id: d.id, ...d.data() }));
+    return results;
+  }catch(e){
+    // Network unavailable — fall back to IndexedDB cache
+    console.warn("Orders: server unavailable, using cache (",e.code,")");
+    return await window.fsGetAll(oc("orders"));
+  }
 }
 
 async function getLog(){
@@ -504,7 +510,7 @@ async function loadData(){
     if(itemsR.status==="rejected")console.error("Items load failed:",itemsR.reason);
     if(logR.status==="rejected")console.error("Log load failed:",logR.reason);
     if(usersR.status==="rejected")console.error("Users load failed:",usersR.reason);
-    if(ordersR.status==="rejected"){console.error("Orders load failed:",ordersR.reason);showToast("⚠️ Orders failed to load: "+(ordersR.reason?.code||ordersR.reason?.message||"unknown"),"err");}
+    if(ordersR.status==="rejected")console.error("Orders load failed:",ordersR.reason);
 
     setState({
       owners:owners.map(o=>({id:o._id||o.id,name:o.name,type:o.type})),
