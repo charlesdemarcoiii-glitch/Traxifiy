@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612131810 -->
+<!DOCTYPE html><!-- Traxify v202612131920 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -28,7 +28,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-    import { getFirestore, enableIndexedDbPersistence, writeBatch, collection, doc, getDocs, getDoc, getDocFromServer, getDocsFromServer, setDoc, addDoc, updateDoc, query, where } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { getFirestore, enableIndexedDbPersistence, writeBatch, collection, doc, getDocs, getDoc, getDocFromServer, getDocsFromServer, onSnapshot, setDoc, addDoc, updateDoc, query, where } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
     import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
 
    const firebaseConfig = {
@@ -82,6 +82,24 @@
     window.fsSet = async (collectionName, docId, data) => {
       await setDoc(doc(db, collectionName, docId), data);
       return true;
+    };
+
+    // Real-time orders listener — stays in sync automatically, no polling needed
+    let _ordersUnsub = null;
+    window.subscribeOrders = function(collectionPath, callback) {
+      if(_ordersUnsub){ _ordersUnsub(); _ordersUnsub=null; }
+      _ordersUnsub = onSnapshot(
+        collection(db, collectionPath),
+        (snap) => {
+          const results = [];
+          snap.forEach(d => results.push({_id: d.id, ...d.data()}));
+          callback(null, results);
+        },
+        (err) => { callback(err, null); }
+      );
+    };
+    window.unsubscribeOrders = function() {
+      if(_ordersUnsub){ _ordersUnsub(); _ordersUnsub=null; }
     };
 
     window.fsAdd = async (collectionName, data) => {
@@ -387,9 +405,8 @@ async function addLog(entry){
 }
 
 async function addOrder(order){
-  // Write only the core fields — visibility goes to orderVis to avoid breaking existing security rules
-  const {visibility, ...coreOrder} = order;
-  await window.fsSet(oc("orders"), order.id, coreOrder);
+  // Write full order including visibility — security rules allow any field
+  await window.fsSet(oc("orders"), order.id, order);
 }
 async function addOrderVis(orderId, visValue){
   try{ await window.fsSet(oc("orderVis"), orderId, {id:orderId,visibility:visValue}); }
@@ -532,6 +549,31 @@ async function loadData(){
     const _needsProfile=S.user&&S.orgId&&!(_curProfileRec&&_curProfileRec.firstName)&&!(_curProfileRec&&_curProfileRec.profileSetupSkipped);
     if(_needsProfile){setState({showProfileSetup:true});}
   }catch(e){console.error("Load failed:",e);showToast("Could not load data","err");setState({loading:false});}
+}
+
+// ── ORDERS REAL-TIME SUBSCRIPTION ────────────────────────────────────────────
+// Called once after orgId is confirmed (login, org-picker, org-create, invite-join).
+// onSnapshot fires immediately with current server data, then again on any change.
+// This replaces the unreliable getDocsFromServer polling approach.
+function startOrdersSubscription(orgId){
+  if(!window.subscribeOrders||!orgId) return;
+  window.subscribeOrders("orgs/"+orgId+"/orders", function(err, rawOrders){
+    if(err){ console.error("Orders live sync error:", err); return; }
+    setState({
+      orders: rawOrders.map(function(o){
+        return {
+          id: o._id||o.id,
+          name: o.name||"",
+          count: o.count||0,
+          createdBy: o.createdBy||"",
+          createdAt: o.createdAt||"",
+          status: o.status||"open",
+          items: o.items||"",
+          visibility: o.visibility||"all"
+        };
+      })
+    });
+  });
 }
 
 // ── ACTIONS ───────────────────────────────────────────────────────────────────
@@ -1191,7 +1233,7 @@ function renderOnboarding(){
       const outBtn=document.createElement("button");
       outBtn.style.cssText="width:100%;padding:12px;border-radius:16px;border:1px solid #e2e8f0;background:transparent;color:#64748b;font-size:13px;cursor:pointer;margin-top:4px;font-family:'DM Sans',inherit;";
       outBtn.textContent="Sign out";
-      outBtn.onclick=function(){if(window.firebaseSignOut)window.firebaseSignOut();setState({user:null,orgId:null,accounts:[],tab:"dashboard"});};
+      outBtn.onclick=function(){if(window.firebaseSignOut)window.firebaseSignOut();if(window.unsubscribeOrders)window.unsubscribeOrders();setState({user:null,orgId:null,accounts:[],tab:"dashboard"});};
       card.appendChild(outBtn);
 
     } else if(mode==="orgPicker"){
@@ -1237,6 +1279,7 @@ function renderOnboarding(){
               const existing=S.accounts.find(function(a){return a.username.toLowerCase()===u.username.toLowerCase()&&a.orgId===r.orgId;});
               const savedInvId=localStorage.getItem(window.activeInvKey(u.username))||u.ownerId||null;
               setState({user:u,orgId:r.orgId,orgName:r.orgName,accounts:existing?S.accounts:[...S.accounts,u],addAccountMode:false,previousUser:null,showAccountMenu:false,activeInventoryId:savedInvId});
+              startOrdersSubscription(r.orgId);
               loadData();
             };
             orgList.appendChild(btn);
@@ -1268,7 +1311,7 @@ function renderOnboarding(){
       const outBtn=document.createElement("button");
       outBtn.style.cssText="width:100%;padding:12px;border-radius:16px;border:none;background:transparent;color:#94a3b8;font-size:13px;cursor:pointer;font-family:'DM Sans',inherit;";
       outBtn.textContent="Sign out";
-      outBtn.onclick=function(){if(window.firebaseSignOut)window.firebaseSignOut();setState({user:null,orgId:null,userOrgIds:[],accounts:[],tab:"dashboard"});};
+      outBtn.onclick=function(){if(window.firebaseSignOut)window.firebaseSignOut();if(window.unsubscribeOrders)window.unsubscribeOrders();setState({user:null,orgId:null,userOrgIds:[],accounts:[],tab:"dashboard"});};
       card.appendChild(outBtn);
 
     } else if(mode==="create"){
@@ -1309,6 +1352,7 @@ function renderOnboarding(){
         createOrg(orgNameVal.trim(), user.email).then(function(result){
           const newOrgIds=[...new Set([...(S.userOrgIds||[]),result.orgId])];
           setState({orgId:result.orgId,orgName:result.orgName,user:{...S.user,role:"admin"},userOrgIds:newOrgIds});
+          startOrdersSubscription(result.orgId);
           loadData();
           showToast("✅ Organization created!");
         }).catch(function(e){errDiv.innerHTML="<p style='color:#f87171;font-size:13px;text-align:center;margin:0'>"+e.message+"</p>";btn.textContent="Create Organization →";btn.disabled=false;});
@@ -1406,6 +1450,7 @@ function renderOnboarding(){
                   pendingInviteToken:null,
                   userOrgIds:updatedOrgIds
                 });
+                startOrdersSubscription(result.orgId);
                 loadData();
                 showToast("🎉 Welcome to "+result.orgName+"!");
               })
@@ -2763,6 +2808,7 @@ function renderLogin(){
               const existing=S.accounts.find(a=>a.username.toLowerCase()===u.username.toLowerCase()&&a.orgId===orgId);
               const savedActiveInv=localStorage.getItem(window.activeInvKey(firebaseEmail))||u.ownerId||null;
               setState({user:u,orgId,orgName:orgInfo?.name||orgId,userOrgIds:orgIds,accounts:existing?S.accounts:[...S.accounts,u],addAccountMode:false,previousUser:null,showAccountMenu:false,activeInventoryId:savedActiveInv});
+              startOrdersSubscription(orgId);
               loadData();
               return;
             }
@@ -3199,7 +3245,7 @@ function renderApp(){
     // Sign out all
     const outAllBtn=el("button",{style:{width:"100%",padding:"10px 12px",borderRadius:"8px",border:"none",background:"transparent",color:"#f87171",fontSize:"13px",fontWeight:"600",display:"flex",alignItems:"center",gap:"8px",cursor:"pointer"}});
     outAllBtn.innerHTML=`<span>⇥</span> Sign Out All`;
-    outAllBtn.onclick=()=>{if(window.firebaseSignOut)window.firebaseSignOut();setState({user:null,accounts:[],showAccountMenu:false,tab:"dashboard"});};
+    outAllBtn.onclick=()=>{if(window.firebaseSignOut)window.firebaseSignOut();if(window.unsubscribeOrders)window.unsubscribeOrders();setState({user:null,accounts:[],showAccountMenu:false,tab:"dashboard"});};
     menu.appendChild(outAllBtn);
 
     hRight.appendChild(menu);
