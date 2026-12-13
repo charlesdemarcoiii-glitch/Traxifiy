@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612131750 -->
+<!DOCTYPE html><!-- Traxify v202612131810 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -486,6 +486,7 @@ function showToast(msg,type="ok"){
 
 // ── DATA ──────────────────────────────────────────────────────────────────────
 async function loadData(){
+  if(!S.orgId) return; // Don't run before auth is restored — avoids race condition with wrong orgId
   setState({loading:true});
   try{
     const [ownersR,itemsR,logR,usersR,ordersR,facilitiesR,itemNamesR,invitesR,orgDocR,orderVisR]=await Promise.allSettled([
