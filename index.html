@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612131920 -->
+<!DOCTYPE html><!-- Traxify v202612131935 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -506,36 +506,33 @@ async function loadData(){
   if(!S.orgId) return; // Don't run before auth is restored — avoids race condition with wrong orgId
   setState({loading:true});
   try{
-    const [ownersR,itemsR,logR,usersR,ordersR,facilitiesR,itemNamesR,invitesR,orgDocR,orderVisR]=await Promise.allSettled([
-      getOwners(),getItems(),getLog(),getUsers(),getOrders(),getFacilities(),getItemNames(),getInvites(),
-      window.fsGetOne("orgs",S.orgId),getOrderVis()
+    // Orders are managed exclusively by the onSnapshot subscription (startOrdersSubscription).
+    // Removing getOrders from loadData prevents a race condition where loadData's slow
+    // server read would overwrite the optimistic order state with stale/empty data.
+    const [ownersR,itemsR,logR,usersR,facilitiesR,itemNamesR,invitesR,orgDocR]=await Promise.allSettled([
+      getOwners(),getItems(),getLog(),getUsers(),getFacilities(),getItemNames(),getInvites(),
+      window.fsGetOne("orgs",S.orgId)
     ]);
     const owners = ownersR.status==="fulfilled" ? ownersR.value : S.owners;
     const items = itemsR.status==="fulfilled" ? itemsR.value : S.items.map(i=>({_id:i.barcode,...i}));
     const log = logR.status==="fulfilled" ? logR.value : [];
     const users = usersR.status==="fulfilled" ? usersR.value : S.users.map(u=>({_id:u.username,...u}));
-    const orders = ordersR.status==="fulfilled" ? ordersR.value : S.orders.map(o=>({_id:o.id,...o}));
     const facilities = facilitiesR&&facilitiesR.status==="fulfilled" ? facilitiesR.value : S.facilities;
     const itemNamesData = itemNamesR&&itemNamesR.status==="fulfilled" ? itemNamesR.value : [];
     const invitesData = invitesR&&invitesR.status==="fulfilled" ? invitesR.value : S.invites;
     const orgDoc = orgDocR&&orgDocR.status==="fulfilled" ? orgDocR.value : null;
-    // Build visibility map from orderVis collection (best-effort; falls back to "all")
-    const orderVisData = orderVisR&&orderVisR.status==="fulfilled" ? orderVisR.value : [];
-    const orderVisMap = {};
-    (orderVisData||[]).forEach(v=>{ orderVisMap[v._id||v.id]=v.visibility||"all"; });
 
     if(ownersR.status==="rejected")console.error("Owners load failed:",ownersR.reason);
     if(itemsR.status==="rejected")console.error("Items load failed:",itemsR.reason);
     if(logR.status==="rejected")console.error("Log load failed:",logR.reason);
     if(usersR.status==="rejected")console.error("Users load failed:",usersR.reason);
-    if(ordersR.status==="rejected")console.error("Orders load failed:",ordersR.reason);
 
     setState({
       owners:owners.map(o=>({id:o._id||o.id,name:o.name,type:o.type})),
       items:items.map(i=>({barcode:i._id||i.barcode,name:i.name,type:i.type,expDate:i.expDate,ownerId:i.ownerId,status:i.status||"active",addedAt:i.addedAt,usedBy:i.usedBy||"",note:i.note||""})),
       log:log.map(l=>({ts:l.ts,action:l.action,barcode:l.barcode,itemName:l.itemName,from:l.from,to:l.to,user:l.user})).sort((a,b)=>new Date(b.ts)-new Date(a.ts)),
       users:users.map(u=>({username:u._id||u.username,role:u.role,ownerId:u.ownerId||"",viewableOwners:u.viewableOwners||[],logAccess:u.logAccess||false,inventoryPermissions:u.inventoryPermissions||{},canCheckin:u.canCheckin||false,canOrder:u.canOrder||false,firstName:u.firstName||"",lastName:u.lastName||"",phone:u.phone||"",jobTitle:u.jobTitle||"",profilePhoto:u.profilePhoto||"",profileSetupSkipped:u.profileSetupSkipped||false})),
-      orders:orders.map(o=>({id:o._id||o.id,name:o.name,count:o.count,createdBy:o.createdBy,createdAt:o.createdAt,status:o.status,items:o.items||"",visibility:orderVisMap[o._id||o.id]||(o.visibility||"all")})),
+      // orders intentionally omitted — managed by onSnapshot subscription (startOrdersSubscription)
       facilities:(facilities||[]).map(f=>({id:f._id||f.id,name:f.name})),
       customItemNames:(itemNamesData||[]).map(n=>n.name).filter(Boolean),
       customItemNameDocs:(itemNamesData||[]).map(n=>({id:n._id||n.id,name:n.name})).filter(n=>n.name),
