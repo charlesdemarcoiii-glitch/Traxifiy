@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612131315 -->
+<!DOCTYPE html><!-- Traxify v202612131330 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -3592,8 +3592,12 @@ function renderApp(){
     const myCapital=isAdmin?capitalItems.filter(i=>i.status==="active"&&!facilities.find(f=>f.id===i.ownerId)):capitalItems.filter(i=>i.ownerId===user.ownerId&&i.status==="active");
     const capitalSectionLabel=isAdmin?"Active Capital Equipment":"Your Capital Equipment";
     const capitalToggleBtn=document.createElement("button");
-    capitalToggleBtn.style.cssText="width:100%;background:none;border:none;padding:0;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-family:'DM Sans',inherit;";
-    capitalToggleBtn.innerHTML="<span style='color:#64748b;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;'>"+capitalSectionLabel+" <span style='color:#94a3b8;font-weight:400'>("+myCapital.length+")</span></span><span id='capital-arrow' style='color:#94a3b8;font-size:13px'>▾</span>";
+    capitalToggleBtn.style.cssText="width:100%;background:linear-gradient(135deg,#6366f10d,#4f46e508);border:1.5px solid #6366f122;border-radius:14px;padding:12px 16px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-family:'DM Sans',inherit;";
+    capitalToggleBtn.innerHTML="<div style='display:flex;align-items:center;gap:10px'>"
+      +"<span style='width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#6366f1,#4f46e5);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0'>🏥</span>"
+      +"<div style='text-align:left'><div style='color:#0f172a;font-size:13px;font-weight:700'>"+capitalSectionLabel+"</div>"
+      +"<div style='color:#94a3b8;font-size:11px;margin-top:1px'>"+myCapital.length+" item"+(myCapital.length!==1?"s":"")+"</div></div></div>"
+      +"<span id='capital-arrow' style='color:#6366f1;font-size:16px;font-weight:700;transition:transform .2s'>▾</span>";
     content.appendChild(capitalToggleBtn);
     const capitalBody=document.createElement("div");
     capitalBody.id="capital-body";
@@ -3644,12 +3648,13 @@ function renderApp(){
     content.appendChild(capitalBody);
 
     // Facilities section
-    const facDivider=document.createElement("div");
-    facDivider.style.cssText="border-top:1px solid #e2e8f0;margin:16px 0 10px;padding-top:16px;";
-    content.appendChild(facDivider);
     const facToggleBtn=document.createElement("button");
-    facToggleBtn.style.cssText="width:100%;background:none;border:none;padding:0;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-family:'DM Sans',inherit;";
-    facToggleBtn.innerHTML="<span style='color:#64748b;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;'>Facilities <span style='color:#94a3b8;font-weight:400'>("+facilities.length+")</span></span><span id='fac-arrow' style='color:#94a3b8;font-size:13px'>▾</span>";
+    facToggleBtn.style.cssText="width:100%;background:linear-gradient(135deg,#06b6d40d,#0891b208);border:1.5px solid #06b6d422;border-radius:14px;padding:12px 16px;margin:10px 0 10px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-family:'DM Sans',inherit;";
+    facToggleBtn.innerHTML="<div style='display:flex;align-items:center;gap:10px'>"
+      +"<span style='width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#06b6d4,#0891b2);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0'>🏢</span>"
+      +"<div style='text-align:left'><div style='color:#0f172a;font-size:13px;font-weight:700'>Facilities</div>"
+      +"<div style='color:#94a3b8;font-size:11px;margin-top:1px'>"+facilities.length+" facility"+(facilities.length!==1?" · "+facilities.length+" locations":"")+"</div></div></div>"
+      +"<span id='fac-arrow' style='color:#06b6d4;font-size:16px;font-weight:700'>▾</span>";
     content.appendChild(facToggleBtn);
     const facBody=document.createElement("div");
     facBody.id="fac-body";
