@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612131230 -->
+<!DOCTYPE html><!-- Traxify v202612131245 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -3243,7 +3243,8 @@ function renderApp(){
   // DASHBOARD
   if(tab==="dashboard"){
     const welcome=el("div",{class:"card",style:{background:"linear-gradient(135deg,#6366f10d,#06b6d40d)",marginBottom:"12px"}});
-    welcome.innerHTML=`<div style="font-size:13px;color:#64748b;font-weight:500;margin-bottom:4px">Welcome back</div><div style="font-size:17px;font-weight:800;color:#0f172a">${user.username}${isAdmin?'<span style="color:#6366f1;font-size:13px;font-weight:600;margin-left:8px">Admin</span>':''}</div>`;
+    const _wbName=(user.firstName&&user.firstName.trim())?(user.firstName.trim()+(user.lastName&&user.lastName.trim()?" "+user.lastName.trim()[0].toUpperCase()+".":"")):user.username;
+    welcome.innerHTML=`<div style="font-size:13px;color:#64748b;font-weight:500;margin-bottom:4px">Welcome back</div><div style="font-size:17px;font-weight:800;color:#0f172a">${_wbName}${isAdmin?'<span style="color:#6366f1;font-size:13px;font-weight:600;margin-left:8px">Admin</span>':''}</div>`;
     content.appendChild(welcome);
     const stats=el("div",{class:"desk-stat-row",style:{display:"grid",gridTemplateColumns:"1fr 1fr 1fr 1fr",gap:"8px",marginBottom:"12px"}});
     [["Active",visActiveItems.length,"#6366f1"],["Expiring",expSoon.length,"#f59e0b"],["Expired",expired.length,"#ef4444"],["Used",visUsedItems.length,"#94a3b8"]].forEach(([label,val,color])=>{
