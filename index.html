@@ -4813,10 +4813,7 @@ function renderModal(){
     noteLabel.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;margin-top:4px;";
     noteLabel.textContent="Notes (Optional)";
     const noteInput=document.createElement("textarea");
-    noteInput.placeholder="Each line = one bullet point automatically
-Ex:
-1 Trephine
-2 Forceps";
+    noteInput.placeholder="Each line = one bullet point automatically\nEx:\n1 Trephine\n2 Forceps";
     noteInput.rows=3;
     noteInput.style.cssText="width:100%;box-sizing:border-box;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:11px 14px;font-size:14px;font-family:'DM Sans',inherit;resize:vertical;margin-bottom:12px;";
     noteInput.oninput=function(){itemNote=this.value;};
@@ -5179,10 +5176,7 @@ Ex:
     const noteInput=document.createElement("textarea");
     noteInput.value=noteText;
     noteInput.rows=4;
-    noteInput.placeholder="Each line = one bullet point automatically
-Ex:
-1 Trephine
-2 Forceps";
+    noteInput.placeholder="Each line = one bullet point automatically\nEx:\n1 Trephine\n2 Forceps";
     noteInput.style.cssText="width:100%;box-sizing:border-box;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;padding:11px 14px;font-size:14px;font-family:'DM Sans',inherit;resize:vertical;margin-bottom:16px;";
     noteInput.oninput=function(){noteText=this.value;};
     inner2.appendChild(noteLabel);inner2.appendChild(noteInput);
