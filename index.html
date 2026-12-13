@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612131300 -->
+<!DOCTYPE html><!-- Traxify v202612131315 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -3590,13 +3590,22 @@ function renderApp(){
 
     // Personal Capital section
     const myCapital=isAdmin?capitalItems.filter(i=>i.status==="active"&&!facilities.find(f=>f.id===i.ownerId)):capitalItems.filter(i=>i.ownerId===user.ownerId&&i.status==="active");
-    const personalTitle=document.createElement("p");
-    personalTitle.style.cssText="color:#64748b;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin:0 0 10px;";
-    personalTitle.textContent=isAdmin?"Active Capital Equipment":"Your Capital Equipment";
-    content.appendChild(personalTitle);
+    const capitalSectionLabel=isAdmin?"Active Capital Equipment":"Your Capital Equipment";
+    const capitalToggleBtn=document.createElement("button");
+    capitalToggleBtn.style.cssText="width:100%;background:none;border:none;padding:0;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-family:'DM Sans',inherit;";
+    capitalToggleBtn.innerHTML="<span style='color:#64748b;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;'>"+capitalSectionLabel+" <span style='color:#94a3b8;font-weight:400'>("+myCapital.length+")</span></span><span id='capital-arrow' style='color:#94a3b8;font-size:13px'>▾</span>";
+    content.appendChild(capitalToggleBtn);
+    const capitalBody=document.createElement("div");
+    capitalBody.id="capital-body";
+    capitalBody.style.display="none";
+    capitalToggleBtn.onclick=function(){
+      const open=capitalBody.style.display!=="none";
+      capitalBody.style.display=open?"none":"block";
+      capitalToggleBtn.querySelector("#capital-arrow").textContent=open?"▾":"▴";
+    };
 
     if(myCapital.length===0){
-      content.appendChild(el("p",{style:{color:"#334155",fontSize:"13px",marginBottom:"16px"}},"No capital equipment"));
+      capitalBody.appendChild(el("p",{style:{color:"#334155",fontSize:"13px",marginBottom:"16px"}},"No capital equipment"));
     } else {
       myCapital.forEach(function(item){
         const card=el("div",{class:"card"});
@@ -3629,18 +3638,30 @@ function renderApp(){
           editNoteBtn.onclick=function(e){e.stopPropagation();setState({modal:{type:"edit_note",item:item}});};
           card.appendChild(editNoteBtn);
         }
-        content.appendChild(card);
+        capitalBody.appendChild(card);
       });
     }
+    content.appendChild(capitalBody);
 
     // Facilities section
-    const facTitle=document.createElement("p");
-    facTitle.style.cssText="color:#64748b;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin:16px 0 10px;border-top:1px solid #e2e8f0;padding-top:16px;";
-    facTitle.textContent="Facilities";
-    content.appendChild(facTitle);
+    const facDivider=document.createElement("div");
+    facDivider.style.cssText="border-top:1px solid #e2e8f0;margin:16px 0 10px;padding-top:16px;";
+    content.appendChild(facDivider);
+    const facToggleBtn=document.createElement("button");
+    facToggleBtn.style.cssText="width:100%;background:none;border:none;padding:0;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-family:'DM Sans',inherit;";
+    facToggleBtn.innerHTML="<span style='color:#64748b;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;'>Facilities <span style='color:#94a3b8;font-weight:400'>("+facilities.length+")</span></span><span id='fac-arrow' style='color:#94a3b8;font-size:13px'>▾</span>";
+    content.appendChild(facToggleBtn);
+    const facBody=document.createElement("div");
+    facBody.id="fac-body";
+    facBody.style.display="none";
+    facToggleBtn.onclick=function(){
+      const open=facBody.style.display!=="none";
+      facBody.style.display=open?"none":"block";
+      facToggleBtn.querySelector("#fac-arrow").textContent=open?"▾":"▴";
+    };
 
     if(facilities.length===0){
-      content.appendChild(el("p",{style:{color:"#334155",fontSize:"13px"}},"No facilities added yet"+(isAdmin?" — tap '+ Add Facility' above":"")));
+      facBody.appendChild(el("p",{style:{color:"#334155",fontSize:"13px"}},"No facilities added yet"+(isAdmin?" — tap '+ Add Facility' above":"")));
     } else {
       facilities.forEach(function(facility){
         const facItems=capitalItems.filter(i=>i.ownerId===facility.id);
@@ -3711,9 +3732,10 @@ function renderApp(){
           facCard.appendChild(delBtn);
         }
 
-        content.appendChild(facCard);
+        facBody.appendChild(facCard);
       });
     }
+    content.appendChild(facBody);
   }
 
   // USERS (admin only)
