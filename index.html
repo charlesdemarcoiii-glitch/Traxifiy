@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612131400 -->
+<!DOCTYPE html><!-- Traxify v202612131420 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -4588,7 +4588,7 @@ function renderOrderGen(){
   const titleRow=el("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"20px"}});
   titleRow.innerHTML=`<h2 style="color:#0f172a;font-size:18px;font-weight:700;margin:0">Create Order QR</h2>`;
   const closeBtn=el("button",{style:{background:"none",border:"none",color:"#475569",fontSize:"24px",cursor:"pointer"}},"✕");
-  closeBtn.onclick=()=>{setState({showOrderGen:false});loadData();};
+  closeBtn.onclick=()=>{setState({showOrderGen:false,tab:"orders"});loadData();};
   titleRow.appendChild(closeBtn);inner.appendChild(titleRow);
   let orderName="",assignTo="",orderVisibility="all";
   const nameLabel=el("label",{class:"label"},"Order Name");
@@ -4669,8 +4669,11 @@ function renderOrderGen(){
     const orderId=`ORD-${Date.now()}`;
     const now=new Date().toISOString();
     const visValue=orderVisibility==="all"?"all":[...selectedOwners];
+    const newOrderObj={id:orderId,name:orderName,count:0,createdBy:S.user.username,createdAt:now,status:"open",items:"",visibility:visValue};
     try{
-      await addOrder({id:orderId,name:orderName,count:0,createdBy:S.user.username,createdAt:now,status:"open",items:"",visibility:visValue});
+      await addOrder(newOrderObj);
+      // Optimistic local state update so order appears immediately
+      setState({orders:[...S.orders,newOrderObj]});
       qrDiv.style.display="block";
       qrDiv.innerHTML=`<p style="color:#4ade80;font-weight:700;margin:0 0 4px">✅ Order Created!</p><p style="color:#64748b;font-size:13px;margin:0 0 16px">${orderName}</p><div id="oqr" style="display:inline-block;background:#fff;padding:12px;border-radius:16px;margin-bottom:12px"></div><p style="color:#64748b;font-size:11px;font-family:monospace;margin:0 0 16px">${orderId}</p>`;
       if(window.QRCode)new window.QRCode(document.getElementById("oqr"),{text:orderId,width:160,height:160});
@@ -4682,7 +4685,7 @@ function renderOrderGen(){
         window.print();pa.style.display="none";
       };
       qrDiv.appendChild(printBtn);genBtn.style.display="none";showToast("Order created!");
-    }catch(e){showToast("Failed to create order","err");genBtn.textContent="Generate Order QR →";genBtn.disabled=false;}
+    }catch(e){console.error("Order create failed:",e);showToast("Failed to create order: "+(e.message||e.code||"unknown"),"err");genBtn.textContent="Generate Order QR →";genBtn.disabled=false;}
   };
   inner.appendChild(genBtn);div.appendChild(inner);return div;
 }
