@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612140202 -->
+<!DOCTYPE html><!-- Traxify v202612140203 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -4392,6 +4392,72 @@ function renderApp(){
   return wrap;
 }
 
+// ── SHARED IMAGE QR SCANNER ──────────────────────────────────────────────────
+async function loadJsQR(){
+  if(window.jsQR)return window.jsQR;
+  await new Promise(function(resolve,reject){
+    const s=document.createElement("script");
+    s.src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js";
+    s.onload=resolve;s.onerror=reject;
+    document.head.appendChild(s);
+  });
+  return window.jsQR;
+}
+// Scans a File/Blob for all QR codes; returns a Set of raw values
+async function scanImageAllQR(file){
+  const jsQR=await loadJsQR();
+  const img=new Image();
+  const url=URL.createObjectURL(file);
+  await new Promise(function(res,rej){img.onload=res;img.onerror=rej;img.src=url;});
+  URL.revokeObjectURL(url);
+  const found=new Set();
+  if(typeof BarcodeDetector!=="undefined"){
+    try{
+      const detector=new BarcodeDetector({formats:["qr_code"]});
+      const results=await detector.detect(img);
+      results.forEach(function(r){if(r.rawValue)found.add(r.rawValue);});
+      console.log("BarcodeDetector found",found.size,"codes");
+      return found;
+    }catch(e){console.log("BarcodeDetector failed, falling back to jsQR:",e.message);}
+  }
+  // jsQR sliding-window fallback (older iOS / Safari)
+  const MAX=2400;
+  let W=img.naturalWidth,H=img.naturalHeight;
+  if(W>MAX||H>MAX){if(W>H){H=Math.round(H*MAX/W);W=MAX;}else{W=Math.round(W*MAX/H);H=MAX;}}
+  const canvas=document.createElement("canvas");
+  canvas.width=W;canvas.height=H;
+  const ctx2=canvas.getContext("2d");
+  ctx2.drawImage(img,0,0,W,H);
+  const fullData=ctx2.getImageData(0,0,W,H).data;
+  function scanAt(sx,sy,sw,sh){
+    if(sw<60||sh<60)return;
+    const tile=new Uint8ClampedArray(sw*sh*4);
+    for(let row=0;row<sh;row++){const src=((sy+row)*W+sx)*4;tile.set(fullData.subarray(src,src+sw*4),row*sw*4);}
+    const r=jsQR(tile,sw,sh,{inversionAttempts:"attemptBoth"});
+    if(r&&r.data)found.add(r.data);
+  }
+  scanAt(0,0,W,H);
+  const divs=[5,7,9,11];
+  for(const d of divs){
+    const tw=Math.floor(W/d),th=Math.floor(H/d);
+    if(tw<80||th<80)continue;
+    const sx=Math.max(1,Math.floor(tw*0.5)),sy=Math.max(1,Math.floor(th*0.5));
+    for(let y=0;y+th<=H;y+=sy){for(let x=0;x+tw<=W;x+=sx)scanAt(x,y,tw,th);scanAt(W-tw,y,tw,th);}
+    for(let x=0;x+tw<=W;x+=sx)scanAt(x,H-th,tw,th);
+    scanAt(W-tw,H-th,tw,th);
+    await new Promise(r=>setTimeout(r,0));
+  }
+  const rects=[[W/6,H/9],[W/8,H/11]];
+  for(const [rtw,rth] of rects){
+    const tw=Math.floor(rtw),th=Math.floor(rth);
+    if(tw<60||th<60)continue;
+    const sx=Math.max(1,Math.floor(tw*0.5)),sy=Math.max(1,Math.floor(th*0.5));
+    for(let y=0;y+th<=H;y+=sy){for(let x=0;x+tw<=W;x+=sx)scanAt(x,y,tw,th);scanAt(W-tw,y,tw,th);}
+    await new Promise(r=>setTimeout(r,0));
+  }
+  return found;
+}
+
 // ── SCANNER OVERLAY ───────────────────────────────────────────────────────────
 function renderScanner(){
   const div=el("div",{style:{position:"fixed",inset:"0",background:"rgba(10,15,28,0.98)",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",zIndex:"800",gap:"14px",padding:"20px 16px"}});
@@ -4420,16 +4486,63 @@ function renderScanner(){
   // Done button for order item scanning
   if(S.showOrderItemScan){
     const countBadge=document.createElement("div");
+    countBadge.id="order-count-badge";
     countBadge.style.cssText="background:#6366f118;border:1px solid #6366f133;border-radius:16px;padding:8px 16px;text-align:center;width:100%;max-width:320px;";
     countBadge.innerHTML="<span style='color:#818cf8;font-weight:700;font-size:15px'>🗃 "+S.orderItems.length+" item"+(S.orderItems.length!==1?"s":"")+" added to order</span>";
     div.appendChild(countBadge);
-    const doneBtn=el("button",{class:"btn btn-green",style:{maxWidth:"320px",marginTop:"4px"}},"Done Adding Items → Scan Order QR");
+    const doneBtn=el("button",{id:"order-done-btn",class:"btn btn-green",style:{maxWidth:"320px",marginTop:"4px"}},"Done Adding Items → Scan Order QR");
     doneBtn.onclick=()=>{
       if(S.orderItems.length===0){showToast("Scan at least one item","warn");return;}
       stopScanner();
       setState({scanning:true,showOrderItemScan:false,showOrderQRScan:true,scanHint:"Scan the Order QR code to finalize"});
     };
     div.appendChild(doneBtn);
+
+    // Scan Whole Sheet button — same as multi check-in
+    {
+      const sheetBtn=el("button",{style:{width:"100%",maxWidth:"320px",padding:"11px 16px",borderRadius:"12px",border:"1px solid #6366f155",background:"#6366f118",color:"#818cf8",fontWeight:"600",fontSize:"13px",display:"flex",alignItems:"center",justifyContent:"center",gap:"8px",cursor:"pointer",fontFamily:"'DM Sans',inherit"}});
+      sheetBtn.innerHTML="📷 Scan Whole Sheet";
+      const orderPhotoInput=el("input",{type:"file",accept:"image/*",capture:"environment",style:{display:"none"}});
+      orderPhotoInput.onchange=async function(){
+        const file=orderPhotoInput.files&&orderPhotoInput.files[0];
+        if(!file)return;
+        sheetBtn.innerHTML="⏳ Detecting codes…";
+        sheetBtn.disabled=true;
+        try{
+          const found=await scanImageAllQR(file);
+          const allFound=[...found];
+          console.log("Order sheet scan found:",allFound.length,"codes",allFound);
+          if(allFound.length===0){
+            showToast("No QR codes found — try better lighting or hold phone further back","warn");
+          } else {
+            const inOrder=new Set(S.orderItems);
+            const activeInv=new Set((S.items||[]).filter(i=>i.status==="active").map(i=>i.barcode));
+            const newCodes=allFound.filter(c=>!inOrder.has(c)&&activeInv.has(c));
+            const orderDupes=allFound.filter(c=>inOrder.has(c)).length;
+            const notAvailable=allFound.filter(c=>!inOrder.has(c)&&!activeInv.has(c)).length;
+            // Direct mutation — avoids scanner re-render (same pattern as multi-scan _multiBuffer)
+            newCodes.forEach(c=>S.orderItems.push(c));
+            const badge=document.getElementById("order-count-badge");
+            if(badge)badge.innerHTML="<span style='color:#818cf8;font-weight:700;font-size:15px'>🗃 "+S.orderItems.length+" item"+(S.orderItems.length!==1?"s":"")+" added to order</span>";
+            const skipParts=[];
+            if(orderDupes>0)skipParts.push(orderDupes+" already in order");
+            if(notAvailable>0)skipParts.push(notAvailable+" not available");
+            if(newCodes.length>0)showToast("✅ "+newCodes.length+" added to order"+(skipParts.length?" · "+skipParts.join(", ")+" skipped":""));
+            else showToast("No new codes — "+(skipParts.join(", ")),"warn");
+          }
+        }catch(err){
+          showToast("Could not read photo","err");
+          console.error("Order sheet scan error:",err);
+        }finally{
+          sheetBtn.innerHTML="📷 Scan Whole Sheet";
+          sheetBtn.disabled=false;
+          orderPhotoInput.value="";
+        }
+      };
+      sheetBtn.onclick=function(){orderPhotoInput.click();};
+      div.appendChild(sheetBtn);
+      div.appendChild(orderPhotoInput);
+    }
   }
 
   // Done button for multi-scan + Scan Sheet option
@@ -4448,18 +4561,6 @@ function renderScanner(){
       const sheetBtn=el("button",{style:{width:"100%",maxWidth:"320px",padding:"11px 16px",borderRadius:"12px",border:"1px solid #6366f155",background:"#6366f118",color:"#818cf8",fontWeight:"600",fontSize:"13px",display:"flex",alignItems:"center",justifyContent:"center",gap:"8px",cursor:"pointer",fontFamily:"'DM Sans',inherit"}});
       sheetBtn.innerHTML="📷 Scan Whole Sheet";
 
-      // Lazy-load jsQR for reliable multi-QR detection from a static image
-      async function loadJsQR(){
-        if(window.jsQR)return window.jsQR;
-        await new Promise(function(resolve,reject){
-          const s=document.createElement("script");
-          s.src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js";
-          s.onload=resolve;s.onerror=reject;
-          document.head.appendChild(s);
-        });
-        return window.jsQR;
-      }
-
       // Hidden file input — triggers native camera in photo mode on iOS
       const photoInput=el("input",{type:"file",accept:"image/*",capture:"environment",style:{display:"none"}});
       photoInput.onchange=async function(){
@@ -4468,87 +4569,7 @@ function renderScanner(){
         sheetBtn.innerHTML="⏳ Detecting codes…";
         sheetBtn.disabled=true;
         try{
-          const jsQR=await loadJsQR();
-
-          // Draw photo to canvas — use Image element so browser applies EXIF orientation (iOS)
-          const img=new Image();
-          const url=URL.createObjectURL(file);
-          await new Promise(function(res,rej){img.onload=res;img.onerror=rej;img.src=url;});
-          URL.revokeObjectURL(url);
-
-          const found=new Set();
-
-          // ── FAST PATH: native BarcodeDetector (iOS 17+, Chrome, Edge) ────────
-          // Hardware-accelerated — finds ALL codes in one call, typically <1s.
-          // We pass the raw Image element (full resolution, EXIF-corrected by browser).
-          let nativeDone=false;
-          if(typeof BarcodeDetector!=="undefined"){
-            try{
-              const detector=new BarcodeDetector({formats:["qr_code"]});
-              const results=await detector.detect(img);
-              results.forEach(function(r){if(r.rawValue)found.add(r.rawValue);});
-              nativeDone=true;
-              console.log("BarcodeDetector found",found.size,"codes");
-            }catch(e){
-              console.log("BarcodeDetector failed, falling back to jsQR:",e.message);
-            }
-          }
-
-          // ── SLOW PATH: jsQR sliding window (older devices / Safari < 17) ─────
-          // Single GPU→CPU pixel read up front, then all tile work is in CPU memory.
-          if(!nativeDone){
-            const MAX=2400;
-            let W=img.naturalWidth,H=img.naturalHeight;
-            if(W>MAX||H>MAX){
-              if(W>H){H=Math.round(H*MAX/W);W=MAX;}
-              else{W=Math.round(W*MAX/H);H=MAX;}
-            }
-            const canvas=document.createElement("canvas");
-            canvas.width=W;canvas.height=H;
-            const ctx2=canvas.getContext("2d");
-            ctx2.drawImage(img,0,0,W,H);
-            const fullData=ctx2.getImageData(0,0,W,H).data;
-
-            function scanAt(sx,sy,sw,sh){
-              if(sw<60||sh<60)return;
-              const tile=new Uint8ClampedArray(sw*sh*4);
-              for(let row=0;row<sh;row++){
-                const src=((sy+row)*W+sx)*4;
-                tile.set(fullData.subarray(src,src+sw*4),row*sw*4);
-              }
-              const r=jsQR(tile,sw,sh,{inversionAttempts:"attemptBoth"});
-              if(r&&r.data)found.add(r.data);
-            }
-
-            scanAt(0,0,W,H); // full image pass
-            const divs=[5,7,9,11];
-            for(const d of divs){
-              const tw=Math.floor(W/d),th=Math.floor(H/d);
-              if(tw<80||th<80)continue;
-              const sx=Math.max(1,Math.floor(tw*0.5));
-              const sy=Math.max(1,Math.floor(th*0.5));
-              for(let y=0;y+th<=H;y+=sy){
-                for(let x=0;x+tw<=W;x+=sx)scanAt(x,y,tw,th);
-                scanAt(W-tw,y,tw,th);
-              }
-              for(let x=0;x+tw<=W;x+=sx)scanAt(x,H-th,tw,th);
-              scanAt(W-tw,H-th,tw,th);
-              await new Promise(r=>setTimeout(r,0));
-            }
-            const rects=[[W/6,H/9],[W/8,H/11]];
-            for(const [rtw,rth] of rects){
-              const tw=Math.floor(rtw),th=Math.floor(rth);
-              if(tw<60||th<60)continue;
-              const sx=Math.max(1,Math.floor(tw*0.5));
-              const sy=Math.max(1,Math.floor(th*0.5));
-              for(let y=0;y+th<=H;y+=sy){
-                for(let x=0;x+tw<=W;x+=sx)scanAt(x,y,tw,th);
-                scanAt(W-tw,y,tw,th);
-              }
-              await new Promise(r=>setTimeout(r,0));
-            }
-          }
-
+          const found=await scanImageAllQR(file);
           const allFound=[...found];
           console.log("Sheet scan found:",allFound.length,"codes",allFound);
           if(allFound.length===0){
