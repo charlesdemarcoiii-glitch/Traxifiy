@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612140204 -->
+<!DOCTYPE html><!-- Traxify v202612140300 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -806,8 +806,6 @@ function handleScan(barcode){
     return;
   }
 
-  stopScanner();
-
   // Order item scan mode — keep camera alive, update DOM directly (no re-render)
   if(S.showOrderItemScan){
     const item=items.find(i=>i.barcode===barcode);
@@ -822,6 +820,8 @@ function handleScan(barcode){
     showToast("📦 "+S.orderItems.length+" item"+(S.orderItems.length>1?"s":"")+" added to order");
     return;
   }
+
+  stopScanner();
 
   // Order QR scan mode — scanning the master QR for the order
   if(S.showOrderQRScan){
