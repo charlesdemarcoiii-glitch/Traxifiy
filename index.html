@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612141730 -->
+<!DOCTYPE html><!-- Traxify v202612141600 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -1537,9 +1537,7 @@ function buildInvRows(items){
 }
 function buildLogRows(){
   const headers=["Timestamp","Action","Item Name","Barcode","From","To","User"];
-  const isAdmin=S.user&&S.user.role==="admin";
-  const logEntries=isAdmin?S.log:S.log.filter(function(l){return l.user===S.user.username;});
-  return [headers].concat(logEntries.map(function(l){
+  return [headers].concat(S.log.map(function(l){
     return [l.ts?new Date(l.ts).toLocaleString():"",l.action||"",l.itemName||"",l.barcode||"",l.from||"",l.to||"",l.user||""];
   }));
 }
@@ -1746,7 +1744,6 @@ function renderProfileSetup(){
 }
 
 function renderSettings(){
-  const isAdmin=S.user&&S.user.role==="admin";
   // Lock background scroll
   document.body.style.overflow="hidden";
   document.body.style.touchAction="none";
