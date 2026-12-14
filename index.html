@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612132030 -->
+<!DOCTYPE html><!-- Traxify v202612140001 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -4753,29 +4753,22 @@ function renderOrderGen(){
     const now=new Date().toISOString();
     const visValue=orderVisibility==="all"?"all":[...selectedOwners];
     const newOrderObj={id:orderId,name:orderName,count:0,createdBy:S.user.username,createdAt:now,status:"open",items:"",visibility:visValue};
+    const writePath=oc("orders")+"/"+orderId;
     try{
       await addOrder(newOrderObj);
-      // addOrderVis removed — visibility now lives in the orders document itself.
-      // No optimistic setState needed — without offline persistence, addOrder only
-      // resolves after the server confirms the write, so the onSnapshot subscription
-      // will fire and update state correctly.
-      // Verify the write actually landed on Firestore server (bypass cache)
-      setTimeout(async()=>{
-        try{
-          const check=await window.fsGetOneFromServer(oc("orders"),orderId);
-          if(!check){
-            console.error("ORDER WRITE FAILED — not found on Firestore server. OrgId:",S.orgId,"OrderId:",orderId,"User:",S.user?.username);
-            showToast("⚠️ Order didn't save to server — Firestore may be rejecting it. Check DevTools console.","err");
-          } else {
-            console.log("Order verified on Firestore server ✓",orderId);
-          }
-        }catch(e){
-          console.error("Order server verification error:",e.code,e.message);
-          showToast("⚠️ Could not verify order save: "+e.message,"err");
-        }
-      },3000);
+      // Show success + on-screen diagnostics (visible on phone without DevTools)
       qrDiv.style.display="block";
-      qrDiv.innerHTML=`<p style="color:#4ade80;font-weight:700;margin:0 0 4px">✅ Order Created!</p><p style="color:#64748b;font-size:13px;margin:0 0 16px">${orderName}</p><div id="oqr" style="display:inline-block;background:#fff;padding:12px;border-radius:16px;margin-bottom:12px"></div><p style="color:#64748b;font-size:11px;font-family:monospace;margin:0 0 16px">${orderId}</p>`;
+      qrDiv.innerHTML=`
+        <p style="color:#4ade80;font-weight:700;margin:0 0 4px">✅ Order Created!</p>
+        <p style="color:#64748b;font-size:13px;margin:0 0 16px">${orderName}</p>
+        <div id="oqr" style="display:inline-block;background:#fff;padding:12px;border-radius:16px;margin-bottom:12px"></div>
+        <p style="color:#64748b;font-size:11px;font-family:monospace;margin:0 0 8px">${orderId}</p>
+        <div id="diag-box" style="background:#f1f5f9;border-radius:10px;padding:10px;text-align:left;font-size:11px;font-family:monospace;color:#334155;margin-bottom:12px;word-break:break-all">
+          <b>📝 Write path:</b><br>${writePath}<br><br>
+          <b>🔑 OrgId:</b> ${S.orgId||"⚠️ MISSING"}<br>
+          <b>👤 User:</b> ${S.user?.username||"⚠️ MISSING"}<br>
+          <b>🔄 Server check:</b> <span id="diag-server">checking in 3s…</span>
+        </div>`;
       if(window.QRCode)new window.QRCode(document.getElementById("oqr"),{text:orderId,width:160,height:160});
       const printBtn=el("button",{class:"btn btn-primary",style:{marginBottom:"10px"}},"🖨 Print QR Code");
       printBtn.onclick=()=>{
@@ -4784,8 +4777,34 @@ function renderOrderGen(){
         pa.innerHTML=`<h2 style="font-family:sans-serif">${orderName}</h2><div>${document.getElementById("oqr").innerHTML}</div><p style="font-family:monospace;font-size:12px">${orderId}</p>`;
         window.print();pa.style.display="none";
       };
-      qrDiv.appendChild(printBtn);genBtn.style.display="none";showToast("Order created!");
-    }catch(e){console.error("Order create failed:",e);showToast("Failed to create order: "+(e.message||e.code||"unknown"),"err");genBtn.textContent="Generate Order QR →";genBtn.disabled=false;}
+      qrDiv.appendChild(printBtn);
+      genBtn.style.display="none";
+      showToast("Order created!");
+      // Server verification — result displayed on screen
+      setTimeout(async()=>{
+        const diagEl=document.getElementById("diag-server");
+        try{
+          const check=await window.fsGetOneFromServer(oc("orders"),orderId);
+          if(diagEl){diagEl.innerHTML=check?"<span style='color:#16a34a'>✅ Found on server</span>":"<span style='color:#dc2626'>❌ NOT on server — write was rejected</span>";}
+          if(!check){showToast("❌ Order NOT on Firestore — check permissions","err");}
+        }catch(e){
+          if(diagEl){diagEl.innerHTML="<span style='color:#dc2626'>❌ Error: "+e.code+" — "+e.message+"</span>";}
+          showToast("❌ Server check failed: "+(e.code||e.message),"err");
+        }
+      },3000);
+    }catch(e){
+      // Write failed immediately (server rejected it — no offline persistence to hide the error)
+      qrDiv.style.display="block";
+      qrDiv.innerHTML=`<div style="background:#fef2f2;border-radius:10px;padding:12px;text-align:left;font-size:11px;font-family:monospace;color:#991b1b;word-break:break-all">
+        <b>❌ Write failed immediately</b><br><br>
+        <b>Error code:</b> ${e.code||"unknown"}<br>
+        <b>Message:</b> ${e.message||String(e)}<br><br>
+        <b>Write path:</b><br>${writePath}<br><br>
+        <b>OrgId:</b> ${S.orgId||"MISSING"}<br>
+        <b>User:</b> ${S.user?.username||"MISSING"}
+      </div>`;
+      genBtn.textContent="Generate Order QR →";genBtn.disabled=false;
+    }
   };
   inner.appendChild(genBtn);div.appendChild(inner);return div;
 }
