@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612140100 -->
+<!DOCTYPE html><!-- Traxify v202612140201 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -4181,12 +4181,12 @@ function renderApp(){
             +"</div>"
             +"<span style='font-size:11px;font-weight:700;padding:3px 9px;border-radius:8px;background:"+statusColor+"22;color:"+statusColor+";white-space:nowrap;flex-shrink:0'>"+statusLabel+"</span>"
             +"</div>";
-          const qrBtn=document.createElement("button");
-          qrBtn.title="Show QR Code";
-          qrBtn.style.cssText="margin-top:8px;background:#f1f5f9;border:none;border-radius:10px;padding:5px 10px;font-size:12px;font-weight:600;color:#6366f1;cursor:pointer;font-family:'DM Sans',inherit;";
-          qrBtn.textContent="⬛ QR Code";
-          qrBtn.onclick=function(e){e.stopPropagation();setState({showItemQR:item});};
-          card.appendChild(qrBtn);
+          // History button — same as regular inventory tab
+          const histBtn=document.createElement("button");
+          histBtn.textContent="📋 History";
+          histBtn.style.cssText="margin-top:8px;padding:5px 10px;border-radius:10px;border:1px solid #e2e8f0;background:#f1f5f9;color:#64748b;font-size:11px;font-weight:600;cursor:pointer;font-family:'DM Sans',inherit;";
+          histBtn.onclick=function(e){e.stopPropagation();setState({modal:{type:"item_history",item:item}});};
+          card.appendChild(histBtn);
           listEl.appendChild(card);
         });
       }
