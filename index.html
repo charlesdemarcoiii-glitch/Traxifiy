@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612141430 -->
+<!DOCTYPE html><!-- Traxify v202612141530 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -27,7 +27,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
     import { getFirestore, enableIndexedDbPersistence, writeBatch, collection, doc, getDocs, getDoc, getDocFromServer, getDocsFromServer, onSnapshot, setDoc, addDoc, updateDoc, query, where } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
     import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
 
@@ -59,6 +59,13 @@
     window.firebaseCreateUser = (email, password) => createUserWithEmailAndPassword(auth, email, password);
     window.firebaseSignOut = () => signOut(auth);
     window.onAuthStateChanged = (callback) => onAuthStateChanged(auth, callback);
+    window.firebaseChangePassword = async (currentPassword, newPassword) => {
+      const user = auth.currentUser;
+      if(!user) throw new Error("Not signed in");
+      const cred = EmailAuthProvider.credential(user.email, currentPassword);
+      await reauthenticateWithCredential(user, cred);
+      await updatePassword(user, newPassword);
+    };
 
     // Expose Firestore helpers to global scope
     window.fsGetAll = async (collectionName) => {
@@ -1932,6 +1939,63 @@ function renderSettings(){
     inner.appendChild(makeAccordion("👤 My Profile",null,profileBody,false));
   }
 
+  // ── CHANGE PASSWORD ──
+  {
+    const pwBody=document.createElement("div");
+    pwBody.style.cssText="padding:16px;";
+
+    function mkPwField(labelText,placeholderText){
+      const wrap=document.createElement("div");
+      wrap.style.cssText="margin-bottom:12px;";
+      const lbl=document.createElement("label");
+      lbl.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:5px;";
+      lbl.textContent=labelText;
+      const inp=document.createElement("input");
+      inp.type="password";inp.placeholder=placeholderText;
+      inp.style.cssText="width:100%;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:14px;color:#0f172a;padding:11px 14px;font-size:14px;font-family:'DM Sans',inherit;box-sizing:border-box;outline:none;";
+      wrap.appendChild(lbl);wrap.appendChild(inp);
+      return {wrap,inp};
+    }
+
+    const pfCurrent=mkPwField("Current Password","Enter your current password");
+    const pfNew=mkPwField("New Password","At least 6 characters");
+    const pfConfirm=mkPwField("Confirm New Password","Repeat new password");
+    pwBody.appendChild(pfCurrent.wrap);
+    pwBody.appendChild(pfNew.wrap);
+    pwBody.appendChild(pfConfirm.wrap);
+
+    const pwErr=document.createElement("div");pwErr.style.cssText="min-height:18px;margin-bottom:6px;";
+    const pwSaveBtn=document.createElement("button");
+    pwSaveBtn.style.cssText="width:100%;padding:12px;border-radius:14px;border:none;background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;font-weight:700;font-size:14px;cursor:pointer;font-family:'DM Sans',inherit;";
+    pwSaveBtn.textContent="Change Password";
+    pwSaveBtn.onclick=async function(){
+      pwErr.innerHTML="";
+      const cur=pfCurrent.inp.value;
+      const nw=pfNew.inp.value;
+      const conf=pfConfirm.inp.value;
+      if(!cur||!nw||!conf){pwErr.innerHTML="<p style='color:#f87171;font-size:12px;text-align:center;margin:0'>⚠ All fields are required</p>";return;}
+      if(nw.length<6){pwErr.innerHTML="<p style='color:#f87171;font-size:12px;text-align:center;margin:0'>⚠ New password must be at least 6 characters</p>";return;}
+      if(nw!==conf){pwErr.innerHTML="<p style='color:#f87171;font-size:12px;text-align:center;margin:0'>⚠ New passwords don't match</p>";return;}
+      pwSaveBtn.textContent="Changing…";pwSaveBtn.disabled=true;
+      try{
+        await window.firebaseChangePassword(cur,nw);
+        pfCurrent.inp.value="";pfNew.inp.value="";pfConfirm.inp.value="";
+        showToast("✅ Password changed!");
+        pwSaveBtn.textContent="Changed ✓";
+        setTimeout(function(){pwSaveBtn.textContent="Change Password";pwSaveBtn.disabled=false;},2500);
+      }catch(e){
+        let msg=e.message;
+        if(e.code==="auth/wrong-password"||e.code==="auth/invalid-credential")msg="Current password is incorrect";
+        if(e.code==="auth/weak-password")msg="New password is too weak";
+        pwErr.innerHTML="<p style='color:#f87171;font-size:12px;text-align:center;margin:0'>⚠ "+msg+"</p>";
+        pwSaveBtn.textContent="Change Password";pwSaveBtn.disabled=false;
+      }
+    };
+    pwBody.appendChild(pwErr);
+    pwBody.appendChild(pwSaveBtn);
+    inner.appendChild(makeAccordion("🔑 Change Password",null,pwBody,false));
+  }
+
   // ── ORGANIZATION CARD ──
   const inviteCard=document.createElement("div");
   inviteCard.style.cssText="background:linear-gradient(135deg,#6366f118,#6366f118);border:1px solid #6366f133;border-radius:16px;padding:18px;margin-bottom:20px;";
@@ -3263,7 +3327,7 @@ function renderApp(){
   const syncBtn=el("button",{style:{padding:"8px 10px",borderRadius:"8px",background:"#f1f5f9",border:"1px solid #e2e8f0",color:"#64748b",fontSize:"14px"}},"⟳");
   syncBtn.onclick=loadData;
   hRight.appendChild(syncBtn);
-  if(isAdmin){
+  {
     const gearBtn=el("button",{style:{padding:"8px 10px",borderRadius:"8px",background:"#f1f5f9",border:"1px solid #e2e8f0",color:"#64748b",fontSize:"16px"}},"⚙️");
     gearBtn.onclick=()=>setState({showSettings:true});
     hRight.appendChild(gearBtn);
