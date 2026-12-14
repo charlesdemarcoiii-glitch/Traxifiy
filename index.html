@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612141700 -->
+<!DOCTYPE html><!-- Traxify v202612141730 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -1746,6 +1746,7 @@ function renderProfileSetup(){
 }
 
 function renderSettings(){
+  const isAdmin=S.user&&S.user.role==="admin";
   // Lock background scroll
   document.body.style.overflow="hidden";
   document.body.style.touchAction="none";
