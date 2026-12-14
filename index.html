@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612140300 -->
+<!DOCTYPE html><!-- Traxify v202612140310 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -3748,6 +3748,51 @@ function renderApp(){
         editVisBtn.textContent="🔒 Edit Visibility";
         editVisBtn.onclick=function(e){e.stopPropagation();setState({modal:{type:"edit_order_vis",order:order}});};
         card.appendChild(editVisBtn);
+      }
+      // Collapsible items dropdown
+      if(barcodes.length>0){
+        const itemStatusColors={"active":"#22c55e","transit":"#fbbf24","used":"#94a3b8","received":"#86efac"};
+        const itemStatusBgs={"active":"#14532d","transit":"#78350f","used":"#1e293b","received":"#14532d"};
+        const toggleBtn=document.createElement("button");
+        toggleBtn.style.cssText="margin-top:10px;width:100%;padding:7px 10px;border-radius:10px;border:1px solid #e2e8f033;background:#f8fafc0a;color:#818cf8;font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Sans',inherit;display:flex;justify-content:space-between;align-items:center;";
+        const chevron=document.createElement("span");
+        chevron.textContent="▾";
+        chevron.style.cssText="font-size:14px;transition:transform .2s;";
+        toggleBtn.appendChild(document.createTextNode("📦 Show "+barcodes.length+" Item"+(barcodes.length!==1?"s":"")));
+        toggleBtn.appendChild(chevron);
+        const itemsBody=document.createElement("div");
+        itemsBody.style.cssText="display:none;margin-top:6px;border-radius:10px;overflow:hidden;border:1px solid #e2e8f020;";
+        barcodes.forEach(function(bc,idx){
+          const inv=items.find(i=>i.barcode===bc);
+          const row=document.createElement("div");
+          row.style.cssText="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;"+(idx%2===0?"background:#f8fafc08;":"background:#ffffff04;");
+          const left=document.createElement("div");
+          left.style.cssText="display:flex;flex-direction:column;min-width:0;";
+          const nameEl=document.createElement("div");
+          nameEl.style.cssText="font-size:12px;font-weight:600;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px;";
+          nameEl.textContent=inv?inv.name:"Unknown Item";
+          const bcEl=document.createElement("div");
+          bcEl.style.cssText="font-size:10px;color:#64748b;font-family:monospace;margin-top:1px;";
+          bcEl.textContent=bc;
+          left.appendChild(nameEl);
+          left.appendChild(bcEl);
+          const iss=inv?inv.status:"unknown";
+          const badge=document.createElement("span");
+          badge.style.cssText="font-size:10px;font-weight:700;padding:2px 7px;border-radius:6px;white-space:nowrap;flex-shrink:0;margin-left:8px;background:"+(itemStatusBgs[iss]||"#1e293b")+";color:"+(itemStatusColors[iss]||"#94a3b8")+";";
+          badge.textContent=iss.toUpperCase();
+          row.appendChild(left);
+          row.appendChild(badge);
+          itemsBody.appendChild(row);
+        });
+        toggleBtn.onclick=function(e){
+          e.stopPropagation();
+          const open=itemsBody.style.display!=="none";
+          itemsBody.style.display=open?"none":"block";
+          chevron.style.transform=open?"":"rotate(180deg)";
+          toggleBtn.firstChild.textContent=(open?"📦 Show ":"📦 Hide ")+barcodes.length+" Item"+(barcodes.length!==1?"s":"");
+        };
+        card.appendChild(toggleBtn);
+        card.appendChild(itemsBody);
       }
       content.appendChild(card);
     });
