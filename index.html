@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612140203 -->
+<!DOCTYPE html><!-- Traxify v202612140204 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -808,20 +808,18 @@ function handleScan(barcode){
 
   stopScanner();
 
-  // Order item scan mode — collecting items for a new order
+  // Order item scan mode — keep camera alive, update DOM directly (no re-render)
   if(S.showOrderItemScan){
     const item=items.find(i=>i.barcode===barcode);
-    if(item){
-      if(item.status==="used"){showToast("Item already used","warn");setState({scanning:true});return;}
-      if(item.status==="transit"){showToast("Item already in transit","warn");setState({scanning:true});return;}
-      if(S.orderItems.includes(barcode)){showToast("Already added to order","warn");setState({scanning:true});return;}
-      const newItems=[...S.orderItems,barcode];
-      setState({orderItems:newItems,scanning:true});
-      showToast("📦 "+newItems.length+" item"+(newItems.length>1?"s":"")+" added to order");
-    } else {
-      showToast("Item not found — must be checked in first","err");
-      setState({scanning:true});
-    }
+    if(!item){showToast("Item not found — must be checked in first","err");return;}
+    if(item.status==="used"){showToast("Item already used","warn");return;}
+    if(item.status==="transit"){showToast("Item already in transit","warn");return;}
+    if(S.orderItems.includes(barcode)){showToast("Already added to order","warn");return;}
+    S.orderItems.push(barcode);
+    if(navigator.vibrate)navigator.vibrate(50);
+    const badge=document.getElementById("order-count-badge");
+    if(badge)badge.innerHTML="<span style='color:#818cf8;font-weight:700;font-size:15px'>🗃 "+S.orderItems.length+" item"+(S.orderItems.length!==1?"s":"")+" added to order</span>";
+    showToast("📦 "+S.orderItems.length+" item"+(S.orderItems.length>1?"s":"")+" added to order");
     return;
   }
 
