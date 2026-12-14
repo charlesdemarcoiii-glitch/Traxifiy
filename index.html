@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612140315 -->
+<!DOCTYPE html><!-- Traxify v202612140320 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -3288,13 +3288,13 @@ function renderApp(){
   if(canCheckinUser){
     const btn=el("button",{class:"action-btn",style:{background:"#22c55e30",border:"1px solid #22c55e66",color:"#16a34a"}});
     btn.innerHTML=`<span style="font-size:20px">📥</span><span>Check In</span>`;
-    btn.onclick=()=>setState({scanMode:"checkin",showScanPrompt:true});
+    btn.onclick=()=>setState({scanMode:"checkin",showScanPrompt:true,scanning:false,showOrderItemScan:false,showOrderQRScan:false,showOrderSummary:false,orderItems:[],pendingOrderQR:null,showMultiScan:false,showMultiConfirm:false,multiMode:false,multiCodes:[]});
     actions.appendChild(btn);
   }
   [["checkout","📤","Check Out","#f59e0b"],["transfer","🔄","Transfer","#6366f1"]].forEach(([mode,icon,label,color])=>{
     const btn=el("button",{class:"action-btn",style:{background:`${color}30`,border:`1px solid ${color}66`,color}});
     btn.innerHTML=`<span style="font-size:20px">${icon}</span><span>${label}</span>`;
-    btn.onclick=()=>setState({scanMode:mode,scanning:true,scanHint:"Point camera at QR code"});
+    btn.onclick=()=>setState({scanMode:mode,scanning:true,scanHint:"Point camera at QR code",showOrderItemScan:false,showOrderQRScan:false,showOrderSummary:false,orderItems:[],pendingOrderQR:null,showMultiScan:false,showMultiConfirm:false,multiMode:false,multiCodes:[]});
     actions.appendChild(btn);
   });
   if(canOrderUser){
