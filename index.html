@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612140327 -->
+<!DOCTYPE html><!-- Traxify v202612140330 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -3636,8 +3636,8 @@ function renderApp(){
       card.appendChild(histBtn);
       if(isAdmin){
         const delBtn=document.createElement("button");
-        delBtn.textContent="🗑 Delete";
-        delBtn.style.cssText="margin-top:8px;padding:5px 10px;border-radius:10px;border:1px solid #ef444433;background:#ef444418;color:#f87171;font-size:11px;font-weight:600;cursor:pointer;font-family:'DM Sans',inherit;margin-right:6px;";
+        delBtn.textContent="✕";
+        delBtn.style.cssText="margin-top:8px;padding:3px 8px;border-radius:8px;border:1px solid #ef444433;background:#ef444418;color:#f87171;font-size:13px;font-weight:700;cursor:pointer;font-family:'DM Sans',inherit;margin-right:6px;line-height:1;";
         delBtn.onclick=function(e){e.stopPropagation();setState({modal:{type:"delete_item",item:item}});};
         card.appendChild(delBtn);
       }
@@ -4323,8 +4323,8 @@ function renderApp(){
           card.appendChild(histBtn);
           if(isAdmin){
             const delBtn=document.createElement("button");
-            delBtn.textContent="🗑 Delete";
-            delBtn.style.cssText="margin-top:8px;padding:5px 10px;border-radius:10px;border:1px solid #ef444433;background:#ef444418;color:#f87171;font-size:11px;font-weight:600;cursor:pointer;font-family:'DM Sans',inherit;";
+            delBtn.textContent="✕";
+            delBtn.style.cssText="margin-top:8px;padding:3px 8px;border-radius:8px;border:1px solid #ef444433;background:#ef444418;color:#f87171;font-size:13px;font-weight:700;cursor:pointer;font-family:'DM Sans',inherit;line-height:1;";
             delBtn.onclick=function(e){e.stopPropagation();setState({modal:{type:"delete_item",item:item}});};
             card.appendChild(delBtn);
           }
