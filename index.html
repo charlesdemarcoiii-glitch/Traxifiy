@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612140330 -->
+<!DOCTYPE html><!-- Traxify v202612141430 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -3738,7 +3738,9 @@ function renderApp(){
       return true;
     });
     if(visibleOrders.length===0)content.appendChild(el("p",{style:{color:"#334155",textAlign:"center",fontSize:"13px",marginTop:"20px"}},"No orders yet"));
-    visibleOrders.forEach(order=>{
+
+    // Helper: build an order card
+    function buildOrderCard(order){
       const card=el("div",{class:"card"});
       const statusColors={"transit":"#fbbf24","received":"#86efac","open":"#6366f1"};
       const statusBgs={"transit":"#78350f","received":"#14532d","open":"#0f172a"};
@@ -3801,8 +3803,47 @@ function renderApp(){
         card.appendChild(toggleBtn);
         card.appendChild(itemsBody);
       }
-      content.appendChild(card);
-    });
+      return card;
+    }
+
+    // Helper: build a collapsible group section
+    function buildOrderGroup(label, emoji, groupOrders, accentColor, startOpen){
+      if(groupOrders.length===0) return null;
+      const wrap=document.createElement("div");
+      wrap.style.cssText="margin-bottom:14px;";
+      const hdr=document.createElement("button");
+      hdr.style.cssText="width:100%;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:12px;border:1px solid "+accentColor+"33;background:"+accentColor+"0d;color:"+accentColor+";font-size:13px;font-weight:700;cursor:pointer;font-family:'DM Sans',inherit;margin-bottom:6px;";
+      const hdrChev=document.createElement("span");
+      hdrChev.style.cssText="font-size:14px;transition:transform .2s;";
+      hdrChev.textContent=startOpen?"▴":"▾";
+      hdr.appendChild(document.createTextNode(emoji+" "+label+" ("+groupOrders.length+")"));
+      hdr.appendChild(hdrChev);
+      const body=document.createElement("div");
+      body.style.display=startOpen?"block":"none";
+      groupOrders.forEach(order=>body.appendChild(buildOrderCard(order)));
+      hdr.onclick=function(){
+        const open=body.style.display!=="none";
+        body.style.display=open?"none":"block";
+        hdrChev.style.transform=open?"":"rotate(180deg)";
+        hdrChev.textContent=open?"▾":"▴";
+      };
+      wrap.appendChild(hdr);
+      wrap.appendChild(body);
+      return wrap;
+    }
+
+    // Group orders by status
+    const transitOrders=visibleOrders.filter(o=>(o.status||"open")==="transit");
+    const receivedOrders=visibleOrders.filter(o=>(o.status||"open")==="received");
+    const openOrders=visibleOrders.filter(o=>!o.status||o.status==="open");
+
+    const transitGroup=buildOrderGroup("In Transit","🚚",transitOrders,"#fbbf24",true);
+    const receivedGroup=buildOrderGroup("Received","✅",receivedOrders,"#86efac",false);
+    const openGroup=buildOrderGroup("Open","📋",openOrders,"#818cf8",true);
+
+    if(transitGroup) content.appendChild(transitGroup);
+    if(receivedGroup) content.appendChild(receivedGroup);
+    if(openGroup) content.appendChild(openGroup);
   }
 
   // TRAYS & CAPITAL TAB
