@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612141600 -->
+<!DOCTYPE html><!-- Traxify v202612141530 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -2036,8 +2036,7 @@ function renderSettings(){
     return wrap;
   }
 
-  // ── INVENTORIES ACCORDION (admin only) ───────────────────────────────────────
-  if(isAdmin){
+  // ── INVENTORIES ACCORDION ─────────────────────────────────────────────────────
   const invBody=document.createElement("div");
 
   // Existing owners list
@@ -2229,10 +2228,9 @@ function renderSettings(){
   formCard.appendChild(addBtn);
   invBody.appendChild(formCard);
   inner.appendChild(makeAccordion("🗂 Inventories",S.owners.length,invBody,false));
-  } // end isAdmin inventories
 
-  // ── ITEM NAMES ACCORDION (admin only) ────────────────────────────────────────
-  if(isAdmin){
+  // ── ITEM NAMES ACCORDION ─────────────────────────────────────────────────────
+  if(S.user&&(S.user.role==="admin"||S.user.role==="user")){
     const inCard=document.createElement("div");
 
     function renderItemNamesList(){
