@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612140320 -->
+<!DOCTYPE html><!-- Traxify v202612140327 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -3634,6 +3634,13 @@ function renderApp(){
       histBtn.style.cssText="margin-top:8px;padding:5px 10px;border-radius:10px;border:1px solid #e2e8f0;background:#f1f5f9;color:#64748b;font-size:11px;font-weight:600;cursor:pointer;font-family:'DM Sans',inherit;margin-right:6px;";
       histBtn.onclick=function(e){e.stopPropagation();setState({modal:{type:"item_history",item:item}});};
       card.appendChild(histBtn);
+      if(isAdmin){
+        const delBtn=document.createElement("button");
+        delBtn.textContent="🗑 Delete";
+        delBtn.style.cssText="margin-top:8px;padding:5px 10px;border-radius:10px;border:1px solid #ef444433;background:#ef444418;color:#f87171;font-size:11px;font-weight:600;cursor:pointer;font-family:'DM Sans',inherit;margin-right:6px;";
+        delBtn.onclick=function(e){e.stopPropagation();setState({modal:{type:"delete_item",item:item}});};
+        card.appendChild(delBtn);
+      }
       // Admin manual checkout button for disposable items
       if(isAdmin&&item.type!=="Capital Equipment"){
         const adminCoBtn=document.createElement("button");
@@ -4311,9 +4318,16 @@ function renderApp(){
           // History button — same as regular inventory tab
           const histBtn=document.createElement("button");
           histBtn.textContent="📋 History";
-          histBtn.style.cssText="margin-top:8px;padding:5px 10px;border-radius:10px;border:1px solid #e2e8f0;background:#f1f5f9;color:#64748b;font-size:11px;font-weight:600;cursor:pointer;font-family:'DM Sans',inherit;";
+          histBtn.style.cssText="margin-top:8px;padding:5px 10px;border-radius:10px;border:1px solid #e2e8f0;background:#f1f5f9;color:#64748b;font-size:11px;font-weight:600;cursor:pointer;font-family:'DM Sans',inherit;margin-right:6px;";
           histBtn.onclick=function(e){e.stopPropagation();setState({modal:{type:"item_history",item:item}});};
           card.appendChild(histBtn);
+          if(isAdmin){
+            const delBtn=document.createElement("button");
+            delBtn.textContent="🗑 Delete";
+            delBtn.style.cssText="margin-top:8px;padding:5px 10px;border-radius:10px;border:1px solid #ef444433;background:#ef444418;color:#f87171;font-size:11px;font-weight:600;cursor:pointer;font-family:'DM Sans',inherit;";
+            delBtn.onclick=function(e){e.stopPropagation();setState({modal:{type:"delete_item",item:item}});};
+            card.appendChild(delBtn);
+          }
           listEl.appendChild(card);
         });
       }
@@ -6022,6 +6036,54 @@ function renderModal(){
 
     div2.appendChild(inner2);
     return div2;
+  }
+
+  if(modal.type==="delete_item"){
+    const item=modal.item;
+    const hdr=document.createElement("div");
+    hdr.style.cssText="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;";
+    const title=document.createElement("h2");
+    title.style.cssText="color:#ef4444;font-size:18px;font-weight:700;margin:0;";
+    title.textContent="🗑 Delete Item";
+    const xBtn=document.createElement("button");
+    xBtn.style.cssText="background:none;border:none;color:#64748b;font-size:24px;cursor:pointer;padding:4px 8px;";
+    xBtn.textContent="✕";
+    xBtn.onclick=function(){setState({modal:null});};
+    hdr.appendChild(title);hdr.appendChild(xBtn);
+    inner.appendChild(hdr);
+    const warn=document.createElement("div");
+    warn.style.cssText="background:#ef444418;border:1px solid #ef444433;border-radius:12px;padding:14px 16px;margin-bottom:18px;";
+    warn.innerHTML="<div style='color:#f87171;font-size:13px;font-weight:700;margin-bottom:4px'>This cannot be undone.</div>"
+      +"<div style='color:#fca5a5;font-size:12px'>All history for this item will remain in the log but the item itself will be permanently removed from inventory.</div>";
+    inner.appendChild(warn);
+    const nameEl=document.createElement("div");
+    nameEl.style.cssText="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;margin-bottom:20px;";
+    nameEl.innerHTML="<div style='color:#0f172a;font-weight:700;font-size:14px'>"+item.name+"</div>"
+      +"<div style='color:#64748b;font-size:11px;font-family:monospace;margin-top:3px'>"+item.barcode+"</div>";
+    inner.appendChild(nameEl);
+    const confirmBtn=document.createElement("button");
+    confirmBtn.textContent="Delete Permanently";
+    confirmBtn.style.cssText="width:100%;padding:16px;border-radius:16px;border:none;background:#ef4444;color:#fff;font-weight:700;font-size:16px;cursor:pointer;display:block;font-family:'DM Sans',inherit;margin-bottom:10px;";
+    confirmBtn.onclick=async function(){
+      confirmBtn.disabled=true;confirmBtn.textContent="Deleting…";
+      try{
+        const now=Date.now();
+        await window.fsDelete(oc("items"),item.barcode);
+        await addLog({ts:now,action:"DELETED",barcode:item.barcode,itemName:item.name,from:item.status||"active",to:"DELETED",user:S.user.username});
+        setState({modal:null});
+        showToast("🗑 "+item.name+" deleted");
+      }catch(e){
+        showToast("Failed: "+e.message,"err");
+        confirmBtn.disabled=false;confirmBtn.textContent="Delete Permanently";
+      }
+    };
+    inner.appendChild(confirmBtn);
+    const cancelBtn=document.createElement("button");
+    cancelBtn.textContent="Cancel";
+    cancelBtn.style.cssText="width:100%;padding:14px;border-radius:16px;border:1px solid #e2e8f0;background:#f1f5f9;color:#64748b;font-weight:600;font-size:15px;cursor:pointer;display:block;font-family:'DM Sans',inherit;";
+    cancelBtn.onclick=function(){setState({modal:null});};
+    inner.appendChild(cancelBtn);
+    div.appendChild(inner);return div;
   }
 
   if(modal.type==="item_history"){
