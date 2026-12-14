@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612140310 -->
+<!DOCTYPE html><!-- Traxify v202612140315 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -3310,7 +3310,7 @@ function renderApp(){
   const canSeeLog=isAdmin||(user.logAccess===true);
   [["dashboard","Dashboard"],["inventory","Inventory"],["capital","Trays & Capital"],["used","Used"],["orders","Orders"],["log","Personal Log"],...(canSeeLog?[["audit","Input List & History"]]:[]),...(isAdmin?[["users","👥 Users"]]:[])].forEach(([id,label])=>{
     const btn=el("button",{class:"tab-btn",style:{color:tab===id?"#6366f1":"#64748b",fontWeight:tab===id?"700":"500",borderBottom:tab===id?"2px solid #6366f1":"2px solid transparent",fontSize:"12px"}},label);
-    btn.onclick=()=>setState({tab:id});
+    btn.onclick=()=>{stopScanner();_multiBuffer=[];setState({tab:id,scanning:false,scanMode:null,activeOrder:null,showOrderItemScan:false,showOrderQRScan:false,showOrderSummary:false,orderItems:[],pendingOrderQR:null,showMultiScan:false,showMultiConfirm:false,showMultiDetails:false,multiMode:false,multiCodes:[],multiDetails:null,showScanPrompt:false});}
     tabs.appendChild(btn);
   });
   wrap.appendChild(tabs);
