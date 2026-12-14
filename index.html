@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612140001 -->
+<!DOCTYPE html><!-- Traxify v202612140100 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -115,6 +115,28 @@
       const { deleteDoc } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
       await deleteDoc(doc(db, collectionName, docId));
       return true;
+    };
+
+    // Batch helper — lets the main (non-module) script perform atomic batch writes.
+    // ops: array of {type:'set'|'update', col, id, data} or {type:'set', col, autoId:true, data}
+    window.fsBatch = async (ops) => {
+      const batch = writeBatch(db);
+      for (const op of ops) {
+        const ref = op.autoId
+          ? doc(collection(db, op.col))
+          : doc(db, op.col, op.id);
+        if (op.type === 'set')    batch.set(ref, op.data);
+        if (op.type === 'update') batch.update(ref, op.data);
+      }
+      await batch.commit();
+    };
+
+    // Server-read all docs in a collection (bypasses IndexedDB cache)
+    window.fsGetAllFromServer = async (collectionName) => {
+      const snap = await getDocsFromServer(collection(db, collectionName));
+      const results = [];
+      snap.forEach(d => results.push({ _id: d.id, ...d.data() }));
+      return results;
     };
     window.firebaseSendPasswordReset = async (email) => {
       await sendPasswordResetEmail(auth, email);
@@ -375,10 +397,7 @@ async function getOrders(){
   await fsWaitForReady();
   try{
     // Try live server first so newly created orders always appear on refresh
-    const snap = await getDocsFromServer(collection(db, oc("orders")));
-    const results = [];
-    snap.forEach(d => results.push({ _id: d.id, ...d.data() }));
-    return results;
+    return await window.fsGetAllFromServer(oc("orders"));
   }catch(e){
     // Network unavailable — fall back to IndexedDB cache
     console.warn("Orders: server unavailable, using cache (",e.code,")");
@@ -723,18 +742,15 @@ async function submitOrderCreate(orderQR, itemBarcodes, orderName){
 
   // Single batch commit — order + all items + all logs in one round trip
   try{
-    const batch=writeBatch(db);
-    const orderRef=doc(db,oc("orders"),newOrder.id);
-    batch.set(orderRef,newOrder);
-    for(const barcode of itemBarcodes){
-      const itemRef=doc(db,oc("items"),barcode);
-      batch.update(itemRef,{ownerId:"TRANSIT",status:"transit"});
-      const logRef=doc(collection(db,oc("log")));
-      batch.set(logRef,{ts:now,action:"ORDER_OUT",barcode,itemName:"",from:poolName,to:"TRANSIT",user});
-    }
-    await batch.commit();
+    const ops=[
+      {type:"set",col:oc("orders"),id:newOrder.id,data:newOrder},
+      ...itemBarcodes.map(barcode=>({type:"update",col:oc("items"),id:barcode,data:{ownerId:"TRANSIT",status:"transit"}})),
+      ...itemBarcodes.map(barcode=>({type:"set",col:oc("log"),autoId:true,data:{ts:now,action:"ORDER_OUT",barcode,itemName:"",from:poolName,to:"TRANSIT",user}}))
+    ];
+    await window.fsBatch(ops);
   }catch(e){
-    console.error("Order create batch write failed:",e);
+    console.error("Order create batch write failed:",e.code,e.message);
+    showToast("⚠️ Order not saved to server: "+(e.message||e.code),"err");
   }
 }
 
@@ -755,23 +771,12 @@ async function submitOrderReceive(orderQR, toOwnerId){
     if(barcodes.length===0){showToast("No items found in order","err");setState({loading:false});orderReceiveInProgress=false;return;}
 
     // Atomic batch write — all items + order status update in one operation
-    // Either everything succeeds or nothing does; queued offline and synced on reconnect
-    const batch=writeBatch(db);
-
-    for(const barcode of barcodes){
-      // Update item
-      const itemRef=doc(db,oc("items"),barcode);
-      batch.update(itemRef,{ownerId:toOwnerId,status:"active"});
-      // Add log entry
-      const logRef=doc(collection(db,oc("log")));
-      batch.set(logRef,{ts:now,action:"ORDER_IN",barcode,itemName:"",from:"TRANSIT",to:toName,user});
-    }
-
-    // Mark order received — prevents re-scan
-    const orderRef=doc(db,oc("orders"),orderQR);
-    batch.update(orderRef,{status:"received",receivedAt:now,receivedBy:user,receivedInto:toOwnerId});
-
-    await batch.commit();
+    const ops=[
+      {type:"update",col:oc("orders"),id:orderQR,data:{status:"received",receivedAt:now,receivedBy:user,receivedInto:toOwnerId}},
+      ...barcodes.map(barcode=>({type:"update",col:oc("items"),id:barcode,data:{ownerId:toOwnerId,status:"active"}})),
+      ...barcodes.map(barcode=>({type:"set",col:oc("log"),autoId:true,data:{ts:now,action:"ORDER_IN",barcode,itemName:"",from:"TRANSIT",to:toName,user}}))
+    ];
+    await window.fsBatch(ops);
 
     showToast("✅ "+barcodes.length+" items received into "+toName);
     await loadData();
