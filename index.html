@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612141530 -->
+<!DOCTYPE html><!-- Traxify v202612141700 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -1537,7 +1537,9 @@ function buildInvRows(items){
 }
 function buildLogRows(){
   const headers=["Timestamp","Action","Item Name","Barcode","From","To","User"];
-  return [headers].concat(S.log.map(function(l){
+  const isAdmin=S.user&&S.user.role==="admin";
+  const logEntries=isAdmin?S.log:S.log.filter(function(l){return l.user===S.user.username;});
+  return [headers].concat(logEntries.map(function(l){
     return [l.ts?new Date(l.ts).toLocaleString():"",l.action||"",l.itemName||"",l.barcode||"",l.from||"",l.to||"",l.user||""];
   }));
 }
@@ -2036,7 +2038,8 @@ function renderSettings(){
     return wrap;
   }
 
-  // ── INVENTORIES ACCORDION ─────────────────────────────────────────────────────
+  // ── INVENTORIES ACCORDION (admin only) ───────────────────────────────────────
+  if(isAdmin){
   const invBody=document.createElement("div");
 
   // Existing owners list
@@ -2228,9 +2231,10 @@ function renderSettings(){
   formCard.appendChild(addBtn);
   invBody.appendChild(formCard);
   inner.appendChild(makeAccordion("🗂 Inventories",S.owners.length,invBody,false));
+  } // end isAdmin inventories
 
-  // ── ITEM NAMES ACCORDION ─────────────────────────────────────────────────────
-  if(S.user&&(S.user.role==="admin"||S.user.role==="user")){
+  // ── ITEM NAMES ACCORDION (admin only) ────────────────────────────────────────
+  if(isAdmin){
     const inCard=document.createElement("div");
 
     function renderItemNamesList(){
