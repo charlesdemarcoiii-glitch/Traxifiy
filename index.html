@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612141530 -->
+<!DOCTYPE html><!-- Traxify v202612150100 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -1744,6 +1744,7 @@ function renderProfileSetup(){
 }
 
 function renderSettings(){
+  const isAdmin=S.user&&S.user.role==="admin";
   // Lock background scroll
   document.body.style.overflow="hidden";
   document.body.style.touchAction="none";
@@ -2036,7 +2037,8 @@ function renderSettings(){
     return wrap;
   }
 
-  // ── INVENTORIES ACCORDION ─────────────────────────────────────────────────────
+  // ── INVENTORIES ACCORDION (admin only) ───────────────────────────────────────
+  if(isAdmin){
   const invBody=document.createElement("div");
 
   // Existing owners list
@@ -2228,9 +2230,10 @@ function renderSettings(){
   formCard.appendChild(addBtn);
   invBody.appendChild(formCard);
   inner.appendChild(makeAccordion("🗂 Inventories",S.owners.length,invBody,false));
+  } // end isAdmin inventories
 
-  // ── ITEM NAMES ACCORDION ─────────────────────────────────────────────────────
-  if(S.user&&(S.user.role==="admin"||S.user.role==="user")){
+  // ── ITEM NAMES ACCORDION (admin only) ────────────────────────────────────────
+  if(isAdmin){
     const inCard=document.createElement("div");
 
     function renderItemNamesList(){
