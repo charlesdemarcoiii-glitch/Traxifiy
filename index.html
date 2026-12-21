@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612212000 -->
+<!DOCTYPE html><!-- Traxify v202612212030 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -2656,8 +2656,10 @@ function renderSettings(){
     exportBody.appendChild(exMeta);
 
     inner.appendChild(makeAccordion("📥 Export Data",null,exportBody,false));
+  }
 
-    // ── ORGANIZATION SETTINGS (admin only) ──
+  // ── ORGANIZATION SETTINGS (admins of this organization only) ──
+  if(isCurrentOrgAdmin()){
     const orgBody=document.createElement("div");
     const orgInfoP=document.createElement("p");
     orgInfoP.style.cssText="margin:0 0 4px;font-size:13px;color:#334155;";
@@ -2667,11 +2669,10 @@ function renderSettings(){
     orgMeta.style.cssText="margin:0;font-size:12px;color:#64748b;";
     orgMeta.textContent=(S.users||[]).length+" team member"+((S.users||[]).length===1?"":"s")+" · "+(S.items||[]).length+" items";
     orgBody.appendChild(orgMeta);
-    const dz=document.createElement("div");dz.className="dz-box";
-    dz.innerHTML="<h4>Danger zone</h4><p>Disbanding permanently deletes this organization and all of its data for every member. It cannot be undone.</p>";
     const dzBtn=document.createElement("button");dzBtn.className="dz-btn";dzBtn.type="button";dzBtn.textContent="Disband Organization";
+    dzBtn.style.marginTop="14px";
     dzBtn.onclick=function(){openDisbandModal();};
-    dz.appendChild(dzBtn);orgBody.appendChild(dz);
+    orgBody.appendChild(dzBtn);
     inner.appendChild(makeAccordion("🏢 Organization Settings",null,orgBody,false));
   }
 
@@ -2773,8 +2774,16 @@ function render(){
 
 // ── DISBAND ORGANIZATION ─────────────────────────────────────────
 function escHTMLx(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+// True only when the signed-in person is an admin of the organization currently open,
+// checked against the team list loaded from the database, not only the saved session.
+function isCurrentOrgAdmin(){
+  if(!S.user||!S.orgId||S.user.role!=="admin")return false;
+  var me=String(S.user.email||S.user.username||"").toLowerCase();
+  var rec=(S.users||[]).find(function(u){return String(u.username||"").toLowerCase()===me;});
+  return !!(rec&&rec.role==="admin");
+}
 function openDisbandModal(){
-  if(!S.user||S.user.role!=="admin"){showToast("Only admins can disband the organization","warn");return;}
+  if(!isCurrentOrgAdmin()){showToast("Only admins can disband the organization","warn");return;}
   var old=document.getElementById("disband-modal");if(old)old.remove();
   var orgName=S.orgName||S.orgId||"";
   var m=document.createElement("div");m.id="disband-modal";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");
