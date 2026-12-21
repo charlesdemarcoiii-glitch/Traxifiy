@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612220530 -->
+<!DOCTYPE html><!-- Traxify v202612220630 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -397,9 +397,11 @@ async function getItemNames(){
   catch(e){ return []; }
 }
 
-async function addItemName(name){
+async function addItemName(name,type){
   const id="item-"+Date.now();
-  await window.fsSet(oc("itemNames"), id, {name:name, addedAt:new Date().toISOString()});
+  const rec={name:name, addedAt:new Date().toISOString()};
+  if(type)rec.type=type;
+  await window.fsSet(oc("itemNames"), id, rec);
   return id;
 }
 
@@ -596,14 +598,19 @@ async function loadData(){
     const itemNamesData = itemNamesR&&itemNamesR.status==="fulfilled" ? itemNamesR.value : [];
     const invitesData = invitesR&&invitesR.status==="fulfilled" ? invitesR.value : S.invites;
     const orgDoc = orgDocR&&orgDocR.status==="fulfilled" ? orgDocR.value : null;
-    if(orgDoc&&orgDoc.disbanded){leaveDisbandedOrg(S.orgId,"found");return;}
 
     if(ownersR.status==="rejected")console.error("Owners load failed:",ownersR.reason);
     if(itemsR.status==="rejected")console.error("Items load failed:",itemsR.reason);
     if(logR.status==="rejected")console.error("Log load failed:",logR.reason);
     if(usersR.status==="rejected")console.error("Users load failed:",usersR.reason);
+    if(orgDoc&&orgDoc.disbanded){leaveDisbandedOrg(S.orgId,"found");return;}
+    // First-login profile prompt: decided in the same update as the data, so the home screen never flashes first
+    const _curProfileRec=users.find(u=>(u._id||u.username)===S.user?.username);
+    const _needsProfile=!!(S.user&&S.orgId&&!(_curProfileRec&&_curProfileRec.firstName)&&!(_curProfileRec&&_curProfileRec.profileSetupSkipped));
 
     setState({
+      loadedOrgId:S.orgId,
+      showProfileSetup:_needsProfile||S.showProfileSetup,
       owners:owners.map(o=>({id:o._id||o.id,name:o.name,type:o.type})),
       items:items.map(i=>({barcode:i._id||i.barcode,name:i.name,type:i.type,expDate:i.expDate,ownerId:i.ownerId,status:i.status||"active",addedAt:i.addedAt,usedBy:i.usedBy||"",note:i.note||"",doRef:i.doRef||""})),
       log:log.map(l=>({ts:l.ts,action:l.action,barcode:l.barcode,itemName:l.itemName,from:l.from,to:l.to,user:l.user})).sort((a,b)=>new Date(b.ts)-new Date(a.ts)),
@@ -611,18 +618,14 @@ async function loadData(){
       // orders intentionally omitted — managed by onSnapshot subscription (startOrdersSubscription)
       facilities:(facilities||[]).map(f=>({id:f._id||f.id,name:f.name,address:f.address||"",dopo:f.dopo||null})),
       customItemNames:(itemNamesData||[]).map(n=>n.name).filter(Boolean),
-      customItemNameDocs:(itemNamesData||[]).map(n=>({id:n._id||n.id,name:n.name,dopo:n.dopo||null})).filter(n=>n.name),
+      customItemNameDocs:(itemNamesData||[]).map(n=>({id:n._id||n.id,name:n.name,type:n.type||"",dopo:n.dopo||null})).filter(n=>n.name),
       dopoConfig:orgDoc&&orgDoc.dopoConfig?orgDoc.dopoConfig:null,
       expiryWarnDays:orgDoc&&orgDoc.expiryWarnDays!=null?Number(orgDoc.expiryWarnDays):30,
       defaultCheckinOwner:orgDoc&&orgDoc.defaultCheckinOwner!=null?orgDoc.defaultCheckinOwner:null,
       invites:(invitesData||[]).map(i=>({...i,token:i._id||i.token})),
       loading:false
     });
-    // First-login profile prompt: show if the current user has no firstName saved yet
-    const _curProfileRec=users.find(u=>(u._id||u.username)===S.user?.username);
-    const _needsProfile=S.user&&S.orgId&&!(_curProfileRec&&_curProfileRec.firstName)&&!(_curProfileRec&&_curProfileRec.profileSetupSkipped);
-    if(_needsProfile){setState({showProfileSetup:true});}
-  }catch(e){console.error("Load failed:",e);showToast("Could not load data","err");setState({loading:false});}
+  }catch(e){console.error("Load failed:",e);showToast("Could not load data","err");setState({loading:false,loadedOrgId:S.orgId});}
 }
 
 // ── ORDERS REAL-TIME SUBSCRIPTION ────────────────────────────────────────────
@@ -1564,7 +1567,7 @@ async function deleteItemName(id){
   await window.fsDelete(oc("itemNames"), id);
 }
 async function updateItemNameDoc(id, name){
-  await window.fsSet(oc("itemNames"), id, {name:name, updatedAt:new Date().toISOString()});
+  await window.fsUpdate(oc("itemNames"), id, {name:name, updatedAt:new Date().toISOString()});
 }
 async function removeUser(email){
   await window.fsDelete(oc("users"), email);
@@ -2308,6 +2311,19 @@ function renderSettings(){
         nameSpan.style.cssText="color:#0f172a;font-size:14px;font-weight:600;flex:1;";
         nameSpan.textContent=doc.name;
         row.appendChild(nameSpan);
+        const typeSel=document.createElement("select");
+        typeSel.setAttribute("aria-label","Type for "+doc.name);
+        typeSel.style.cssText="margin:0 6px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;color:#475569;font-size:11px;font-weight:600;padding:4px 6px;font-family:'DM Sans',inherit;flex-shrink:1;min-width:0;max-width:92px;";
+        [["","Type?"],["Disposable","Disposable"],["Capital Equipment","Capital"]].forEach(function(o){const op=document.createElement("option");op.value=o[0];op.textContent=o[1];typeSel.appendChild(op);});
+        typeSel.value=doc.type||"";
+        typeSel.onchange=function(){
+          const nt=typeSel.value;typeSel.disabled=true;
+          window.fsUpdate(oc("itemNames"),doc.id,{type:nt}).then(function(){
+            S.customItemNameDocs=S.customItemNameDocs.map(function(d){return d.id===doc.id?Object.assign({},d,{type:nt}):d;});
+            doc.type=nt;showToast("✅ "+doc.name+": "+(nt||"type cleared"));
+          }).catch(function(e){typeSel.value=doc.type||"";showToast("Error: "+e.message,"err");}).finally(function(){typeSel.disabled=false;});
+        };
+        row.appendChild(typeSel);
 
         const btnWrap=document.createElement("div");
         btnWrap.style.cssText="display:flex;gap:6px;flex-shrink:0;";
@@ -2797,6 +2813,16 @@ function render(){
     document.documentElement.setAttribute("data-theme","light");
     app.appendChild(renderOnboarding());recolorDark();txSyncSwitch();return;
   }
+  if(S.loadedOrgId!==S.orgId){
+    // First load for this organization: show a plain loading screen (no home screen flash before the profile prompt)
+    const sp=document.createElement("div");
+    sp.style.cssText="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#f0f2f5;";
+    sp.innerHTML="<img src='"+TRAXIFY_ICON+"' alt='' style='width:64px;height:64px;border-radius:15px'><div style='color:#64748b;font-size:13px'>Loading…</div>";
+    app.appendChild(sp);
+    if(S.showProfileSetup)app.appendChild(renderProfileSetup());
+    if(S.toast)app.appendChild(renderToast());
+    recolorDark();txSyncSwitch();return;
+  }
   app.appendChild(S.user.role==="billing"?renderBillingShell():renderApp());
   if(S.showProfileSetup)app.appendChild(renderProfileSetup());
   if(S.scanning){app.appendChild(renderScanner());setTimeout(startScanner,100);}
@@ -2938,6 +2964,26 @@ function renderBillingShell(){
 }
 
 
+
+// ── ITEM NAME TYPE (Disposable / Capital Equipment saved on the Item Name) ──
+function itemNameType(name){
+  var d=(S.customItemNameDocs||[]).find(function(x){return String(x.name).trim().toLowerCase()===String(name||"").trim().toLowerCase();});
+  return d&&d.type?d.type:"";
+}
+function makeTypePills(initial,onChange){
+  var wrap=document.createElement("div");wrap.style.cssText="display:flex;gap:6px;margin:0 0 12px;";
+  var cur=initial||"Disposable";
+  [["Disposable","🧴 Disposable"],["Capital Equipment","🏥 Capital"]].forEach(function(o){
+    var b=document.createElement("button");b.type="button";b.textContent=o[1];b.dataset.tv=o[0];
+    b.style.cssText="flex:1;padding:8px 10px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;font-family:'DM Sans',inherit;";
+    b.onclick=function(){cur=o[0];paint();onChange(cur);};
+    wrap.appendChild(b);
+  });
+  function paint(){Array.prototype.forEach.call(wrap.children,function(b){var on=b.dataset.tv===cur;b.style.border="2px solid "+(on?"#6366f1":"#e2e8f0");b.style.background=on?"#6366f110":"#ffffff";b.style.color=on?"#6366f1":"#64748b";});}
+  paint();onChange(cur);
+  return wrap;
+}
+
 // ── DOs & POs ↔ Traxify bridge ────────────────────────────────────
 // Shares products (Item Names), facilities, prices, commission and cover pay with the DO page.
 // Only non-patient setup data passes through here.
@@ -2947,7 +2993,7 @@ window.TRAXIFY_DOPO_API={
       products:(S.customItemNameDocs||[]).map(function(d){
         // An Item Name counts as capital equipment when every tracked item with that name is Capital Equipment
         var nm=String(d.name).trim().toLowerCase(),its=(S.items||[]).filter(function(i){return String(i.name).trim().toLowerCase()===nm;});
-        var capital=its.length>0&&its.every(function(i){return i.type==="Capital Equipment";});
+        var capital=d.type?d.type==="Capital Equipment":(its.length>0&&its.every(function(i){return i.type==="Capital Equipment";}));
         return {id:d.id,name:d.name,dopo:d.dopo||null,capital:capital};
       }),
       facilities:(S.facilities||[]).map(function(f){
@@ -2979,8 +3025,8 @@ window.TRAXIFY_DOPO_API={
     var nm=String(name||"").trim();if(!nm)throw new Error("Enter a name");
     var ex=(S.customItemNameDocs||[]).find(function(d){return d.name.toLowerCase()===nm.toLowerCase();});
     if(ex)return ex.id;
-    var id=await addItemName(nm);
-    S.customItemNameDocs=(S.customItemNameDocs||[]).concat([{id:id,name:nm,dopo:null}]);
+    var id=await addItemName(nm,"Disposable");
+    S.customItemNameDocs=(S.customItemNameDocs||[]).concat([{id:id,name:nm,type:"Disposable",dopo:null}]);
     S.customItemNames=(S.customItemNames||[]).concat([nm]);
     return id;
   },
@@ -3137,7 +3183,7 @@ function txSetSection(sec){
 }
 function txSyncSwitch(){
   var bar=document.getElementById("tx-switch"),wrap=document.getElementById("tx-dopo");
-  if(!S.user||!S.orgId){
+  if(!S.user||!S.orgId||S.loadedOrgId!==S.orgId){
     if(bar)bar.style.display="none";if(wrap)wrap.style.display="none";
     document.body.classList.remove("tx-bar");return;
   }
@@ -5286,7 +5332,7 @@ function renderScanPrompt(){
     const row=el("div",{style:{display:"flex",gap:"8px",marginBottom:"14px"}});
     const inp=el("input",{type:"text",placeholder:"e.g. Pulse Oximeter"});
     inp.style.cssText="flex:1;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:12px;color:#0f172a;padding:10px 12px;font-size:14px;font-family:'DM Sans',inherit;outline:none;min-width:0;";
-    let newName="";
+    let newName="",newType="Disposable";
     inp.oninput=function(){newName=this.value.trim();};
     const addBtn=el("button",{style:{padding:"10px 14px",borderRadius:"12px",border:"none",background:"#6366f1",color:"#fff",fontWeight:"700",fontSize:"13px",cursor:"pointer",whiteSpace:"nowrap"}});
     addBtn.textContent="+ Add";
@@ -5294,9 +5340,9 @@ function renderScanPrompt(){
       if(!newName){showToast("Enter an item name","warn");return;}
       if((S.customItemNames||[]).includes(newName)){showToast("Already exists","warn");return;}
       addBtn.textContent="Adding…";addBtn.disabled=true;
-      addItemName(newName).then(function(newId){
+      addItemName(newName,newType).then(function(newId){
         const updated=[...(S.customItemNames||[]),newName];
-        const updatedDocs=[...(S.customItemNameDocs||[]),{id:newId,name:newName}];
+        const updatedDocs=[...(S.customItemNameDocs||[]),{id:newId,name:newName,type:newType}];
         setState({customItemNames:updated,customItemNameDocs:updatedDocs,showScanPrompt:true});
         showToast("✅ "+newName+" added");
         inp.value="";newName="";
@@ -5309,6 +5355,8 @@ function renderScanPrompt(){
     inp.onkeydown=function(e){if(e.key==="Enter")addBtn.click();};
     row.appendChild(inp);row.appendChild(addBtn);
     card.appendChild(row);
+    const pills=makeTypePills("Disposable",function(t){newType=t;});pills.style.marginTop="-6px";
+    card.appendChild(pills);
   }
 
   const cancelBtn=el("button",{style:{width:"100%",padding:"12px",borderRadius:"9px",border:"1px solid #e2e8f0",background:"transparent",color:"#64748b",fontSize:"14px"}},"Cancel");
@@ -5336,6 +5384,8 @@ function renderMultiDetails(){
   });
   sn1.onchange=function(){
     name=this.value;
+    const _t=itemNameType(name);
+    if(_t){sn2.value=_t;sn2.dispatchEvent(new Event("change"));}
   };
   inner.appendChild(ln1);inner.appendChild(sn1);inner.appendChild(el("div",{style:{height:"14px"}}));
 
@@ -5777,6 +5827,8 @@ function renderModal(){
     });
     i1.onchange=function(){
       name=this.value;
+      const _t=itemNameType(name);
+      if(_t){i2.value=_t;type=_t;i2.dispatchEvent(new Event("change"));}
     };
     inner.appendChild(n1);inner.appendChild(i1);
 
@@ -6058,6 +6110,12 @@ function renderModal(){
     input.oninput=function(){newItemName=this.value.trim();};
     input.onkeydown=function(e){if(e.key==="Enter")saveNewItemName();};
     inner2.appendChild(input);
+    let newItemType="Disposable";
+    const tLabel=document.createElement("label");
+    tLabel.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin:-4px 0 6px;";
+    tLabel.textContent="Type";
+    inner2.appendChild(tLabel);
+    inner2.appendChild(makeTypePills("Disposable",function(t){newItemType=t;}));
 
     const saveBtn=document.createElement("button");
     saveBtn.textContent="✓ Add Item Name";
@@ -6074,9 +6132,9 @@ function renderModal(){
     function saveNewItemName(){
       if(!newItemName){showToast("Enter an item name","warn");return;}
       if((S.customItemNames||[]).includes(newItemName)){showToast("Item name already exists","warn");return;}
-      addItemName(newItemName).then(function(newId){
+      addItemName(newItemName,newItemType).then(function(newId){
         const updated=[...(S.customItemNames||[]),newItemName];
-        const updatedDocs=[...(S.customItemNameDocs||[]),{id:newId,name:newItemName}];
+        const updatedDocs=[...(S.customItemNameDocs||[]),{id:newId,name:newItemName,type:newItemType}];
         setState({customItemNames:updated,customItemNameDocs:updatedDocs,modal:null});
         showToast("✅ "+newItemName+" added to dropdown");
       }).catch(function(e){showToast("Failed: "+e.message,"err");});
