@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612220700 -->
+<!DOCTYPE html><!-- Traxify v202612220730 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -625,6 +625,7 @@ async function loadData(){
       invites:(invitesData||[]).map(i=>({...i,token:i._id||i.token})),
       loading:false
     });
+    if(_curProfileRec&&_curProfileRec.ownerId&&S.user&&!S.user.ownerId)S.user.ownerId=_curProfileRec.ownerId;
     if(_curProfileRec&&_curProfileRec.firstName)syncOwnInventoryName(_curProfileRec.firstName,_curProfileRec.lastName);
   }catch(e){console.error("Load failed:",e);showToast("Could not load data","err");setState({loading:false,loadedOrgId:S.orgId});}
 }
@@ -1154,7 +1155,7 @@ async function createOrg(orgName, adminEmail){
   await window.fsSet("userOrgs",adminEmail,{orgIds:[...new Set([...currentOrgIds,orgId])]});
   // Default inventory pool every new org starts with
   await window.fsSet("orgs/"+orgId+"/owners","unclaimed",{id:"unclaimed",name:"Unclaimed",type:"pool"});
-  return {orgId,orgName};
+  return {orgId,orgName,ownerId:adminOwnerId};
 }
 
 // ── INVITE SYSTEM ─────────────────────────────────────────────────────────────
@@ -1426,7 +1427,7 @@ function renderOnboarding(){
         btn.textContent="Creating…";btn.disabled=true;
         createOrg(orgNameVal.trim(), user.email).then(function(result){
           const newOrgIds=[...new Set([...(S.userOrgIds||[]),result.orgId])];
-          setState({orgId:result.orgId,orgName:result.orgName,user:{...S.user,role:"admin"},userOrgIds:newOrgIds});
+          setState({orgId:result.orgId,orgName:result.orgName,user:{...S.user,role:"admin",ownerId:result.ownerId||S.user.ownerId||""},userOrgIds:newOrgIds});
           startOrdersSubscription(result.orgId);
           loadData();
           showToast("✅ Organization created!");
@@ -1566,8 +1567,10 @@ function isAutoInventoryName(name,email){
 async function syncOwnInventoryName(first,last){
   try{
     var full=[String(first||"").trim(),String(last||"").trim()].filter(Boolean).join(" ");
-    if(!full||!S.user||!S.user.ownerId)return;
-    var own=(S.owners||[]).find(function(o){return o.id===S.user.ownerId;});
+    if(!full||!S.user)return;
+    var rec=(S.users||[]).find(function(u){return u.username===S.user.username;})||{};
+    var ownId=S.user.ownerId||rec.ownerId;if(!ownId)return;
+    var own=(S.owners||[]).find(function(o){return o.id===ownId;});
     if(!own||own.type==="pool"||own.name===full)return;
     if(!isAutoInventoryName(own.name,S.user.email||S.user.username))return;
     if(window._txRenamingInv===own.id)return;window._txRenamingInv=own.id;
