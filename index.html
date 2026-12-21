@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612220730 -->
+<!DOCTYPE html><!-- Traxify v202612220830 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -1574,9 +1574,13 @@ async function syncOwnInventoryName(first,last){
     if(!own||own.type==="pool"||own.name===full)return;
     if(!isAutoInventoryName(own.name,S.user.email||S.user.username))return;
     if(window._txRenamingInv===own.id)return;window._txRenamingInv=own.id;
-    await window.fsUpdate(oc("owners"),own.id,{name:full});
-    window._txRenamingInv=null;
-    setState({owners:(S.owners||[]).map(function(o){return o.id===own.id?Object.assign({},o,{name:full}):o;})});
+    try{
+      await updateOwner({id:own.id,name:full,type:own.type||"person"});
+      setState({owners:(S.owners||[]).map(function(o){return o.id===own.id?Object.assign({},o,{name:full}):o;})});
+    }catch(err){
+      console.warn("Could not rename personal inventory:",err);
+      showToast("Couldn't rename your inventory to "+full+": "+(err&&err.message||err),"warn");
+    }finally{window._txRenamingInv=null;}
   }catch(e){console.warn("Could not rename personal inventory:",e);}
 }
 async function addOwner(owner){
@@ -1772,7 +1776,8 @@ function renderProfileSetup(){
   const fFirst=mkField("First Name","First name","text",true);
   const fLast=mkField("Last Name","Last name","text",true);
   const fJob=mkField("Job Title","e.g. Sales Rep, Nurse, Manager","text",false);
-  const fPhone=mkField("Phone Number","e.g. +1 (555) 000-0000","tel",false);
+  const fPhone=mkField("Phone Number","e.g. (555) 000-0000","tel",false);
+  attachPhoneFormat(fPhone.inp);
   card.appendChild(fFirst.wrap);card.appendChild(fLast.wrap);card.appendChild(fJob.wrap);card.appendChild(fPhone.wrap);
 
   // Error div
@@ -1988,7 +1993,8 @@ function renderSettings(){
     const pfFirst=mkPField("First Name",myRec.firstName,"First name");
     const pfLast=mkPField("Last Name",myRec.lastName,"Last name");
     const pfJob=mkPField("Job Title",myRec.jobTitle,"e.g. Sales Rep, Nurse, Manager");
-    const pfPhone=mkPField("Phone",myRec.phone,"e.g. +1 (555) 000-0000","tel");
+    const pfPhone=mkPField("Phone",myRec.phone,"e.g. (555) 000-0000","tel");
+    attachPhoneFormat(pfPhone.finp);
     profileBody.appendChild(pfFirst.fwrap);profileBody.appendChild(pfLast.fwrap);
     profileBody.appendChild(pfJob.fwrap);profileBody.appendChild(pfPhone.fwrap);
 
@@ -2764,6 +2770,10 @@ function renderSettings(){
     inner.appendChild(makeAccordion("🏢 Organization Settings",null,orgBody,false));
   }
 
+  const verP=document.createElement("p");
+  verP.style.cssText="color:#94a3b8;font-size:11px;text-align:center;margin:18px 0 0;";
+  verP.textContent="Traxify "+TX_VERSION;
+  inner.appendChild(verP);
   drawer.appendChild(inner);
   page.appendChild(drawer);
   return page;
@@ -3009,6 +3019,36 @@ function makeTypePills(initial,onChange){
   function paint(){Array.prototype.forEach.call(wrap.children,function(b){var on=b.dataset.tv===cur;b.style.border="2px solid "+(on?"#6366f1":"#e2e8f0");b.style.background=on?"#6366f110":"#ffffff";b.style.color=on?"#6366f1":"#64748b";});}
   paint();onChange(cur);
   return wrap;
+}
+
+var TX_VERSION="v202612220830";
+
+// ── PHONE NUMBER FORMATTING ── US numbers format as you type: (555) 123-4567, or +1 (555) 123-4567.
+// Numbers starting with + and another country code are left as typed.
+function formatPhone(v){
+  var raw=String(v||"");
+  var d=raw.replace(/\D/g,"");
+  if(raw.trim().charAt(0)==="+"&&d.charAt(0)!=="1")return raw.replace(/[^\d+\s()-]/g,"");
+  var cc="";
+  if(d.length>10&&d.charAt(0)==="1"){cc="+1 ";d=d.slice(1);}
+  else if(raw.trim().charAt(0)==="+"&&d.charAt(0)==="1"){cc="+1 ";d=d.slice(1);}
+  d=d.slice(0,10);
+  if(!d)return cc.trim();
+  if(d.length<4)return cc+"("+d+(d.length===3?")":"");
+  if(d.length<7)return cc+"("+d.slice(0,3)+") "+d.slice(3);
+  return cc+"("+d.slice(0,3)+") "+d.slice(3,6)+"-"+d.slice(6);
+}
+function attachPhoneFormat(inp){
+  if(!inp)return;
+  inp.setAttribute("inputmode","tel");inp.setAttribute("autocomplete","tel");
+  if(inp.value)inp.value=formatPhone(inp.value);
+  inp.addEventListener("input",function(e){
+    if(e.inputType&&e.inputType.indexOf("delete")===0)return; // let backspace work naturally
+    var atEnd=inp.selectionStart===inp.value.length;
+    var f=formatPhone(inp.value);
+    if(f!==inp.value){inp.value=f;if(atEnd)inp.setSelectionRange(f.length,f.length);}
+  });
+  inp.addEventListener("blur",function(){inp.value=formatPhone(inp.value);});
 }
 
 // ── DOs & POs ↔ Traxify bridge ────────────────────────────────────
