@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612220900 -->
+<!DOCTYPE html><!-- Traxify v202612220930 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -1141,7 +1141,7 @@ function renderOrderSummary(){
 }
 
 // ── MULTI-TENANT: CREATE ──────────────────────────────────────────────────────
-async function createOrg(orgName, adminEmail){
+async function createOrg(orgName, adminEmail, carriesInventory){
   const slug=orgName.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").substring(0,24);
   const orgId=slug+"-"+Math.random().toString(36).substr(2,4);
   await window.fsSet("orgs",orgId,{name:orgName,createdBy:adminEmail,createdAt:new Date().toISOString()});
@@ -1149,15 +1149,16 @@ async function createOrg(orgName, adminEmail){
   const adminSlug=adminEmail.split("@")[0].replace(/[^a-z0-9]+/g,"-").substring(0,20);
   const adminOwnerId=adminSlug+"-admin";
   const adminDisplayName=adminEmail.split("@")[0].replace(/[^a-z0-9]+/g," ").replace(/\b\w/g,c=>c.toUpperCase());
-  await window.fsSet("orgs/"+orgId+"/owners",adminOwnerId,{id:adminOwnerId,name:adminDisplayName,type:"person"});
-  await window.fsSet("orgs/"+orgId+"/users",adminEmail,{role:"admin",ownerId:adminOwnerId,viewableOwners:[]});
+  const withOwn=carriesInventory!==false;
+  if(withOwn)await window.fsSet("orgs/"+orgId+"/owners",adminOwnerId,{id:adminOwnerId,name:adminDisplayName,type:"person"});
+  await window.fsSet("orgs/"+orgId+"/users",adminEmail,{role:"admin",ownerId:withOwn?adminOwnerId:"",viewableOwners:[]});
   // Append to user's org list (backward-compatible with old {orgId} format)
   const existingUO=await window.fsGetOne("userOrgs",adminEmail)||{};
   const currentOrgIds=existingUO.orgIds||(existingUO.orgId?[existingUO.orgId]:[]);
   await window.fsSet("userOrgs",adminEmail,{orgIds:[...new Set([...currentOrgIds,orgId])]});
   // Default inventory pool every new org starts with
   await window.fsSet("orgs/"+orgId+"/owners","unclaimed",{id:"unclaimed",name:"Unclaimed",type:"pool"});
-  return {orgId,orgName,ownerId:adminOwnerId};
+  return {orgId,orgName,ownerId:withOwn?adminOwnerId:""};
 }
 
 // ── INVITE SYSTEM ─────────────────────────────────────────────────────────────
@@ -1415,6 +1416,27 @@ function renderOnboarding(){
       inp.onkeydown=function(e){if(e.key==="Enter")doCreate();};
       card.appendChild(lbl);card.appendChild(inp);
 
+      // Does the admin carry stock themselves? Decides whether a personal inventory is created.
+      let carriesInv=true;
+      const cLbl=document.createElement("label");
+      cLbl.style.cssText="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;";
+      cLbl.textContent="Do you carry inventory yourself?";
+      card.appendChild(cLbl);
+      const cRow=document.createElement("div");cRow.style.cssText="display:flex;gap:8px;margin-bottom:6px;";
+      const cNote=document.createElement("p");cNote.style.cssText="color:#64748b;font-size:12px;margin:0 0 16px;line-height:1.45;";
+      [[true,"Yes"],[false,"No"]].forEach(function(o){
+        const b=document.createElement("button");b.type="button";b.textContent=o[1];b.dataset.cv=String(o[0]);
+        b.style.cssText="flex:1;padding:11px;border-radius:12px;font-weight:700;font-size:14px;cursor:pointer;font-family:'DM Sans',inherit;";
+        b.onclick=function(){carriesInv=o[0];paintC();};
+        cRow.appendChild(b);
+      });
+      function paintC(){
+        Array.prototype.forEach.call(cRow.children,function(b){const on=b.dataset.cv===String(carriesInv);b.style.border="2px solid "+(on?"#6366f1":"#e2e8f0");b.style.background=on?"#6366f110":"#ffffff";b.style.color=on?"#6366f1":"#64748b";});
+        cNote.textContent=carriesInv?"You get your own personal inventory plus an Unclaimed inventory for stock not assigned to anyone.":"Only the Unclaimed inventory is created. You can add a personal one later in Settings → Inventories.";
+      }
+      paintC();
+      card.appendChild(cRow);card.appendChild(cNote);
+
       const errDiv=document.createElement("div");errDiv.style.cssText="min-height:20px;margin-bottom:8px;";
       card.appendChild(errDiv);
 
@@ -1427,7 +1449,7 @@ function renderOnboarding(){
       function doCreate(){
         if(!orgNameVal.trim()){errDiv.innerHTML="<p style='color:#f87171;font-size:13px;text-align:center;margin:0'>Enter your organization name</p>";return;}
         btn.textContent="Creating…";btn.disabled=true;
-        createOrg(orgNameVal.trim(), user.email).then(function(result){
+        createOrg(orgNameVal.trim(), user.email, carriesInv).then(function(result){
           const newOrgIds=[...new Set([...(S.userOrgIds||[]),result.orgId])];
           setState({orgId:result.orgId,orgName:result.orgName,user:{...S.user,role:"admin",ownerId:result.ownerId||S.user.ownerId||""},userOrgIds:newOrgIds});
           startOrdersSubscription(result.orgId);
@@ -3023,7 +3045,7 @@ function makeTypePills(initial,onChange){
   return wrap;
 }
 
-var TX_VERSION="v202612220900";
+var TX_VERSION="v202612220930";
 
 // ── PHONE NUMBER FORMATTING ── US numbers format as you type: (555) 123-4567, or +1 (555) 123-4567.
 // Numbers starting with + and another country code are left as typed.
