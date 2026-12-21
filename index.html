@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612211900 -->
+<!DOCTYPE html><!-- Traxify v202612212000 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -134,6 +134,7 @@
           : doc(db, op.col, op.id);
         if (op.type === 'set')    batch.set(ref, op.data);
         if (op.type === 'update') batch.update(ref, op.data);
+        if (op.type === 'delete') batch.delete(ref);
       }
       await batch.commit();
     };
@@ -303,6 +304,28 @@
     [data-theme="dark"] #tx-switch button{color:#8da2c3}
     [data-theme="dark"] #tx-switch button.on{color:#a5b4fc;background:#6366f126}
     [data-theme="dark"] #tx-dopo{background:#0f1623}
+  
+    /* ── Disband organization modal ── */
+    .dz-box{border:1px solid #fecaca;background:#fef2f2;border-radius:14px;padding:12px 14px;margin-top:12px}
+    .dz-box h4{margin:0 0 4px;color:#b91c1c;font-size:13px}
+    .dz-box p{margin:0 0 10px;color:#7f1d1d;font-size:12px;line-height:1.5}
+    .dz-btn{width:100%;padding:12px;border-radius:12px;border:1px solid #dc2626;background:#dc2626;color:#fff;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit}
+    .dz-btn[disabled]{opacity:.45;cursor:not-allowed}
+    .dz-ghost{width:100%;padding:12px;border-radius:12px;border:1px solid #e2e8f0;background:#fff;color:#334155;font-weight:600;font-size:14px;cursor:pointer;font-family:inherit}
+    #disband-modal{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+    #disband-modal .dm-card{background:#fff;color:#0f172a;border-radius:18px;max-width:420px;width:100%;max-height:90vh;overflow:auto;padding:20px 18px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+    #disband-modal h3{margin:0 0 8px;font-size:18px}
+    #disband-modal ul{margin:8px 0 12px;padding-left:18px;font-size:13px;line-height:1.55;color:#334155}
+    #disband-modal p{font-size:13px;line-height:1.5;color:#334155;margin:0 0 10px}
+    #disband-modal input{width:100%;padding:11px 12px;border-radius:12px;border:1px solid #cbd5e1;font-size:15px;margin:4px 0 12px;font-family:inherit;box-sizing:border-box;background:#fff;color:#0f172a}
+    #disband-modal .dm-row{display:flex;gap:10px}
+    #disband-modal .dm-status{font-size:12.5px;color:#475569;margin:0 0 10px;min-height:1em}
+    [data-theme="dark"] .dz-box{background:#3b1518;border-color:#7f1d1d}
+    [data-theme="dark"] .dz-box h4{color:#fca5a5}[data-theme="dark"] .dz-box p{color:#fecaca}
+    [data-theme="dark"] .dz-ghost{background:#182236;border-color:#2e3f60;color:#c8d4e8}
+    [data-theme="dark"] #disband-modal .dm-card{background:#182236;color:#e2e8f0}
+    [data-theme="dark"] #disband-modal ul,[data-theme="dark"] #disband-modal p,[data-theme="dark"] #disband-modal .dm-status{color:#c8d4e8}
+    [data-theme="dark"] #disband-modal input{background:#0f1623;border-color:#2e3f60;color:#e2e8f0}
   </style>
 </head>
 <body>
@@ -563,6 +586,7 @@ async function loadData(){
     const itemNamesData = itemNamesR&&itemNamesR.status==="fulfilled" ? itemNamesR.value : [];
     const invitesData = invitesR&&invitesR.status==="fulfilled" ? invitesR.value : S.invites;
     const orgDoc = orgDocR&&orgDocR.status==="fulfilled" ? orgDocR.value : null;
+    if(orgDoc&&orgDoc.disbanded){leaveDisbandedOrg(S.orgId,"found");return;}
 
     if(ownersR.status==="rejected")console.error("Owners load failed:",ownersR.reason);
     if(itemsR.status==="rejected")console.error("Items load failed:",itemsR.reason);
@@ -1287,10 +1311,10 @@ function renderOnboarding(){
             let orgInfo=null,userRecord=null;
             try{orgInfo=await window.fsGetOne("orgs",oid);}catch(e){}
             try{userRecord=await window.fsGetOne("orgs/"+oid+"/users",user.email);}catch(e){}
-            return {orgId:oid,orgName:orgInfo?orgInfo.name:oid,role:userRecord?userRecord.role||"user":"user",userRecord};
+            return {orgId:oid,orgName:orgInfo?orgInfo.name:oid,role:userRecord?userRecord.role||"user":"user",userRecord,disbanded:!!(orgInfo&&orgInfo.disbanded)};
           }));
           orgList.innerHTML="";
-          results.forEach(function(r){
+          results.filter(function(r){return !r.disbanded;}).forEach(function(r){
             const btn=document.createElement("button");
             btn.style.cssText="width:100%;padding:16px;border-radius:16px;border:1px solid #e2e8f0;background:#ffffff;color:#0f172a;font-weight:600;font-size:14px;display:flex;align-items:center;gap:14px;margin-bottom:10px;cursor:pointer;text-align:left;font-family:'DM Sans',inherit;";
             const icon=r.role==="admin"?"👑":"👤";
@@ -2632,6 +2656,23 @@ function renderSettings(){
     exportBody.appendChild(exMeta);
 
     inner.appendChild(makeAccordion("📥 Export Data",null,exportBody,false));
+
+    // ── ORGANIZATION SETTINGS (admin only) ──
+    const orgBody=document.createElement("div");
+    const orgInfoP=document.createElement("p");
+    orgInfoP.style.cssText="margin:0 0 4px;font-size:13px;color:#334155;";
+    orgInfoP.innerHTML="Organization: <b>"+escHTMLx(S.orgName||S.orgId||"")+"</b>";
+    orgBody.appendChild(orgInfoP);
+    const orgMeta=document.createElement("p");
+    orgMeta.style.cssText="margin:0;font-size:12px;color:#64748b;";
+    orgMeta.textContent=(S.users||[]).length+" team member"+((S.users||[]).length===1?"":"s")+" · "+(S.items||[]).length+" items";
+    orgBody.appendChild(orgMeta);
+    const dz=document.createElement("div");dz.className="dz-box";
+    dz.innerHTML="<h4>Danger zone</h4><p>Disbanding permanently deletes this organization and all of its data for every member. It cannot be undone.</p>";
+    const dzBtn=document.createElement("button");dzBtn.className="dz-btn";dzBtn.type="button";dzBtn.textContent="Disband Organization";
+    dzBtn.onclick=function(){openDisbandModal();};
+    dz.appendChild(dzBtn);orgBody.appendChild(dz);
+    inner.appendChild(makeAccordion("🏢 Organization Settings",null,orgBody,false));
   }
 
   drawer.appendChild(inner);
@@ -2728,6 +2769,102 @@ function render(){
   txSyncSwitch();
 }
 
+
+
+// ── DISBAND ORGANIZATION ─────────────────────────────────────────
+function escHTMLx(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function openDisbandModal(){
+  if(!S.user||S.user.role!=="admin"){showToast("Only admins can disband the organization","warn");return;}
+  var old=document.getElementById("disband-modal");if(old)old.remove();
+  var orgName=S.orgName||S.orgId||"";
+  var m=document.createElement("div");m.id="disband-modal";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");
+  m.innerHTML='<div class="dm-card"><h3>Are you sure?</h3>'+
+    '<p>Disbanding <b>'+escHTMLx(orgName)+'</b> permanently deletes it for everyone. This includes:</p>'+
+    '<ul><li>Every inventory, item and tray, including used and expired items</li>'+
+    '<li>All orders, the Input List &amp; History log and personal logs</li>'+
+    '<li>Item names, facilities and organization settings</li>'+
+    '<li>Every team member\'s access. All '+(S.users||[]).length+' members, including you, are removed from the organization</li>'+
+    '<li>Pending invites, which stop working</li>'+
+    '<li>DOs &amp; POs data for this organization saved on this device</li></ul>'+
+    '<p>Member accounts are not deleted. Everyone can still sign in and create or join another organization.</p>'+
+    '<p><b>This cannot be undone.</b> If you might need the records, close this and use Export Data first.</p>'+
+    '<p style="margin-bottom:2px">Type <b>'+escHTMLx(orgName)+'</b> to confirm:</p>'+
+    '<input id="dm-name" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Organization name">'+
+    '<div class="dm-status" id="dm-status"></div>'+
+    '<div class="dm-row"><button type="button" class="dz-ghost" id="dm-cancel">Cancel</button><button type="button" class="dz-btn" id="dm-go" disabled>Disband permanently</button></div></div>';
+  document.body.appendChild(m);
+  var inp=m.querySelector("#dm-name"),go=m.querySelector("#dm-go"),st=m.querySelector("#dm-status"),busy=false;
+  inp.addEventListener("input",function(){go.disabled=busy||inp.value.trim().toLowerCase()!==orgName.trim().toLowerCase();});
+  m.querySelector("#dm-cancel").onclick=function(){if(!busy)m.remove();};
+  m.addEventListener("click",function(e){if(e.target===m&&!busy)m.remove();});
+  go.onclick=async function(){
+    if(go.disabled)return;
+    busy=true;go.disabled=true;inp.disabled=true;m.querySelector("#dm-cancel").disabled=true;go.textContent="Disbanding…";
+    try{
+      var res=await disbandOrganization(function(msg){st.textContent=msg;});
+      m.remove();
+      leaveDisbandedOrg(res.orgId,"disbanded");
+      if(res.failed.length)showToast("Disbanded. Some records could not be deleted: "+res.failed.join(", "),"warn");
+      else showToast("Organization disbanded");
+    }catch(e){
+      console.error("Disband failed",e);
+      busy=false;st.textContent="Could not disband: "+(e&&e.message?e.message:e)+". Nothing else was changed after this point. Try again or check your connection.";
+      go.textContent="Disband permanently";inp.disabled=false;m.querySelector("#dm-cancel").disabled=false;go.disabled=inp.value.trim().toLowerCase()!==orgName.trim().toLowerCase();
+    }
+  };
+  setTimeout(function(){try{inp.focus();}catch(e){}},50);
+}
+async function disbandOrganization(progress){
+  var orgId=S.orgId,me=(S.user.email||S.user.username||"").toLowerCase(),failed=[];
+  if(!orgId)throw new Error("No organization selected");
+  var getAll=window.fsGetAllFromServer||window.fsGetAll;
+  progress("Marking the organization as disbanded…");
+  var orgDoc=await window.fsGetOne("orgs",orgId)||{};
+  var tomb={name:orgDoc.name||S.orgName||"",createdBy:orgDoc.createdBy||"",createdAt:orgDoc.createdAt||"",disbanded:true,disbandedAt:new Date().toISOString(),disbandedBy:me};
+  await window.fsSet("orgs",orgId,tomb); // members are locked out from here on, even if a later step fails
+  var users=[];try{users=await getAll(oc("users"));}catch(e){failed.push("member list");}
+  var invites=[];try{invites=await getAll(oc("invites"));}catch(e){}
+  progress("Cancelling invites…");
+  for(var i=0;i<invites.length;i++){try{await window.fsDelete("inviteTokens",invites[i]._id);}catch(e){}}
+  var cols=[["items","items"],["log","history log"],["orders","orders"],["orderVis","order settings"],["owners","inventories"],["itemNames","item names"],["facilities","facilities"],["invites","invites"]];
+  async function wipe(col,label,skipId){
+    var docs;try{docs=await getAll(oc(col));}catch(e){failed.push(label);return;}
+    docs=docs.filter(function(d){return d._id!==skipId;});
+    for(var k=0;k<docs.length;k+=400){
+      progress("Deleting "+label+" ("+Math.min(k+400,docs.length)+" of "+docs.length+")…");
+      try{await window.fsBatch(docs.slice(k,k+400).map(function(d){return {type:"delete",col:oc(col),id:d._id};}));}
+      catch(e){console.error("Delete "+col+" failed",e);failed.push(label);return;}
+    }
+  }
+  for(var c=0;c<cols.length;c++)await wipe(cols[c][0],cols[c][1]);
+  progress("Removing team members…");
+  for(var u=0;u<users.length;u++){
+    var em=String(users[u]._id||"");if(!em||em.toLowerCase()===me)continue;
+    try{var uo=await window.fsGetOne("userOrgs",em);if(uo){var ids=(uo.orgIds||(uo.orgId?[uo.orgId]:[])).filter(function(x){return x!==orgId;});await window.fsSet("userOrgs",em,{orgIds:ids});}}catch(e){} // may be blocked by rules; members are also cleaned up when they next sign in
+  }
+  var myUserId=(users.filter(function(x){return String(x._id||"").toLowerCase()===me;})[0]||{})._id||S.user.email||S.user.username;
+  await wipe("users","team members",myUserId);
+  try{var mine=await window.fsGetOne("userOrgs",myUserId);var mids=((mine&&(mine.orgIds||(mine.orgId?[mine.orgId]:[])))||[]).filter(function(x){return x!==orgId;});await window.fsSet("userOrgs",myUserId,{orgIds:mids});}catch(e){failed.push("your organization list");}
+  try{await window.fsDelete(oc("users"),myUserId);}catch(e){failed.push("your membership");}
+  try{Object.keys(localStorage).forEach(function(k){if(k==="traxify-dopo-v1-"+orgId)localStorage.removeItem(k);});}catch(e){}
+  return {orgId:orgId,failed:failed.filter(function(v,i,a){return a.indexOf(v)===i;})};
+}
+// Called after this admin disbands, or when anyone opens an org that was disbanded
+function leaveDisbandedOrg(orgId,why){
+  try{if(window.unsubscribeOrders)window.unsubscribeOrders();}catch(e){}
+  try{var w=document.getElementById("tx-dopo");if(w)w.remove();}catch(e){}
+  document.body.style.overflow="";document.body.style.touchAction="";
+  var email=(S.user&&(S.user.email||S.user.username))||"";
+  var remaining=(S.userOrgIds||[]).filter(function(x){return x!==orgId;});
+  if(why==="found"&&email){
+    (async function(){try{var uo=await window.fsGetOne("userOrgs",email);if(uo){var ids=(uo.orgIds||(uo.orgId?[uo.orgId]:[])).filter(function(x){return x!==orgId;});await window.fsSet("userOrgs",email,{orgIds:ids});}}catch(e){}})();
+  }
+  var u={username:email,email:email,role:"user",ownerId:""};
+  setState({user:u,orgId:null,orgName:null,userOrgIds:remaining,showSettings:false,
+    accounts:(S.accounts||[]).filter(function(a){return !(a.orgId===orgId&&String(a.username).toLowerCase()===email.toLowerCase());}),
+    items:[],owners:[],orders:[],log:[],users:[],invites:[],loading:false});
+  if(why==="found")showToast("This organization was disbanded by an admin","warn");
+}
 
 // ── SECTION SWITCHER (Inventory | DOs & POs) ──────────────────────
 // The DO & PO tracker runs in its own frame with its own storage on this device.
