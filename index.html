@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612220630 -->
+<!DOCTYPE html><!-- Traxify v202612220700 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -625,6 +625,7 @@ async function loadData(){
       invites:(invitesData||[]).map(i=>({...i,token:i._id||i.token})),
       loading:false
     });
+    if(_curProfileRec&&_curProfileRec.firstName)syncOwnInventoryName(_curProfileRec.firstName,_curProfileRec.lastName);
   }catch(e){console.error("Load failed:",e);showToast("Could not load data","err");setState({loading:false,loadedOrgId:S.orgId});}
 }
 
@@ -1554,6 +1555,27 @@ function renderOnboarding(){
 }
 
 // ── OWNER / INVENTORY MANAGEMENT ─────────────────────────────────────────────
+
+// Personal inventories start out named after the email address. Once the person has a first and
+// last name, rename their own inventory to it, unless someone already gave it a custom name.
+function isAutoInventoryName(name,email){
+  var n=String(name||"").trim().toLowerCase(),e=String(email||"").trim().toLowerCase(),local=e.split("@")[0];
+  if(!n)return true;
+  return n===e||n===local||n===local.replace(/[^a-z0-9]+/g," ").trim();
+}
+async function syncOwnInventoryName(first,last){
+  try{
+    var full=[String(first||"").trim(),String(last||"").trim()].filter(Boolean).join(" ");
+    if(!full||!S.user||!S.user.ownerId)return;
+    var own=(S.owners||[]).find(function(o){return o.id===S.user.ownerId;});
+    if(!own||own.type==="pool"||own.name===full)return;
+    if(!isAutoInventoryName(own.name,S.user.email||S.user.username))return;
+    if(window._txRenamingInv===own.id)return;window._txRenamingInv=own.id;
+    await window.fsUpdate(oc("owners"),own.id,{name:full});
+    window._txRenamingInv=null;
+    setState({owners:(S.owners||[]).map(function(o){return o.id===own.id?Object.assign({},o,{name:full}):o;})});
+  }catch(e){console.warn("Could not rename personal inventory:",e);}
+}
 async function addOwner(owner){
   await window.fsSet(oc("owners"), owner.id, owner);
 }
@@ -1797,6 +1819,7 @@ function renderProfileSetup(){
         }
       }
       await window.fsUpdate(oc("users"),S.user.username,{...profileData,profileSetupSkipped:false});
+      syncOwnInventoryName(profileData.firstName,profileData.lastName);
       const updatedUsers=S.users.map(u=>u.username===S.user.username?{...u,...profileData,profileSetupSkipped:false}:u);
       setState({users:updatedUsers,showProfileSetup:false});
       showToast("✅ Profile saved!");
@@ -1993,6 +2016,7 @@ function renderSettings(){
           }
         }
         await window.fsUpdate(oc("users"),S.user.username,profileData);
+        syncOwnInventoryName(profileData.firstName,profileData.lastName);
         const updatedUsers=S.users.map(u=>u.username===S.user.username?{...u,...profileData}:u);
         setState({users:updatedUsers});
         showToast("✅ Profile updated!");
