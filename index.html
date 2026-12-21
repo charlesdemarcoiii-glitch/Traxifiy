@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- Traxify v202612220830 -->
+<!DOCTYPE html><!-- Traxify v202612220900 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -712,6 +712,7 @@ async function submitUndoCheckout(item, toOwnerId){
 }
 
 async function submitCheckin(barcode,name,type,expDate,ownerId,note){
+  rememberItemNameType(name,type);
   const now=new Date().toISOString();
   const ownerName=S.owners.find(o=>o.id===ownerId)?.name||ownerId;
   const orderRef=S.activeOrder?S.activeOrder.id:"";
@@ -728,6 +729,7 @@ async function submitMultiCheckin(){
   multiCheckinInProgress=true;
   const {multiDetails,multiCodes,user,owners}=S;
   if(!multiDetails){showToast("No item details — start over","err");multiCheckinInProgress=false;return;}
+  rememberItemNameType(multiDetails.name,multiDetails.type);
   // Filter out any blank/invalid barcodes that may have snuck in
   const validCodes=(multiCodes||[]).filter(b=>b&&b.trim());
   if(validCodes.length===0){showToast("No codes scanned","err");multiCheckinInProgress=false;return;}
@@ -3021,7 +3023,7 @@ function makeTypePills(initial,onChange){
   return wrap;
 }
 
-var TX_VERSION="v202612220830";
+var TX_VERSION="v202612220900";
 
 // ── PHONE NUMBER FORMATTING ── US numbers format as you type: (555) 123-4567, or +1 (555) 123-4567.
 // Numbers starting with + and another country code are left as typed.
@@ -3049,6 +3051,33 @@ function attachPhoneFormat(inp){
     if(f!==inp.value){inp.value=f;if(atEnd)inp.setSelectionRange(f.length,f.length);}
   });
   inp.addEventListener("blur",function(){inp.value=formatPhone(inp.value);});
+}
+
+
+// ── CHECK-IN: equipment type comes from the Item Name ──
+// When the chosen Item Name has a saved type, show it as a label instead of a dropdown.
+// When it has none (older names), show the dropdown and save the choice to the Item Name on check-in.
+function makeTypeBadge(){
+  var b=document.createElement("div");
+  b.style.cssText="margin:-6px 0 14px;font-size:13px;";
+  return b;
+}
+function syncTypeUI(sel,badge,nameVal){
+  var t=itemNameType(nameVal);
+  if(!nameVal){sel.style.display="none";badge.style.display="block";badge.innerHTML="<span style='color:#94a3b8'>Set by the item name</span>";return;}
+  if(t){
+    sel.value=t;sel.dispatchEvent(new Event("change"));sel.style.display="none";badge.style.display="block";
+    badge.innerHTML="<span style='display:inline-block;padding:7px 12px;border-radius:12px;background:#6366f110;border:1px solid #6366f133;color:#4f46e5;font-weight:700'>"+(t==="Capital Equipment"?"🏥 Capital Equipment":"🧴 Disposable")+"</span>";
+  } else {
+    sel.style.display="";badge.style.display="block";
+    badge.innerHTML="<span style='color:#b45309;font-size:12px'>This item name has no type yet. Pick one and it will be saved for next time.</span>";
+  }
+}
+function rememberItemNameType(name,type){
+  if(!name||!type||itemNameType(name))return;
+  var d=(S.customItemNameDocs||[]).find(function(x){return String(x.name).trim().toLowerCase()===String(name).trim().toLowerCase();});
+  if(!d)return;
+  window.fsUpdate(oc("itemNames"),d.id,{type:type}).then(function(){d.type=type;}).catch(function(e){console.warn("Could not save item name type:",e);});
 }
 
 // ── DOs & POs ↔ Traxify bridge ────────────────────────────────────
@@ -5451,8 +5480,7 @@ function renderMultiDetails(){
   });
   sn1.onchange=function(){
     name=this.value;
-    const _t=itemNameType(name);
-    if(_t){sn2.value=_t;sn2.dispatchEvent(new Event("change"));}
+    syncTypeUI(sn2,sn2b,name);
   };
   inner.appendChild(ln1);inner.appendChild(sn1);inner.appendChild(el("div",{style:{height:"14px"}}));
 
@@ -5466,7 +5494,10 @@ function renderMultiDetails(){
     const noteSection=document.getElementById("capital-note-section");
     if(noteSection) noteSection.style.display=type==="Capital Equipment"?"block":"none";
   };
-  inner.appendChild(ln2);inner.appendChild(sn2);inner.appendChild(el("div",{style:{height:"14px"}}));
+  inner.appendChild(ln2);inner.appendChild(sn2);
+  const sn2b=makeTypeBadge();sn2b.style.margin="8px 0 0";inner.appendChild(sn2b);
+  inner.appendChild(el("div",{style:{height:"14px"}}));
+  syncTypeUI(sn2,sn2b,"");
 
   // Expiration Date
   const ln3=el("label",{class:"label"},"Expiration Date");
@@ -5894,8 +5925,7 @@ function renderModal(){
     });
     i1.onchange=function(){
       name=this.value;
-      const _t=itemNameType(name);
-      if(_t){i2.value=_t;type=_t;i2.dispatchEvent(new Event("change"));}
+      syncTypeUI(i2,i2b,name);type=i2.value;
     };
     inner.appendChild(n1);inner.appendChild(i1);
 
@@ -5909,6 +5939,7 @@ function renderModal(){
     ["Disposable","Capital Equipment"].forEach(function(t){const o=document.createElement("option");o.value=t;o.textContent=t;i2.appendChild(o);});
     i2.onchange=function(){type=this.value;};
     inner.appendChild(n2);inner.appendChild(i2);
+    const i2b=makeTypeBadge();inner.appendChild(i2b);syncTypeUI(i2,i2b,"");
 
     // Expiration Date
     const n3=document.createElement("label");
